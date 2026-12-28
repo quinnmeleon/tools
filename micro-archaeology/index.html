@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微观考古</title>
+<meta name="claude:search" content="微观考古 Micro-Archaeology：把一张树皮、冰、石头或墙的照片当成一片陌生的地面，可以一直放大。圈一块取样，它就从那一块真实的纹理和裂纹里长出一个没见过的生物、贝壳或遗迹，掉进一个世界里爬、堆、混出新的一代，整个世界又能当成新地面再挖。能存成标本图或透明底的图。满屏照片，浅灰的标本台。generative specimen toy, texture creatures, infinite zoom.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--bg:#e9e9e9;--ink:#141414;--dim:#666}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#141414}
+body{color:var(--ink);font:14px/1.6 "Instrument Sans","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{border:0;background:var(--bg);min-height:44px;padding:0 15px;cursor:pointer;white-space:nowrap}
+button:hover{background:#fff}button:focus-visible,#ground:focus-visible{outline:2px solid #141414;outline-offset:-4px}
+[hidden]{display:none!important}
+#ground,#marks{position:fixed;inset:0;width:100%;height:100%}
+#ground{touch-action:none;cursor:crosshair}#ground.move{cursor:grab}#ground.move:active{cursor:grabbing}
+#marks{pointer-events:none}
+.bar{position:fixed;display:flex;gap:1px;z-index:2}
+#tl{left:16px;top:16px}#tl span{background:var(--bg);line-height:44px;padding:0 15px}
+#tr{right:16px;top:16px}
+#bl{left:16px;bottom:16px;max-width:calc(100% - 32px);overflow-x:auto;scrollbar-width:none}
+#bl button{flex:none}#bl .pic{width:44px;padding:0;background-size:cover;background-position:center;opacity:.8}#bl .pic:hover{opacity:1}#bl .pic.on{opacity:1;box-shadow:inset 0 0 0 2px var(--bg)}
+#br{right:16px;bottom:16px}#br output{background:var(--bg);line-height:44px;width:72px;text-align:center;font-variant-numeric:tabular-nums}
+#br button{min-width:44px}#br [aria-pressed=true]{background:#141414;color:#fff}
+#say{position:fixed;z-index:5;left:50%;bottom:76px;transform:translateX(-50%);background:#141414;color:#fff;padding:9px 15px;max-width:calc(100% - 32px);width:max-content;pointer-events:none;transition:opacity .4s}#say.off{opacity:0}
+.page{position:fixed;inset:0;z-index:3;background:var(--bg);opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.page.on{opacity:1;visibility:visible;transition:opacity .6s}
+.page button{background:none;border-bottom:1px solid #aaa;padding:0 2px;margin-right:22px;min-height:44px}.page button:hover{border-color:#141414;background:none}.page button.main{background:#141414;color:#fff;border:0;padding:0 20px}.page button.main:hover{background:#333}
+#stand{position:fixed;z-index:4;pointer-events:none;transform-origin:50% 50%;left:50%;top:0;visibility:hidden}
+#stand.on{visibility:visible;pointer-events:auto}
+#stand.fly{transition:transform 1.9s cubic-bezier(.6,0,.15,1)}
+#card{position:absolute;left:0;right:0;bottom:0;padding:0 16px 24px;display:flex;justify-content:center}
+#card>div{width:100%;max-width:560px;transition:opacity .5s}
+#why{margin:0 0 10px;min-height:44px}
+#name{width:100%;height:48px;border:0;border-bottom:1px solid #141414;background:none;font-size:20px;padding:0;border-radius:0}#name:focus{outline:0;border-bottom-width:2px}#name::placeholder{color:#8a8a8a}
+#act,#same{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;row-gap:4px}
+#same{margin:0 0 8px;gap:0 16px}
+#book{overflow-y:auto}#book header{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;padding:16px;justify-content:space-between}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px 12px;padding:8px 16px 80px;max-width:1500px;margin:auto}
+#grid figure{margin:0;cursor:pointer}#grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(5px 9px 7px #0003);transition:transform .5s}#grid figure:hover img{transform:scale(1.05) rotate(1.5deg)}
+#grid figcaption{text-align:center}#grid small,.dim{color:var(--dim);font-size:13px}
+#land{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#land:active{cursor:grabbing}#world .bar button{background:var(--bg);border:0;margin:0;padding:0 15px}#world .bar button:hover{background:#fff}#world{background:#c9c9c9}#wl{left:16px;bottom:16px}#wr{right:16px;top:16px}#empty{position:absolute;left:16px;right:16px;top:44%;text-align:center;pointer-events:none}
+#none{padding:20vh 16px;text-align:center;color:var(--dim)}
+#from{display:flex;gap:6px;margin:0 0 8px;overflow-x:auto}#from img{height:54px;width:54px;object-fit:contain;flex:none;cursor:pointer}
+#help{overflow-y:auto}#help>div{max-width:760px;margin:auto;padding:16px 16px 60px}#help .top{display:flex;justify-content:flex-end}
+#help ol{list-style:none;margin:0;padding:0;display:grid;gap:26px}#help li{display:grid;grid-template-columns:120px 1fr;gap:20px;align-items:center}#help svg{width:120px;height:90px;display:block}#help b{font-weight:500;font-size:17px;display:block}#help p{margin:0}
+#help .foot{margin-top:36px;color:var(--dim);font-size:13px}
+#drop{position:fixed;inset:16px;border:2px dashed #fff;z-index:6;pointer-events:none}
+@media(max-width:640px){#tl{display:none}#openbook{padding:0 10px}#br{bottom:72px}#say{bottom:128px}#br output{width:62px}#grid{grid-template-columns:repeat(2,1fr)}#help li{grid-template-columns:84px 1fr;gap:14px}#help svg{width:84px;height:63px}.page button{margin-right:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="ground" tabindex="0" aria-label="地面。滚轮放大，按住画一圈取样"></canvas>
+<canvas id="marks"></canvas>
+<div class="bar" id="tl"><span>微观考古</span></div>
+<div class="bar" id="tr"><button id="openworld">世界</button><button id="openbook">标本册</button><button id="ask" aria-label="怎么玩">？</button></div>
+<div class="bar" id="bl"><button id="add">放一张照片</button><input id="file" type="file" accept="image/*" hidden></div>
+<div class="bar" id="br"><button id="circle" aria-pressed="true">圈</button><button id="pan" aria-pressed="false">移动</button><button id="out" aria-label="缩小">−</button><output id="mag">×1</output><button id="in" aria-label="放大">＋</button></div>
+
+<section class="page" id="table" aria-label="标本"><div id="card"><div>
+  <div id="same" hidden><span id="like"></span><button id="yes">是同一种</button></div>
+  <div id="from" hidden></div>
+  <p id="why"></p>
+  <input id="name" maxlength="40" placeholder="名字，不起也行" autocomplete="off" aria-label="名字">
+  <div id="act"><button class="main" id="keep">放进世界</button><button id="again">换个长法</button><button id="back">放回去</button><button id="plate" hidden>存标本图</button><button id="bare" hidden>存透明底</button><button id="toss" hidden>丢掉</button><button id="shut" hidden>关上</button></div>
+</div></div></section>
+<canvas id="stand"></canvas>
+
+<section class="page" id="world" aria-label="世界"><canvas id="land" aria-label="标本住的地方。拖一只放到另一只身上"></canvas><div class="bar" id="wl"><button class="solid" id="dig">再去挖一块</button><button class="solid" id="enter">把这里当成新地面</button></div><div class="bar" id="wr"><button class="solid" id="photo">存成一张图</button></div><p id="empty" hidden>这里还没有东西。去地面上圈一块，它会掉到这里来。</p></section>
+
+<section class="page" id="book" aria-label="标本册"><header><span id="count"></span><span><button id="sheet">整册存成一张图</button><button id="leave" style="margin:0">回到地面</button></span></header><div id="grid"></div><p id="none" hidden>还是空的。回到地面，圈一块试试。</p></section>
+
+<section class="page" id="help" aria-label="怎么玩"><div><div class="top"><button id="got" style="margin:0">关上</button></div><ol>
+<li><svg viewBox="0 0 120 90" fill="none" stroke="#141414" stroke-width="1.5"><rect x="8" y="8" width="104" height="74"/><path d="M8 60c18-10 26 6 44-4s30 4 60-12M20 8c4 20 22 22 18 40M80 82c-2-16 12-20 8-36"/><rect x="50" y="34" width="24" height="17" stroke-dasharray="3 3"/><path d="M96 20v14M89 27h14"/></svg><div><b>走进去</b><p>照片是一片地面。滚轮（手机用两根手指）放大，可以一直放大，越往里地形越陌生。</p></div></li>
+<li><svg viewBox="0 0 120 90" fill="none" stroke="#141414" stroke-width="1.5"><path d="M10 66c18-14 30 4 50-8s28 2 50-10M30 12c6 20 20 20 16 38" opacity=".5"/><path d="M60 22c22-6 36 10 30 26s-34 22-48 8 0-30 18-34z" stroke-width="2.5"/></svg><div><b>圈一块</b><p>按住画一圈，松手，它就从这一块里长出来。圈得圆、圈得长、圈到裂缝、圈到平的地方，长出来的都不一样。</p></div></li>
+<li><svg viewBox="0 0 120 90" fill="none" stroke="#141414" stroke-width="1.5"><path d="M60 20c14 4 18 14 16 26s-8 26-16 28c-8-2-14-16-16-28s2-22 16-26zM60 20v54M46 38h28M45 52h30"/><path d="M75 36c14-6 16-16 24-18M76 48c14 0 20 6 28 2M72 62c10 4 12 12 22 14M45 36c-14-6-16-16-24-18M44 48c-14 0-20 6-28 2M48 62c-10 4-12 12-22 14"/></svg><div><b>认出它</b><p>足是那一块里的裂纹，表皮是那一块的像素，没有另外画的零件。不满意就换个长法，或者放回去。</p></div></li>
+<li><svg viewBox="0 0 120 90" fill="none" stroke="#141414" stroke-width="1.5"><path d="M6 74c20-6 34 4 54-1s36 4 54-2"/><ellipse cx="34" cy="50" rx="9" ry="14"/><path d="M34 36v28M25 44l-9-6M25 52H14M43 44l9-6M43 52h11"/><path d="M66 50a13 13 0 1 1 13 13 9 9 0 1 1 0-17 5 5 0 1 1 0 10"/><path d="M52 24c6-10 20-10 26-2M74 17l5 6-7 2"/></svg><div><b>放进世界</b><p>它们都掉到同一个地方：虫会爬，蛾会飞，贝壳堆着，来得早的慢慢被土埋住。敲一下地面，它们会跑开。拿起一只放到另一只身上，会长出一只新的。堆满了，就把这里当成新地面，再走进去挖。</p></div></li>
+</ol><p class="foot">照片和标本都只在你这个浏览器里，不会上传；清掉浏览器数据，标本册也会没有，喜欢的记得存图。点标本册里的标本可以存图，透明底的能直接拿去拼贴。<br>收过的东西，以后可能在别的照片里又冒出来，你说是同一种，它就照原来的样子再长一次。<br>一开始的五张照片来自 Pexels（免费可用）。</p></div></section>
+<div id="say" class="off" role="status"></div><div id="drop" hidden></div>
+<script src="pictures.js"></script><script src="ground.js"></script><script src="grow.js"></script><script src="show.js"></script><script src="shelf.js"></script><script src="world.js"></script><script src="main.js"></script>
+</body>
+</html>

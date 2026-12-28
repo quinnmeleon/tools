@@ -1,0 +1,229 @@
+/* 材料本身：全部在显卡上算。坐标以“格”为单位，左上角是 (0,0)。
+   R 底材（没变形时的样子）：黏土、干膜、裂、是不是图片
+   U 底材被推歪了多少      P 两种颜料的量 + 是不是图片    M 颜料走了多远
+   V 寄生：养分、身体、年纪    B 颜料的模糊版（互相“闻到”对方用）  E 哪里能寄生   H 高低 */
+const Matter = (() => {
+  const HEAD = `#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+uniform vec2 S;uniform sampler2D R,U,P,M,V,B,E,H,PB,PP,U0;uniform float t,z_;uniform vec4 k1,k2,k3;out vec4 o;
+#define at(T,p) texture(T,(p)/S)
+uint hs(uvec2 q){q=1103515245u*((q>>1u)^(q.yx));return 1103515245u*((q.x)^(q.y>>3u));}
+float hash(vec2 p){return float(hs(uvec2(ivec2(floor(p))+40000))>>8)/16777216.;}
+float noise(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float fbm(vec2 p){return noise(p)*.55+noise(p*2.1+17.)*.3+noise(p*4.3+41.)*.15;}
+vec4 bi(sampler2D T,vec2 p){vec2 q=p-.5,i=floor(q),f=q-i,g=1.-f;vec2 w0=g*g*g/6.,w1=2./3.-.5*f*f*(2.-f),w3=f*f*f/6.,w2=1.-w0-w1-w3;
+ vec2 s0=w0+w1,s1=w2+w3,a=i-.5+w1/s0,b=i+1.5+w3/s1;return s0.y*(s0.x*at(T,a)+s1.x*at(T,vec2(b.x,a.y)))+s1.y*(s0.x*at(T,vec2(a.x,b.y))+s1.x*at(T,b));}
+float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),1e-4),0.,1.));}
+`;
+  const PASS = {
+    copy: `uniform sampler2D T;void main(){o=texelFetch(T,ivec2(gl_FragCoord.xy),0);}`,
+    // —— 手 ——
+    lay: `uniform vec4 ln;uniform vec3 pen;uniform int what,to; // pen: 半径, 随机, 强弱
+void main(){vec2 p=gl_FragCoord.xy/z_,x=p;if(to==0){for(int i=0;i<4;i++)x=p+at(U,x).xy;}
+ float d=seg(x,ln.xy,ln.zw),r=pen.x*(.82+.36*fbm(x/(pen.x*.55+3.)+pen.y)),m=clamp((r-d)/2.2+.5,0.,1.);
+ if(to==0){vec4 c=texelFetch(R,ivec2(p),0);float dome=sqrt(clamp(1.-d*d/(r*r),0.,1.));
+  if(what==0){c.x=max(c.x,dome*(.62+r/110.));c.y*=1.-m;c.z*=1.-m;c.w*=1.-m;}
+  else if(what==1){c.y=max(c.y,m);c.x*=1.-m;c.z*=1.-m;c.w*=1.-m;}
+  else if(what==5){c.xy*=1.-m*pen.z;c.z=mix(c.z,0.,m*pen.z);}
+  else if(what==6)c.z=max(c.z,clamp(1.1+1.1*noise(x/8.)-d,0.,1.));
+  o=c;}
+ else if(to==1){vec4 c=texelFetch(P,ivec2(p),0);
+  if(what==2){c.x=max(c.x,m);c.y*=1.-m;c.z*=1.-m;}
+  else if(what==3){c.y=max(c.y,m);c.x*=1.-m;c.w*=1.-m;}
+  else if(what==7){vec2 y=x/27.+pen.y;y+=1.7*vec2(fbm(y*.6),fbm(y*.6+31.));float n=fbm(y),e=.035+.07*noise(x/40.);m*=step(.5,m);c.x=max(c.x*(1.-m),m*smoothstep(.0,.03,n-.5-e));c.y=max(c.y*(1.-m),m*smoothstep(.0,.03,.5-e-n));c.zw*=1.-m;}
+  else if(what==5)c.xy*=1.-m*pen.z;
+  else if(what==6)c.xy*=smoothstep(.6,2.4,d);
+  o=c;}
+ else{vec4 c=texelFetch(V,ivec2(gl_FragCoord.xy),0);
+  if(what==4){float n=m*step(.72,noise(x/2.2+pen.y*7.));c.y=max(c.y,n*.6);c.x=mix(c.x,.4,n);c.z*=1.-n;}
+  else if(what==5)c.yz*=1.-m*pen.z;
+  o=c;}}`,
+    push: `uniform sampler2D T;uniform vec4 ln,add;uniform vec3 pen;uniform int cut;
+void main(){vec2 p=gl_FragCoord.xy/z_,v;float d=seg(p,ln.xy,ln.zw),r=pen.x;
+ if(cut==1){vec2 e=normalize(ln.zw-ln.xy+1e-4),n=vec2(-e.y,e.x);v=n*sign(dot(p-ln.xy,n))*pen.z*exp(-d/7.);}
+ else if(cut==2){vec2 e=ln.zw,n=normalize(vec2(-e.y,e.x));float q=dot(p,n)/17.+pen.y,w=pow(noise(vec2(q,3.5))*.86+noise(vec2(q*2.3,8.5))*.14,2.4);v=e*(.22+2.2*w);}
+ else{float w=smoothstep(r*1.35,r*.2,length(p-ln.zw));v=(ln.zw-ln.xy)*w;}
+ o=at(T,p-v)+vec4(v,v)*add;}`,
+    // —— 闻 ——
+    down: `void main(){vec2 p=gl_FragCoord.xy*4.;vec4 a=at(P,p+vec2(-1,-1)),b=at(P,p+vec2(1,-1)),c=at(P,p+vec2(-1,1)),d=at(P,p+vec2(1,1));o=vec4((a+b+c+d).xy*.25,0,1);}`,
+    blur: `uniform sampler2D T;uniform vec2 dir;void main(){vec2 p=gl_FragCoord.xy,z=vec2(textureSize(T,0));o=vec4(0);float s=0.;for(int i=-5;i<=5;i++){float w=exp(-float(i*i)/9.);o+=w*texture(T,(p+dir*float(i))/z);s+=w;}o/=s;}`,
+    // 哪里能寄生：颜料的边；有的台面，裂缝和图的轮廓也算
+    edge: `uniform float stitch,picHost;void main(){vec2 p=gl_FragCoord.xy*2.;vec4 b=at(B,p);float s=b.x+b.y,h=smoothstep(.05,.18,s)*(1.-smoothstep(.72,.93,s));
+ h=max(h,smoothstep(.02,.1,b.x)*smoothstep(.02,.1,b.y));
+ vec2 X=p-at(U,p).xy;vec4 r=at(R,X);if(stitch>0.){float c=0.;for(int i=0;i<4;i++){vec2 e=vec2(i<2?-2:2,(i&1)==0?-2:2);c=max(c,at(R,X+e).z);}h=max(h,c*stitch*step(.2,r.x+r.y));}
+ if(picHost>0.&&r.w>.5){vec3 a=textureLod(PB,X/S,3.).rgb,c=textureLod(PB,X/S,5.5).rgb;h=max(h,smoothstep(.05,.15,length(a-c))*picHost);}
+ o=vec4(h);}`,
+    // —— 底材的弹性 ——
+    relax: `uniform float dry,recall,tick;
+float solid(vec4 r){return max(r.x,r.y)*(1.-r.z)*(1.-r.z);}
+void main(){vec2 p=gl_FragCoord.xy;vec2 u=texelFetch(U,ivec2(p),0).xy;vec4 r=at(R,p-u);float m=solid(r);bool in_=m>.25;
+ vec2 sum=vec2(0),gr=vec2(0);const vec2 D[4]=vec2[4](vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1));
+ for(int i=0;i<4;i++){vec2 q=p+D[i],uq=at(U,q).xy;vec4 rq=at(R,q-uq);float mq=solid(rq);sum+=(uq-u)*(in_?smoothstep(.05,.4,mq):1.);gr+=D[i]*mq*step(rq.x,rq.y);}
+ float film=in_&&r.y>r.x?1.:0.,clay=in_&&r.x>=r.y?1.:0.;vec4 pa=at(P,p);float v=at(V,p).y;
+ vec2 w=sum*mix(.23,.12,clay)+gr*.5*dry*film*(1.+k3.x*pa.x+k3.y*pa.y);
+ float patch_=smoothstep(.35,.7,noise(p/46.+vec2(t*.21,-t*.13)));
+ float back=film*.0009+clay*recall*(.15+1.7*patch_)*(1.-smoothstep(.05,.22,v))+(in_?0.:.004);
+ w-=u*back;w*=mix(1.,.22,film*smoothstep(2.,8.,length(u)));
+ if(clay>0.&&v>.08){float a=6.283*fbm(p/38.+t*.03)*2.;w+=vec2(cos(a),sin(a))*.035*smoothstep(.08,.25,v);} // 长了寄生的黏土，忘了自己
+ w+=(vec2(hash(p+tick*7.),hash(p+tick*3.+99.))-.5)*.002;
+ o=vec4(u+w,0,0);}`,
+    tear: `uniform float dry,stitch,tick;
+vec2 side(vec2 x,vec2 u,vec2 e){vec2 p=at(U,x+e).xy,m=at(U,x-e).xy;vec4 rp=at(R,x+e-p),rm=at(R,x-e-m);float a=step(rp.z,.5)*step(.4,rp.y),b=step(rm.z,.5)*step(.4,rm.y);return a+b>0.?((p-u)*a+(u-m)*b)/(1.5*(a+b)):vec2(0);} // 裂开的那一边不算拉力
+void main(){vec2 X=gl_FragCoord.xy,x=X;ivec2 I=ivec2(X);vec4 c=texelFetch(R,I,0);for(int i=0;i<4;i++)x=X+at(U,x).xy;
+ vec4 pa=at(P,x);float v=at(V,x).y;
+ if(c.y>.4&&c.z<.98){
+  vec2 u0=at(U,x).xy,a=side(x,u0,vec2(1.5,0)),b=side(x,u0,vec2(0,1.5));
+  float q=.5*(a.y+b.x),h=.5*(a.x-b.y),e=.5*(a.x+b.y)+sqrt(h*h+q*q)+dry;
+  float n=0.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++)if(i!=0||j!=0)n+=step(.6,texelFetch(R,clamp(I+ivec2(i,j),ivec2(0),ivec2(S)-1),0).z);
+  float th=k3.z*(.62+.8*fbm(X/11.+k3.w))*(1.-.5*k3.x*pa.x-.5*k3.y*pa.y);
+  if(n<.5){th*=1.5;if(hash(X+tick*13.)>.0009*clamp((e-th)*14.,0.,2.5))th=1e3;}float near=0.;for(int i=0;i<12;i++){float g=float(i)*2.4;near+=step(.5,at(R,X+vec2(cos(g),sin(g))*(2.5+float(i)*.6)).z);}
+  if(n>2.5||near>1.5||length(x-at(U,x).xy-X)>1.5)th=1e3; // 裂缝只从尖端往前走，所以是线，不是洞
+  c.z=clamp(c.z+clamp((e-th)*20.,0.,.9),0.,1.);
+ }
+ if(c.x>.2)c.z=max(0.,c.z-.004);
+ c.z=max(0.,c.z-stitch*.02*smoothstep(.15,.3,v));
+ o=c;}`,
+    // —— 颜料：互相躲（或者一个追一个），面积不变 ——
+    flow: `uniform int maps;uniform float mood;
+vec4 grad(vec2 p,vec2 e){return (at(B,p+e*3.)-at(B,p-e*3.))/6.;}
+vec2 sp(vec4 g,vec2 own){vec2 k=vec2(k1.x,k1.y)*mood,s=mix(vec2(1),.7*smoothstep(.25,.7,own),step(k,vec2(0)));return -k*s*g.yx+k1.z*g.xy;} // 追的时候整块一起动，不会被扯成渣
+vec2 soft(vec2 v){float l=length(v);return v*(max(l-.012,0.)/(l+1e-5));}
+void main(){vec2 p=gl_FragCoord.xy;const vec2 X=vec2(1,0),Y=vec2(0,1);
+ vec2 X0=p-at(U,p).xy;vec4 base=at(R,X0);vec2 carry=(at(U,p).xy-at(U0,p).xy)*min(1.,base.x+base.y);float mob=1.-.65*min(1.,base.x);
+ vec2 ow=at(B,p).xy,gx=sp(grad(p,X),ow),gy=sp(grad(p,Y),ow);
+ vec2 va=clamp(soft(vec2(gx.x,gy.x))*mob+carry,-.27,.27),vb=clamp(soft(vec2(gx.y,gy.y))*mob+carry,-.27,.27);
+ if(maps==1){vec4 a=at(M,p-va),b=at(M,p-vb);o=vec4(a.xy+va,b.zw+vb);return;}
+ vec2 n[9];for(int j=0;j<3;j++)for(int i=0;i<3;i++)n[j*3+i]=texelFetch(P,clamp(ivec2(p)+ivec2(i-1,j-1),ivec2(0),ivec2(S)-1),0).xy;
+ vec2 c=n[4],f=vec2(0);
+ #define FACE(q,e,g2,cr) {vec2 z=p+e*.5,oz=at(B,z).xy,vx=sp(grad(z,X),oz),vy=sp(grad(z,Y),oz);vec2 v=clamp(vec2(dot(soft(vec2(vx.x,vy.x)),e),dot(soft(vec2(vx.y,vy.y)),e))*mob,-.27,.27)+dot(carry,e);vec2 g=q-c,l=sqrt(g*g+cr*cr)+1e-3,m=.5*(q+c);f+=max(v,0.)*c+min(v,0.)*q-.19*g+.21*m*(1.-m)*g/l;}
+ FACE(n[5],X,0,(.25*(n[8]+n[7]-n[2]-n[1])))
+ FACE(n[3],-X,0,(.25*(n[6]+n[7]-n[0]-n[1])))
+ FACE(n[7],Y,0,(.25*(n[8]+n[5]-n[6]-n[3])))
+ FACE(n[1],-Y,0,(.25*(n[2]+n[5]-n[0]-n[3])))
+ vec2 a=c-f;a-=.12*a.x*a.y*step(a,a.yx);vec4 v=at(V,p);a-=vec2(k2.x,k2.y)*smoothstep(.12,.3,v.y)*a;a*=1.-.02*smoothstep(.42,.1,a)*smoothstep(.3,.1,at(B,p).xy); // 被寄生慢慢吃掉
+ vec2 fl=vec2(at(P,p-va).z,at(P,p-vb).w);o=vec4(clamp(a,0.,1.6),fl);}`,
+    grow: `uniform float first;void main(){vec2 p=gl_FragCoord.xy/z_,q=first>.5?at(U,p).xy-at(U0,p).xy:vec2(0);vec2 y=p-q;
+ float e=1./z_;vec4 c=first>.5?at(V,y):texelFetch(V,ivec2(gl_FragCoord.xy),0);const vec2 X=vec2(1,0),Y=vec2(0,1);
+ vec2 l=(at(V,y+X*e)+at(V,y-X*e)+at(V,y+Y*e)+at(V,y-Y*e)).xy*.2+(at(V,y+(X+Y)*e)+at(V,y-(X+Y)*e)+at(V,y+(X-Y)*e)+at(V,y-(X-Y)*e)).xy*.05-c.xy;
+ float h=at(E,p).x,F=k2.z*(.88+.24*noise(p/17.)),K=k2.w+(1.-h)*.028,r=c.x*c.y*c.y;
+ c.x+=.25*l.x-r+F*(1.-c.x);c.y+=.125*l.y+r-(F+K)*c.y;
+ if(first>.5)c.z=c.y>.12?min(c.z+.004,4.):c.z*.97;
+ o=clamp(c,0.,5.);}`,
+    // —— 高低，给光用 ——
+    high: `void main(){vec2 p=gl_FragCoord.xy,u=at(U,p).xy;vec2 a=(at(U,p+vec2(1,0))-at(U,p-vec2(1,0))).xy*.5,b=(at(U,p+vec2(0,1))-at(U,p-vec2(0,1))).xy*.5;
+ float J=(1.-a.x)*(1.-b.y)-a.y*b.x;vec4 r=at(R,p-u),q=at(P,p),g=at(B,p),v=at(V,p);
+ q.xy=smoothstep(.15,.8,q.xy);float h=r.x*(r.w>.5?.5:.95)*clamp(J,.35,2.6)*(1.-.7*r.z)+r.y*(1.-r.z)*(.24+.35*clamp(J-1.,-.2,1.));
+ h+=q.x*(.16+.5*g.x)+q.y*(.16+.5*g.y);h+=smoothstep(.05,.4,v.y)*.42;
+ float h2=.5*(a.x-b.y),qq=.5*(a.y+b.x),e=.5*(a.x+b.y)+sqrt(h2*h2+qq*qq);o=vec4(h,clamp(e,0.,2.),J,1);}`,
+    // —— 看 ——
+    show: `uniform vec4 view;uniform vec2 out_;uniform float flip,ground,seed;uniform vec3 cg,cc,cf,ca,cb,cp,cq;
+vec4 un(vec4 c){return vec4(c.rgb/max(c.a,.004),c.a);}
+void main(){vec2 f=gl_FragCoord.xy;if(flip>.5)f.y=out_.y-f.y;vec2 p=view.xy+f*view.zw;float px=view.z;
+ bool inside=all(greaterThan(p,vec2(0)))&&all(lessThan(p,S));
+ vec2 u=bi(U,p).xy,X=p-u;vec4 r=bi(R,X),q=bi(P,p),v=bi(V,p),g=at(B,p),h=bi(H,p);
+ {float z=0.;for(int i=0;i<6;i++){float g=float(i)*1.0472;z+=bi(R,X+vec2(cos(g),sin(g))*1.5).z;}r.z=(r.z+z)/7.*1.12+(noise(X*.45+7.)-.5)*.13*step(.03,z);}
+ float d=.9;vec2 n2=vec2(bi(H,p+vec2(d,0)).x-bi(H,p-vec2(d,0)).x,bi(H,p+vec2(0,d)).x-bi(H,p-vec2(0,d)).x)/(2.*d);n2*=min(1.,.34/(length(n2)+1e-4));
+ vec3 L=normalize(vec3(-.5,-.62,.72));float w=max(px*.9,.12);
+ float grain=hash(f+seed)-.5;vec3 col=cg;float al=0.;
+ vec2 e1=vec2(1,.7);
+ // 底材
+ float mc=smoothstep(.16-w*.1,.16+w*.1,r.x)*step(r.y,r.x+.001),mf=smoothstep(.5-w*.2,.5+w*.2,r.y)*(1.-smoothstep(.33-w*.09,.33+w*.09,r.z))*step(r.x,r.y);
+ if(r.x>.05&&r.y>.05){mc=max(mc,smoothstep(.16,.3,r.x));}
+ float cover=max(mc,mf);
+ if(ground>.5){float sh=bi(H,p+vec2(-5.,-7.)).x*.5+bi(H,p+vec2(-9.,-12.)).x*.5;col=cg*(1.-.16*smoothstep(0.,.62,sh)*(1.-cover));}
+ vec4 pic=un(textureLod(PB,X/S,0.));if(pic.a>0.)pic=un(texture(PB,X/S));
+ float isP=smoothstep(.4,.6,r.w);
+ {float nn=fbm(X*.16+3.)*.5+noise(X*1.7)*.5;vec2 m=n2*4.6+vec2(fbm(X*.05)-.5,fbm(X*.05+50.)-.5)*.3+vec2(noise(X*1.1)-.5,noise(X*1.1+50.)-.5)*.10;vec3 N=normalize(vec3(-m,1));float li=dot(N,L);
+  vec3 c=cc*(.36+.86*li)*(.95+.1*nn);c=mix(c,cq,.10*smoothstep(3.,18.,length(u)));
+  float gaps=1.-.45*smoothstep(.1,.6,r.z);vec3 pc=pic.rgb*(.62+.55*li+.0);c=mix(c,pc,isP)*gaps;
+  col=mix(col,c,mc);al=max(al,mc);}
+ if(mf>0.){float s=h.y;vec2 e=X*.22;float gr=noise(vec2(dot(X,vec2(.8,.6))*.10,dot(X,vec2(-.6,.8))*1.15)+fbm(e*.6)*2.);
+  float wr=smoothstep(.02,.35,s);vec2 m=n2*3.+vec2(gr-.5,noise(X*.7+9.)-.5)*(.10+.5*wr);vec3 N=normalize(vec3(-m,1));float li=dot(N,L),sp=pow(max(dot(N,normalize(L+vec3(0,0,1))),0.),46.);
+  vec3 c=cf*(.62+.6*li)*(.86+.28*gr)+vec3(.24,.25,.27)*sp+vec3(.10,.11,.13)*pow(max(li,0.),3.);c=mix(c,cf*2.1+.05,wr*.22*gr);
+  float rim=smoothstep(.02,.4,r.z)+smoothstep(.95,.55,r.y);c=mix(c,mix(cf*1.9+.10,cf*.8,step(.4,cf.g)),min(rim,1.)*.5);
+  vec3 pc=pic.rgb*(.66+.48*li)*(1.-.25*wr*gr)+sp*.12;c=mix(c,pc*(1.-.3*min(rim,1.)),isP);
+  col=mix(col,c,mf);al=max(al,mf);}
+ if(ground>.5){float gh=bi(R,p).x;float ln=1.-smoothstep(.0,w*.09+.012,abs(gh-.16));col=mix(col,col*.5,ln*.6*smoothstep(1.5,7.,length(u))*step(.02,at(R,p).x));} // 黏土原来的轮廓，它还记得
+ // 颜料
+ {vec4 mm=at(M,p);vec2 m=n2*3.4;vec3 N=normalize(vec3(-m,1));float li=dot(N,L),sp=pow(max(dot(N,normalize(L+vec3(0,0,1))),0.),40.);
+  for(int i=0;i<2;i++){bool A=i==0;float a=A?q.x:q.y,k=smoothstep(.5-w*.22,.5+w*.22,a);if(k<=0.)continue;
+   vec2 y=p-(A?mm.xy:mm.zw);vec3 c=A?ca:cb;float st=noise(vec2(y.x*.05+fbm(y*.05)*3.,y.y*.5));c*=.93+.14*st;c*=.52+.62*li;c+=sp*.10;
+   vec4 pc=un(texture(PP,y/S));c=mix(c,pc.rgb*(.72+.39*li)+sp*.05,smoothstep(.4,.6,A?q.z:q.w)*step(.02,pc.a));
+   c*=1.-.28*(1.-smoothstep(.5,.85,a));
+   col=mix(col,c,k);al=max(al,k);}}
+ // 寄生
+ {float k=smoothstep(.13,.13+.05+w*.05,v.y);if(k>0.){vec2 m=n2*3.;vec3 N=normalize(vec3(-m,1));float li=dot(N,L);float a=v.z;
+  float ring=.5+.5*sin(a*5.+v.y*9.+N.x*2.6-N.y*1.4);vec3 c=mix(cp,cq,smoothstep(.1,.9,ring)*smoothstep(.1,1.2,a));c=mix(c,cp*1.25+.08,smoothstep(.3,.5,v.y)*.5);
+  c*=.5+.72*li;c*=mix(.55,1.,smoothstep(.13,.27,v.y));col=mix(col,c,k);al=max(al,k);}}
+ col+=grain*.022;
+ if(!inside){col=cg+grain*.022;al=0.;}
+ o=ground>.5?vec4(col,1):vec4(col,al);}`,
+    place: `uniform int what,to;uniform float th;void main(){vec2 p=gl_FragCoord.xy;vec2 q=p/S;
+ if(to==0){vec4 c=textureLod(PB,q,1.);o=what==1?vec4(0,c.a,0,1):vec4(c.a,0,0,1);}
+ else if(to==1){vec4 c=textureLod(PP,q,1.);float l=dot(c.rgb/max(c.a,.01),vec3(.3,.59,.11)),m=smoothstep(th-.05,th+.05,l);o=vec4((1.-m)*c.a,m*c.a,1,1);}
+ else {q=p/z_/S;p/=z_;vec4 c=texelFetch(V,ivec2(gl_FragCoord.xy),0);float n=step(.93,hash(floor(p/3.)+th*900.))*step(.3,at(E,p).x);o=vec4(mix(c.x,.4,n),max(c.y,n*.6),c.z,0);}}`
+  };
+  const VS = `#version 300 es
+void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}`;
+
+  return function (canvas, W, Hh) {
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: false });
+    if (!gl) return null;
+    const f32 = gl.getExtension('EXT_color_buffer_float'), half = f32 || gl.getExtension('EXT_color_buffer_half_float'), lin = gl.getExtension('OES_texture_float_linear');
+    if (!half) return null;
+    gl.getExtension('KHR_parallel_shader_compile');
+    const fine = f32 && lin ? [gl.RGBA32F, gl.FLOAT] : [gl.RGBA16F, gl.HALF_FLOAT], coarse = [gl.RGBA16F, gl.HALF_FLOAT];
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const vs = sh(gl.VERTEX_SHADER, VS), prog = {};
+    for (const n in PASS) { const p = gl.createProgram(), f = sh(gl.FRAGMENT_SHADER, HEAD + PASS[n]); gl.attachShader(p, vs); gl.attachShader(p, f); gl.linkProgram(p); prog[n] = { p, f, u: {} }; }
+    for (const n in prog) { const q = prog[n]; if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) throw new Error(n + ': ' + (gl.getShaderInfoLog(q.f) || gl.getProgramInfoLog(q.p)));
+      for (let i = 0, c = gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS); i < c; i++) { const a = gl.getActiveUniform(q.p, i); q.u[a.name] = { l: gl.getUniformLocation(q.p, a.name), t: a.type }; } }
+    gl.bindVertexArray(gl.createVertexArray());
+    const tex = (w, h, [inner, type] = coarse) => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, 1, inner, w, h);
+      for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+      const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0); return { x, fb, w, h }; };
+    const KEEP = ['R', 'U', 'P', 'M', 'V'], kind = { U: fine, M: fine }, VZ = 1.5, wide = n => n === 'V' ? [W * VZ, Hh * VZ] : [W, Hh];
+    const T = {}, spare = {};
+    for (const n of KEEP) { T[n] = tex(...wide(n), kind[n]); spare[n] = tex(...wide(n), kind[n]); }
+    const hw = W >> 2, hh = Hh >> 2; T.B = tex(hw, hh); spare.B = tex(hw, hh); T.E = tex(W >> 1, Hh >> 1); T.H = tex(W, Hh); T.U0 = tex(W, Hh, fine);
+    const picture = src => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
+      for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return { x }; };
+    const none = document.createElement('canvas'); none.width = none.height = 1; const nopic = picture(none);
+    T.PB = nopic; T.PP = nopic;
+    let U = {}; // 这块台面的脾气
+    const run = (name, out, vals = {}, w, h) => { const q = prog[name]; gl.useProgram(q.p); gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, w || out.w, h || out.h); let unit = 0;
+      for (const n in q.u) { const { l, t } = q.u[n]; const v = n in vals ? vals[n] : n === 'S' ? [W, Hh] : n === 'z_' ? (out && (out === T.V || out === spare.V) ? VZ : 1) : n in T ? T[n] : U[n];
+        if (t === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v.x); gl.uniform1i(l, unit++); }
+        else if (v === undefined) continue; else if (t === gl.FLOAT) gl.uniform1f(l, v); else if (t === gl.INT) gl.uniform1i(l, v); else gl['uniform' + v.length + 'fv'](l, v); }
+      gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    const into = (n, pass, vals) => { run(pass, spare[n], vals); const a = T[n]; T[n] = spare[n]; spare[n] = a; };
+    const wipe = (n, c = [0, 0, 0, 0]) => { gl.bindFramebuffer(gl.FRAMEBUFFER, T[n].fb); gl.clearColor(...c); gl.clear(gl.COLOR_BUFFER_BIT); };
+    const smell = () => { run('down', T.B); run('blur', spare.B, { T: T.B, dir: [1, 0] }); run('blur', T.B, { T: spare.B, dir: [0, 1] }); run('edge', T.E); };
+    const past = [], pool = [];
+    let ticks = 0;
+    const me = {
+      gl, W, H: Hh, setTemper(x) { U = { ...U, ...x }; },
+      clear() { wipe('R'); wipe('U'); wipe('P'); wipe('M'); wipe('V', [1, 0, 0, 0]); wipe('B'); T.PB = T.PP = nopic; U.picHost = 0; },
+      lay(what, ln, pen) { const to = what < 2 ? [0] : what < 4 || what === 7 ? [1] : what === 4 ? [2] : what === 6 ? [0, 1] : [0, 1, 2]; for (const k of to) into('RPV'[k], 'lay', { ln, pen, what, to: k }); },
+      push(ln, pen, cut = 0) { const v = { ln, pen, cut }; for (const [n, add] of [['U', [1, 1, 0, 0]], ['M', [1, 1, 1, 1]], ['P', [0, 0, 0, 0]], ['V', [0, 0, 0, 0]]]) into(n, 'push', { ...v, T: T[n], add }); },
+      pour(dir, k) { const v = { ln: [0, 0, ...dir], pen: [1, k, 1], cut: 2 }; for (const [n, add] of [['M', [1, 1, 1, 1]], ['P', [0, 0, 0, 0]], ['V', [0, 0, 0, 0]]]) into(n, 'push', { ...v, T: T[n], add }); },
+      step() { ticks = (ticks + 1) % 997; U.t = (U.t || 0) + 1 / 30; U.tick = ticks; run('copy', T.U0, { T: T.U }); for (let i = 0; i < 5; i++) into('U', 'relax'); into('R', 'tear'); into('R', 'tear'); smell(); 
+        run('flow', spare.M, { maps: 1 }); run('flow', spare.P, { maps: 0 }); for (const n of 'MP') { const a = T[n]; T[n] = spare[n]; spare[n] = a; }
+        for (let i = 0; i < 5; i++) into('V', 'grow', { first: i ? 0 : 1 }); },
+      draw(w, h, view) { run('high', T.H); run('show', null, { view, out_: [w, h], flip: 1, ground: 1, seed: ticks % 2 ? 0 : 0 }, w, h); },
+      // 大图：一条一条画，显卡不会卡死
+      picture(scale, ground) { const w = Math.round(W * scale), h = Math.round(Hh * scale), c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'), n = Math.min(h, 512); const x = gl.createTexture(), fb = gl.createFramebuffer();
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, n); run('high', T.H);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0);
+        for (let y = 0; y < h; y += n) { run('show', { fb, w, h: n }, { view: [0, y / scale, 1 / scale, 1 / scale], out_: [w, n], flip: 0, ground: ground ? 1 : 0, seed: 0 }); const im = q.createImageData(w, n); gl.readPixels(0, 0, w, n, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(im.data.buffer)); q.putImageData(im, 0, y); }
+        gl.deleteFramebuffer(fb); gl.deleteTexture(x); return c; },
+      place(src, what, th) { if (what === 2) { T.PP = picture(src); wipe('M'); into('P', 'place', { what, to: 1, th }); return; }
+        T.PB = picture(src); wipe('U'); into('R', 'place', { what, to: 0, th }); if (what === 4) { U.picHost = 1; smell(); into('V', 'place', { what, to: 2, th }); } },
+      mark() { const s = past.length >= 5 ? past.shift() : pool.pop() || Object.fromEntries(KEEP.map(n => [n, tex(...wide(n), kind[n])])); for (const n of KEEP) run('copy', s[n], { T: T[n] }); s.PB = T.PB; s.PP = T.PP; s.host = U.picHost; past.push(s); },
+      back() { const s = past.pop(); if (!s) return false; for (const n of KEEP) run('copy', T[n], { T: s[n] }); T.PB = s.PB; T.PP = s.PP; U.picHost = s.host; pool.push(s); return true; },
+      get marks() { return past.length; },
+      peek(n) { const t = T[n], a = new Float32Array(t.w * t.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.readPixels(0, 0, t.w, t.h, gl.RGBA, gl.FLOAT, a); return a; }
+    };
+    me.clear(); return me;
+  };
+})();

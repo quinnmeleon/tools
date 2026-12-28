@@ -11,6 +11,12 @@
 ## 现在有的
 
 - `living-brush/` 活体画笔。
+- `time-mold/` 时间霉菌。
+- `gesture-fossil/` 动作化石。
+- `breath-brush/` 呼吸画笔。
+- `unruly-matter/` 无法驯服的材料。
+- `other-senses/` 异种感官相机。开场影片用的是芝加哥艺术博物馆 CC0 藏品。
+- `micro-archaeology/` 微观考古。示例照片来自 Pexels。
 - 人工生命世界：只放链接，它本身在 https://quinnmeleon.github.io/life/ ，在那边更新。
 - `worm/` 桌面上的虫，网页版。爬到电脑桌面上的那只在 Claude 里装。
 

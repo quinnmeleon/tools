@@ -2,6 +2,12 @@
 // open：点开去哪里。放在这个库里的写文件夹名（后面带 /index.html），别处的写完整网址。
 // cover：封面图，放在 covers/ 里，横图最好。
 const TOOLS = [
+  { name: "时间霉菌", what: "在视频或摄像头画面上点一下，那里的时间就发霉，过去从里面长出来", open: "time-mold/index.html", cover: "covers/time-mold.jpg" },
+  { name: "动作化石", what: "把一段影片压成一块石头，往下挖是更早的画面", open: "gesture-fossil/index.html", cover: "covers/gesture-fossil.jpg" },
+  { name: "呼吸画笔", what: "出声就画，哼得高线往上爬，放一张照片，线会沿着轮廓长", open: "breath-brush/index.html", cover: "covers/breath-brush.jpg" },
+  { name: "无法驯服的材料", what: "黏土记得旧形状，颜料合不来，干膜一扯就裂", open: "unruly-matter/index.html", cover: "covers/unruly-matter.jpg" },
+  { name: "异种感官相机", what: "用不存在的感官看东西，看得越多的颜色越快看不见", open: "other-senses/index.html", cover: "covers/other-senses.jpg" },
+  { name: "微观考古", what: "圈照片的一块，从它的纹理里长出虫、贝壳和遗迹", open: "micro-archaeology/index.html", cover: "covers/micro-archaeology.jpg" },
   { name: "活体画笔", what: "放你自己的画进去，给它长刺，看它分裂、腐烂", open: "living-brush/index.html", cover: "covers/living-brush.jpg" },
   { name: "人工生命世界", what: "改环境和规则，看生物一代代变样", open: "https://quinnmeleon.github.io/life/", cover: "covers/life.jpg" },
   { name: "桌面上的虫", what: "拖它、点它，双击进它肚子里的世界", open: "worm/index.html", cover: "covers/worm.jpg" },

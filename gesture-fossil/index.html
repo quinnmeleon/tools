@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动作化石</title>
+<meta name="claude:search" content="动作化石 Gesture Fossil：放一段影片或用摄像头录几秒，每一格画面叠成一块立体的石头，最上面是结尾，往下挖能看到更早的画面。可以只留在动的东西，转着看，拉长、弄乱，存成大图、透明底图、线稿或视频。浅灰底，中间一块由影像叠成的石头。video cube, slit-scan sculpture, space-time block toy.">
+<style>
+:root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:14px/1.6 "Instrument Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#c.on{cursor:grabbing}
+.drop #c{opacity:.4}
+button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;opacity:.62;white-space:nowrap;transition:opacity .2s}
+button:disabled{opacity:.25;cursor:default}
+button:not(:disabled):hover,button[aria-pressed=true],button[aria-expanded=true]{opacity:1}
+button[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+button:focus-visible,input:focus-visible{outline:1.5px solid var(--ink);outline-offset:-4px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 26px;padding:0 11px max(8px,env(safe-area-inset-bottom));pointer-events:none}
+nav>div{display:flex;pointer-events:auto}nav>div:nth-child(2){margin-right:auto}
+#why{position:fixed;left:11px;top:8px;font-size:22px;opacity:1}
+#knobs{position:fixed;left:20px;bottom:calc(var(--nav,60px) + 2px);display:grid;grid-template-columns:auto 128px;gap:0 12px;align-items:center}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:20px;margin-top:-10px;background:var(--ink)}input[type=range]::-moz-range-thumb{width:3px;height:20px;background:var(--ink);border:0;border-radius:0}
+#tightbox{display:contents}#say{position:fixed;left:64px;right:64px;top:19px;margin:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}#say.on{opacity:1}
+.box{position:fixed;background:var(--paper);border:1px solid var(--ink);z-index:3;padding:14px 16px 4px}.box p{margin:0 0 8px}.box .row{display:flex;margin:0 -9px;justify-content:space-between}
+#help{left:20px;top:56px;width:min(400px,calc(100vw - 40px));max-height:calc(100% - 76px);overflow:auto}
+#help dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 14px}#help dt{white-space:nowrap;font-weight:600}#help dd{margin:0}
+#clip{right:20px;top:20px;width:min(340px,calc(100vw - 40px))}#clip video{display:block;width:100%;max-height:min(300px,36vh);background:#d9d9d9;margin-bottom:8px}#clip label{display:grid;grid-template-columns:5.500em 1fr 3.500em;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+#pad{right:20px;bottom:calc(var(--nav,60px) + 8px);width:min(340px,calc(100vw - 40px))}#pad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border-bottom:1px solid #15161a55;margin-bottom:6px}#pad label{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+#out{right:20px;bottom:calc(var(--nav,60px) + 8px);padding:4px 8px}#out button{justify-content:flex-start;width:100%}
+#lib{left:0;right:0;bottom:var(--nav,60px);border-width:1px 0;padding:14px 20px 0}#lib ul{list-style:none;margin:0;padding:0 0 4px;display:flex;gap:10px;overflow-x:auto}#lib li{flex:none;width:128px}#lib .tile{width:128px;height:112px;padding:0;opacity:1}#lib img{width:100%;height:100%;object-fit:contain}#lib .row{align-items:center;margin:0 -9px 0 0}#lib p{margin:0}
+@media(max-width:760px){nav{gap:0;padding:0 7px max(4px,env(safe-area-inset-bottom))}nav{justify-content:space-between}nav>div:nth-child(2){margin:0;order:2}nav>div:nth-child(3){order:3}nav button{padding:0 5px;min-width:36px}#clip video{max-height:20vh}#knobs{left:16px;grid-template-columns:auto 84px;gap:0 8px}input[type=range]{height:30px}#say{text-align:left;top:9px;left:56px;right:16px;line-height:1.4}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="化石，拖着转，点一下敲开"></canvas>
+<p id="say" role="status"></p>
+<button id="why" aria-label="怎么玩" aria-expanded="false" aria-controls="help">?</button>
+<div id="help" class="box" role="dialog" aria-label="怎么玩" hidden>
+<p><b>把一段影片压成一块石头。</b>影片的每一格画面是一张薄片，一张压一张叠起来：最底下是开头，最上面是结尾，侧面就是中间过去的时间。</p>
+<p>所以往下挖，就是挖回更早的时候。</p>
+<dl>
+<dt>1 放影片</dt><dd>挑几秒，按“压成石头”。也可以用摄像头现场录 10 秒。</dd>
+<dt>2 点一下石头</dt><dd>挖掉一块，里面露出的是更早的画面。拖着可以转，滚轮放大。</dd>
+<dt>3 斜着切</dt><dd>朝着你的这边切下去一刀，切面上一头是现在，一头是过去。转个方向再切，画面就不一样。</dd>
+<dt>4 只留动的</dt><dd>不动的背景剪掉，只剩在动的东西，它走过的路变成它的身体。镜头不晃的影片剪得最干净。</dd>
+<dt>5 存</dt><dd>存成图，透明底可以拿去做拼贴；也能存成视频，看它一层层长出来。</dd>
+</dl>
+<p style="margin-top:12px">“时间”拉回去，看它压到一半的样子。“弄乱”会让石头断开、错位，混进上一块的画面。影片只在你的电脑里处理，不上传。</p>
+<div class="row"><button data-shut>知道了</button></div>
+</div>
+<div id="knobs">
+<label for="open">时间</label><input id="open" type="range" min="1" max="100" step="0.5" value="100">
+<label for="high">拉长</label><input id="high" type="range" min="25" max="220" value="75">
+<label for="slope">斜着切</label><input id="slope" type="range" min="0" max="100" value="0">
+<label for="crumble">弄乱</label><input id="crumble" type="range" min="0" max="100" value="0">
+<div id="tightbox" hidden><label for="tight">多留点</label><input id="tight" type="range" min="10" max="90" value="50"></div>
+</div>
+<div id="clip" class="box" role="dialog" aria-label="挑一段" hidden>
+<video muted playsinline></video><p></p>
+<div id="range"><label for="from">从哪开始<input id="from" type="range" min="0" max="100" step="0.1" value="0"><span></span></label><label for="len">压多长<input id="len" type="range" min="2" max="60" step="0.5" value="8"><span></span></label></div>
+<div class="row"><button id="press">压成石头</button><button id="flip" hidden>换镜头</button><button id="stop">算了</button></div>
+</div>
+<div id="pad" class="box" role="dialog" aria-label="自己的线" hidden>
+<p>从左往右画一段</p><canvas></canvas><label for="unit">大小<input id="unit" type="range" min="6" max="60" value="20"></label>
+<div class="row"><button id="plain">不用线了</button><button data-shut>收起</button></div>
+</div>
+<div id="out" class="box" role="dialog" aria-label="存" hidden><button data-out="png">图，灰底</button><button data-out="clear">图，透明底</button><button data-out="svg">线稿 SVG</button><button data-out="film">转一圈的视频</button></div>
+<div id="lib" class="box" role="dialog" aria-label="以前的" hidden><ul></ul><div class="row"><p></p><button data-shut>收起</button></div></div>
+<nav>
+<div><button id="file">放影片</button><button id="cam">摄像头</button><button id="any">随便来一个</button></div>
+<div><button id="play">放一遍</button><button data-cut="whole" aria-pressed="true">整块</button><button data-cut="move">只留动的</button><button id="plate" hidden>垫照片</button><button id="reroll" hidden>再乱一次</button><button id="line" aria-expanded="false" aria-controls="pad" hidden>自己的线</button><button id="mend" hidden>补回去</button></div>
+<div><button data-look="film" aria-pressed="true">影像</button><button data-look="stone">白石头</button><button data-look="line">只有线</button></div>
+<div><button id="buried" aria-expanded="false" aria-controls="lib">以前的</button><button id="save" aria-expanded="false" aria-controls="out" hidden>存</button></div>
+</nav>
+<input id="pick" type="file" accept="video/*" hidden>
+<script src="stone.js?v=3"></script>
+<script src="ghost.js?v=3"></script>
+<script src="eye.js?v=3"></script>
+<script src="draw.js?v=3"></script>
+<script src="shelf.js?v=3"></script>
+<script src="film.js?v=3"></script>
+<script src="main.js?v=3"></script>
+</body>
+</html>

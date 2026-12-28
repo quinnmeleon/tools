@@ -1,0 +1,109 @@
+/* 手、按钮、开场 */
+{
+  const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], canvas = $('#c'), ring = $('#ring');
+  const say = (s, ms = 5000) => { const p = $('#say'); p.textContent = s; p.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => p.classList.remove('on'), ms); };
+  const LONG = Math.min(innerWidth, innerHeight) < 560 ? 416 : 512, asp = Math.max(.42, Math.min(2.4, innerWidth / innerHeight));
+  const W = (asp > 1 ? LONG : Math.round(LONG * asp)) & ~3, H = (asp > 1 ? Math.round(LONG / asp) : LONG) & ~3;
+  let lab = null; try { lab = Matter(canvas, W, H); } catch (e) { console.error(e); }
+  if (!lab) { say('这个浏览器跑不动它，换新版的 Chrome、Edge 或 Safari 试试。', 1e9); throw new Error('no webgl2'); }
+  let temper, what = 9, still = false, size = +$('#size').value, sharp = 1, dirty = true, stir = 0;
+
+  // —— 画面大小 ——
+  let cw, ch, view, cell;
+  const fit = () => { const cap = Math.sqrt(1.5e6 / (innerWidth * innerHeight)), d = Math.min(devicePixelRatio || 1, 2, cap) * sharp; cw = canvas.width = Math.max(1, Math.round(innerWidth * d)); ch = canvas.height = Math.max(1, Math.round(innerHeight * d));
+    const s = Math.min(cw / W, ch / H); view = [-(cw / s - W) / 2, -(ch / s - H) / 2, 1 / s, 1 / s]; cell = innerWidth / (cw / s); dirty = true; };
+  const spot = e => [view[0] + e.clientX / cell, view[1] + e.clientY / cell];
+
+  // —— 开场：台面上已经有东西了 ——
+  const curve = (w, pts, r) => { const q = r * Math.sqrt(W * H) / 400, g = i => pts[Math.max(0, Math.min(pts.length - 1, i))], n = Math.max(2, 7 * (pts.length - 1)), k = pts[0][0] * 50; let a = null; // 粗细自己会变，不是一根香肠
+    for (let i = 0; i <= n; i++) { const f = i / n * (pts.length - 1), j = Math.min(pts.length - 2, Math.floor(f)), t = f - j, c = d => { const [p0, p1, p2, p3] = [g(j - 1)[d], g(j)[d], g(j + 1)[d], g(j + 2)[d]]; return .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t); };
+      const b = [c(0) * W, c(1) * H]; if (a) lab.lay(w, [...a, ...b], [q * (w > 1 ? .3 + .7 * Math.sin(Math.PI * Math.min(1, (i - .3) / n)) : 1) * (.85 + .3 * Math.sin(k + i * .8) + .14 * Math.sin(k * 2 + i * 1.7)), 3 + Math.floor(i / 5), 1]); a = b; } };
+  const begin = seed => {
+    temper = Temper(seed); grain = seed % 83; lab.setTemper({ ...temper.uni, t: seed % 500 }); lab.clear();
+    const v = Math.floor(seed / 7) % 4, m = p => p.map(([x, y]) => [v & 1 ? 1 - x : x, v & 2 ? 1 - y : y]);
+    const drag = (p, r) => { p = m(p); const k = 9; for (let i = 0; i < k; i++) { const at = j => [0, 1].map(d => (p[0][d] + (p[1][d] - p[0][d]) * j / k) * (d ? H : W)); lab.push([...at(i), ...at(i + 1)], [r * Math.sqrt(W * H) / 400, 0, 1]); } };
+    curve(1, m([[.44, .44], [.56, .40], [.68, .44], [.75, .54]]), 72);
+    curve(0, m([[.20, .36], [.27, .48], [.25, .62]]), 66);
+    curve(7, m([[.30, .74], [.42, .62], [.52, .52], [.62, .62]]), 62); curve(7, m([[.85, .22], [.88, .27]]), 24);
+    curve(4, m([[.30, .62], [.40, .72], [.50, .60], [.42, .50], [.58, .46], [.66, .64]]), 9); curve(4, m([[.84, .18], [.90, .28]]), 8);
+    drag([[.18, .36], [.28, .28]], 30); drag([[.30, .56], [.20, .66]], 24); drag([[.74, .30], [.86, .40]], 26);
+    swatches(); marks(); dirty = true;
+  };
+
+  // —— 材料的小样：跟着这块台面的颜色变 ——
+  const swatches = () => { const L = temper.look, dot = (w, f) => { const q = $(`[data-w="${w}"] canvas`).getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, 88, 88); f(q); };
+    const blob = (q, c, k = 0) => { q.fillStyle = c; q.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.2832, r = 30 + 4 * Math.sin(a * 2 + k) + 3 * Math.sin(a * 3 + k * 2); q.lineTo(44 + r * Math.cos(a), 44 + r * Math.sin(a)); } q.fill(); };
+    const light = (q, a = .5) => { const g = q.createRadialGradient(32, 28, 2, 44, 46, 40); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(.6, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = g; q.fillRect(0, 0, 88, 88); };
+    dot(0, q => { blob(q, L.cc); light(q); q.globalCompositeOperation = 'source-over'; q.strokeStyle = '#15161a'; q.globalAlpha = .5; q.beginPath(); q.arc(50, 48, 34, -.9, 1.5); q.stroke(); q.globalAlpha = 1; });
+    dot(2, q => { blob(q, L.ca, 1); light(q, .22); }); dot(3, q => { blob(q, L.cb, 3); light(q, .3); });
+    dot(1, q => { blob(q, L.cf, 5); q.globalCompositeOperation = 'destination-out'; q.lineWidth = 3; q.lineJoin = 'round'; for (const p of [[14, 30, 34, 40, 42, 58, 60, 80], [34, 40, 54, 30, 60, 10], [42, 58, 26, 78]]) { q.beginPath(); for (let i = 0; i < p.length; i += 2) q.lineTo(p[i], p[i + 1]); q.stroke(); } });
+    dot(4, q => { q.fillStyle = L.ca; q.beginPath(); q.arc(44, 44, 24, 0, 7); q.fill(); for (let i = 0; i < 19; i++) { const a = i / 19 * 6.283, r = 25 + (i * 7 % 5); q.fillStyle = i % 3 ? L.cp : L.cq; q.beginPath(); q.arc(44 + r * Math.cos(a), 44 + r * Math.sin(a), 5 + i * 5 % 4, 0, 7); q.fill(); } }); };
+
+  // —— 拿东西 ——
+  const take = w => { what = w; for (const b of $$('[data-w]')) b.setAttribute('aria-pressed', +b.dataset.w === w); };
+  for (const b of $$('[data-w]')) b.addEventListener('click', () => take(+b.dataset.w));
+  const marks = () => ($('#undo').disabled = !lab.marks);
+  $('#size').addEventListener('input', e => { size = +e.target.value; });
+
+  // —— 动手 ——
+  const R = () => size * Math.sqrt(W * H) / 400;
+  let lean = null, from = [0, 0];
+  const move = (a, b) => { if (what === 8) { const d = [b[0] - from[0], b[1] - from[1]], l = Math.hypot(...d); if (l > 3) lean = d.map(x => x / l * Math.min(1, l / 50)); return; } const n = [...a, ...b], r = R(), k = Math.random() * 9;
+    if (what === 9) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), c = Math.min(24, Math.ceil(d / (r * .45))); for (let i = 0; i < c; i++) { const f = j => a[j] + (b[j] - a[j]) * i / c, g = j => a[j] + (b[j] - a[j]) * (i + 1) / c; lab.push([f(0), f(1), g(0), g(1)], [r * 1.25, 0, 1]); } temper.pushed(d); }
+    else if (what === 6) { lab.lay(6, n, [2, k, 1]); lab.push(n, [2, 0, .7], 1); }
+    else lab.lay(what, n, [r * (what === 4 ? .7 : 1), Math.floor(clock * .6), what === 5 ? .7 : 1]);
+    dirty = true; };
+  const held = new Map(); let clock = 0, grain = 0;
+  const cursor = e => { const touch = e.pointerType === 'touch', d = (what === 6 ? 7 : R() * (what === 4 ? 1.4 : 2) * cell); ring.style.cssText = `width:${d}px;height:${d}px;transform:translate(${e.clientX - d / 2}px,${e.clientY - d / 2}px);opacity:${touch ? 0 : .7}`; };
+  const down = e => { if (e.button) return; closeAll(); try { canvas.setPointerCapture(e.pointerId); } catch {} lab.mark(); marks(); const p = spot(e); from = p; held.set(e.pointerId, p); document.body.classList.add('busy'); if (what < 6) move(p, [p[0] + .01, p[1]]); };
+  canvas.addEventListener('pointerdown', down);
+  canvas.addEventListener('pointermove', e => { cursor(e); const a = held.get(e.pointerId); if (!a) return; let q = a; for (const x of (e.getCoalescedEvents?.().length > 1 && what !== 9 ? e.getCoalescedEvents().filter((_, i, l) => i % 3 === 0 || i === l.length - 1) : [e])) { const p = spot(x); if (Math.hypot(p[0] - q[0], p[1] - q[1]) < .4) continue; move(q, p); q = p; } held.set(e.pointerId, q); });
+  const up = e => { held.delete(e.pointerId); lean = null; if (!held.size) document.body.classList.remove('busy'); };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => (ring.style.opacity = 0));
+
+  // —— 按钮 ——
+  const guide = $('#guide'), as = $('#as'), keep = $('#keep');
+  const closeAll = () => { guide.hidden = as.hidden = keep.hidden = true; $('#how').setAttribute('aria-expanded', false); };
+  $('#how').addEventListener('click', () => { closeAll(); guide.hidden = false; $('#how').setAttribute('aria-expanded', true); $('#shut').focus({ preventScroll: true }); });
+  for (const q of ['#shut', '#noas', '#nokeep']) $(q).addEventListener('click', closeAll);
+  const undo = () => { if (lab.back()) { marks(); dirty = true; } };
+  $('#undo').addEventListener('click', undo);
+  const stop = () => { still = !still; $('#stop').setAttribute('aria-pressed', still); $('#stop').textContent = still ? '继续' : '停住'; };
+  $('#stop').addEventListener('click', stop);
+  $('#fresh').addEventListener('click', () => { closeAll(); lab.mark(); begin(Math.floor(Math.random() * 1e9)); if (still) stop(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } if (e.key === ' ' && e.target === document.body) { e.preventDefault(); stop(); } });
+
+  // —— 图变成材料 ——
+  let sheet = null, tone = .5;
+  const load = async f => { if (!f?.type?.startsWith('image/')) return say('这个不是图片。'); let im; try { im = await createImageBitmap(f); } catch { return say('这张图打不开，换成 JPG 或 PNG 试试。'); }
+    const K = 1792 / Math.max(W, H), c = document.createElement('canvas'); c.width = Math.round(W * K); c.height = Math.round(H * K); const q = c.getContext('2d', { willReadFrequently: true }), k = Math.min(c.width * .74 / im.width, c.height * .74 / im.height), w = im.width * k, h = im.height * k; q.imageSmoothingQuality = 'high'; q.drawImage(im, (c.width - w) / 2, (c.height * .92 - h) / 2, w, h); im.close();
+    const t = document.createElement('canvas'); t.width = t.height = 64; const z = t.getContext('2d'); z.drawImage(c, (c.width - w) / 2, (c.height * .92 - h) / 2, w, h, 0, 0, 64, 64); const d = z.getImageData(0, 0, 64, 64).data, l = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) l.push((d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255); l.sort((a, b) => a - b); tone = l[l.length >> 1] ?? .5;
+    sheet = c; closeAll(); as.hidden = false; as.querySelector('button').focus({ preventScroll: true }); };
+  $('#pic').addEventListener('click', () => { closeAll(); $('#file').click(); });
+  $('#file').addEventListener('change', e => { load(e.target.files[0]); e.target.value = ''; });
+  for (const b of $$('[data-as]')) b.addEventListener('click', () => { closeAll(); if (!sheet) return; lab.mark(); marks(); lab.place(sheet, +b.dataset.as, tone); take(9); if (still) stop(); dirty = true; });
+  addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', () => document.body.classList.remove('drop'));
+  addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+
+  // —— 存 ——
+  let dl = null; if (window.claude?.use) window.claude.use('downloads').then(d => { if (d) { dl = d; $('#save').hidden = false; } }); else $('#save').hidden = false;
+  $('#save').addEventListener('click', () => { closeAll(); keep.hidden = false; keep.querySelector('button').focus({ preventScroll: true }); });
+  const trim = c => { const q = c.getContext('2d'), { width: w, height: h } = c, a = new Uint32Array(q.getImageData(0, 0, w, h).data.buffer); let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[y * w + x] >>> 24 > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } if (x1 <= x0) return null; const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, -x0, -y0); return o; };
+  for (const b of $$('[data-keep]')) b.addEventListener('click', async () => { closeAll(); const ground = b.dataset.keep === '1'; let c = lab.picture(3000 / Math.max(W, H), ground); dirty = true; if (!ground) c = trim(c); if (!c) return say('台面是空的。');
+    const blob = await new Promise(r => c.toBlob(r)), filename = `unruly-matter-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.png`;
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch (e) { if (e?.code !== 'declined') say('没有存下来，再点一次试试。'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); });
+
+  // —— 走 ——  一秒三十下；跟不上就先把画面放粗一点
+  const tick = () => { clock += 1 / 30; lab.setTemper(temper.live(1 / 30)); if (lean) lab.pour(lean, grain); lab.step(); dirty = true; };
+  const paint = () => { lab.draw(cw, ch, view); dirty = false; };
+  let last = 0, slow = 0, n = 0, odd = false, lazy = false, touched = 0; // 四分钟没人碰就歇着，一碰就醒
+  addEventListener('pointermove', () => (touched = performance.now())); addEventListener('pointerdown', () => (touched = performance.now()));
+  const loop = now => { requestAnimationFrame(loop); if (now - last < 31) return; const gap = now - last; last = now; odd = !odd; if (!still && now - touched < 24e4 && !(lazy && odd)) tick(); if (dirty) paint();
+    if (gap < 400 && ++n > 20) { slow = slow * .95 + gap * .05; if (slow > 46 && sharp > .5) { sharp *= .82; slow = 30; n = 0; fit(); } else if (slow > 55) lazy = true; } };
+  addEventListener('resize', fit); fit(); take(9);
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say('显卡休息了一下，刷新页面再来。', 1e9); });
+  const test = new URLSearchParams(location.search);
+  begin(test.has('seed') ? +test.get('seed') : Math.floor(Math.random() * 1e9));
+  if (test.has('test')) window.__t = { lab, tick, paint, take, move, begin, load, pour: d => (lean = d), get temper() { return temper; }, W, H, size: v => (size = v) }; else requestAnimationFrame(loop);
+}
