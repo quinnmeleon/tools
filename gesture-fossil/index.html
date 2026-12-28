@@ -63,7 +63,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 </div>
 <div id="clip" class="box" role="dialog" aria-label="挑一段" hidden>
 <video muted playsinline></video><p></p>
-<div id="range"><label for="from">从哪开始<input id="from" type="range" min="0" max="100" step="0.1" value="0"><span></span></label><label for="len">压多长<input id="len" type="range" min="2" max="60" step="0.5" value="8"><span></span></label></div>
+<div id="range"><label for="from">从哪开始<input id="from" type="range" min="0" max="100" step="0.1" value="0"><span></span></label><label for="len">压多长<input id="len" type="range" min="2" max="60" step="0.5" value="8"><span></span></label><label>取层密度<select id="detail"><option value="normal">标准 · 最多 100 层</option><option value="fine">细叠 · 最多 180 层</option></select></label></div>
 <div class="row"><button id="press">压成石头</button><button id="flip" hidden>换镜头</button><button id="stop">算了</button></div>
 </div>
 <div id="pad" class="box" role="dialog" aria-label="自己的线" hidden>
@@ -74,176 +74,70 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <div id="lib" class="box" role="dialog" aria-label="以前的" hidden><ul></ul><div class="row"><p></p><button data-shut>收起</button></div></div>
 <nav>
 <div><button id="file">放影片</button><button id="cam">摄像头</button><button id="any">随便来一个</button></div>
-<div><button id="play">放一遍</button><button id="open-replay">化石成片</button><button data-cut="whole" aria-pressed="true">整块</button><button data-cut="move">只留动的</button><button id="plate" hidden>垫照片</button><button id="reroll" hidden>再乱一次</button><button id="line" aria-expanded="false" aria-controls="pad" hidden>自己的线</button><button id="mend" hidden>补回去</button></div>
+<div><button id="play">放一遍</button><button id="open-replay" aria-expanded="false" aria-controls="replay">化石成片</button><button data-cut="whole" aria-pressed="true">整块</button><button data-cut="move">只留动的</button><button id="plate" hidden>垫照片</button><button id="reroll" hidden>再乱一次</button><button id="line" aria-expanded="false" aria-controls="pad" hidden>自己的线</button><button id="mend" hidden>补回去</button></div>
 <div><button data-look="film" aria-pressed="true">影像</button><button data-look="stone">白石头</button><button data-look="line">只有线</button></div>
 <div><button id="buried" aria-expanded="false" aria-controls="lib">以前的</button><button id="save" aria-expanded="false" aria-controls="out" hidden>存</button></div>
 </nav>
 <input id="pick" type="file" accept="video/*" hidden>
 <script src="stone.js?v=6"></script>
 <script src="ghost.js?v=6"></script>
-<script src="eye.js?v=6"></script>
+<script src="eye.js?v=7"></script>
 <script src="draw.js?v=6"></script>
 <script src="shelf.js?v=6"></script>
 <script src="film.js?v=6"></script>
-<script src="main.js?v=6"></script>
+<script src="main.js?v=7"></script>
 
 <style>
-#replay{top:12px;right:12px;width:min(440px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto}
-#replay canvas{display:block;width:100%;max-height:28vh;object-fit:contain;background:#dededc}
-#replay label{display:inline-flex;align-items:center;gap:6px;margin:4px 8px 4px 0}
-#replay input[type=number]{width:5em}
+#replay{top:12px;right:12px;width:min(480px,calc(100vw - 24px));max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+#replay canvas{display:block;width:100%;max-height:30vh;object-fit:contain;background:#dededc}
+#replay canvas[data-selecting]{cursor:crosshair;touch-action:none}
+#replay label{display:inline-flex;align-items:center;gap:5px;margin:3px 8px 3px 0}
+#replay input[type=number]{width:4.2em}
 #replay .row{flex-wrap:wrap;justify-content:flex-start}
-#replay p,#replay select{margin-top:6px}
+#replay .seek{display:flex;margin-right:0}
+#replay .seek input{flex:1;min-width:52px}
+#replay output{white-space:nowrap;font-variant-numeric:tabular-nums}
+#replay details{border-top:1px solid #15161a30;margin-top:6px;padding-top:6px}
+#replay summary{cursor:pointer;width:max-content}
+#replay-patches{display:grid;gap:2px;margin-top:4px}
+#replay-patches button{height:auto;min-height:33px;justify-content:flex-start;white-space:normal}
+#replay-status{min-height:1.4em;margin:4px 0}
+@media(max-width:520px){#replay{padding:9px 10px 3px}#replay .row{margin:0 -5px}#replay button{padding:0 5px}}
 </style>
 <section class="box" id="replay" aria-label="化石成片" hidden>
-<canvas aria-label="调整后的视频预览"></canvas>
-<label>播放位置<input type="range" min="0" value="0" aria-label="播放位置"></label><output></output>
+<canvas aria-label="调整后的影片预览"></canvas>
+<label class="seek">进度<input id="replay-position" type="range" min="0" value="0"><output for="replay-position"></output></label>
+<div class="row">
+<button id="replay-play">从头播放</button><button id="replay-export">导出影片</button><button id="replay-still">存当前图</button><button id="replay-close">收起</button>
+</div>
+<details open>
+<summary>叠层设置</summary>
 <div>
-<label>调整<select id="replay-scope"><option value="all">整段</option><option value="part">局部</option></select></label>
-<span id="replay-bounds" hidden><label>第<input type="number" min="1" id="replay-from" value="1">层</label><label>到第<input type="number" min="1" id="replay-to" value="1">层</label></span>
+<label>视图<select id="replay-view"><option value="film">平面影片</option><option value="stone">立体化石</option></select></label>
+<label>调整<select id="replay-scope"><option value="all">整段</option><option value="part">局部或单层</option></select></label>
+</div>
+<div id="replay-bounds" hidden>
+<label>第<input type="number" min="1" id="replay-from" value="1">层</label><label>到第<input type="number" min="1" id="replay-to" value="1">层</label>
+<button id="replay-at" type="button">选当前层</button>
 </div>
 <div>
+<label>质地<select id="replay-style"><option value="image">实色</option><option value="veil">半透明</option><option value="line">线描</option></select></label>
+<label>不透明度<input type="number" min="5" max="100" value="78" id="replay-alpha">%</label>
 <label>层密度<select id="replay-density"><option value="1">每层</option><option value="2">每两层</option><option value="4">每四层</option><option value="8">每八层</option></select></label>
-<label>叠法<select id="replay-mode"><option value="replace">逐层替换</option><option value="fade" selected>淡出</option><option value="stack">累积</option></select></label>
-<label>残影层数<input type="number" min="1" max="100" value="12" id="replay-tail"></label>
-<label>旧层透明度<input type="number" min="5" max="100" value="45" id="replay-alpha">%</label>
 </div>
-<div class="row"><button id="replay-apply">应用局部</button><button id="replay-reset">清除局部</button></div>
-<p role="status"></p>
-<div class="row"><button id="replay-play">从头播放</button><button id="replay-export">导出完整视频</button><button id="replay-still">存当前图</button><button id="replay-close">收起</button></div>
+<div>
+<label>叠法<select id="replay-mode"><option value="stack">累积</option><option value="fade">淡出</option><option value="replace">逐层替换</option></select></label>
+<label id="replay-tail-setting" hidden>残影<input type="number" min="1" max="100" value="12" id="replay-tail">层</label>
+<label>保留<select id="replay-source"><option value="cut">当前化石</option><option value="region">框选的区域</option></select></label>
+</div>
+<div class="row">
+<button id="replay-select">框选保留区域</button><button id="replay-clear-region" hidden>清除选区</button>
+<button id="replay-apply" hidden>应用这一段</button><button id="replay-reset" hidden>清除局部编辑</button>
+</div>
+<div id="replay-patches" aria-label="已调整区段"></div>
+</details>
+<p id="replay-status" role="status" aria-live="polite"></p>
 </section>
-<script>
-{
-  const el = id => document.getElementById(id);
-  const panel = el('replay'), canvas = panel.querySelector('canvas'), ctx = canvas.getContext('2d');
-  const position = panel.querySelector('input[type=range]'), label = panel.querySelector('output'), status = panel.querySelector('p');
-  const controls = ['scope', 'from', 'to', 'density', 'mode', 'tail', 'alpha', 'apply', 'reset', 'play', 'export', 'still', 'close'];
-  const fps = 24;
-  let scene, patches = [], run = 0, exporting = false, soft = 0;
-  const get = key => el('replay-' + key);
-  const options = () => ({
-    stride: +get('density').value,
-    mode: get('mode').value,
-    tail: Math.max(1, Math.min(100, +get('tail').value || 1)),
-    alpha: Math.max(.05, Math.min(1, +get('alpha').value / 100 || .05))
-  });
-  let base = options();
-  const at = i => patches.findLast(p => i >= p.from && i <= p.to) || base;
-  const history = i => {
-    const current = at(i), kept = [];
-    const first = current.mode === 'fade' ? Math.max(0, i - current.tail) : 0;
-    for (let k = 0, start = 0, prev = null; k <= i; k++) {
-      const p = at(k);
-      if (p !== prev) { prev = p; start = k; }
-      if ((k - start) % p.stride === 0 || k === scene.layers.length - 1) kept.push(k);
-    }
-    if (current.mode === 'replace') return kept.slice(-1);
-    const recent = kept.filter(k => k >= first);
-    return recent.length ? recent : kept.slice(-1);
-  };
-  const paint = (g, i) => {
-    const w = g.canvas.width, h = g.canvas.height;
-    g.clearRect(0, 0, w, h);
-    const p = at(i);
-    const retained = history(i);
-    for (const k of retained) {
-      const own = at(k);
-      g.globalAlpha = k === retained.at(-1) ? 1 : own.alpha * (p.mode === 'fade' ? 1 - (i - k) / (p.tail + 1) : 1);
-      for (const q of scene.layers[k].cuts) {
-        const x = q.x / scene.box.s + scene.box.x, y = q.y / scene.box.s + scene.box.y;
-        const spriteScale = q.s / scene.box.s;
-        g.drawImage(q.cv, x * w / scene.w, y * h / scene.h,
-          q.cv.width * spriteScale * w / scene.w, q.cv.height * spriteScale * h / scene.h);
-      }
-    }
-    g.globalAlpha = 1;
-  };
-  const render = i => { position.value = i; label.value = (i + 1) + ' / ' + scene.layers.length + ' 层'; paint(ctx, i); };
-  const configure = () => {
-    const part = get('scope').value === 'part';
-    el('replay-bounds').hidden = !part;
-    get('apply').hidden = !part;
-    if (!part) { base = options(); render(+position.value); }
-  };
-  const stop = () => { cancelAnimationFrame(run); run = 0; get('play').textContent = '从头播放'; };
-  const notify = () => { status.textContent = (scene.take.whole ? '整块' : '只留动的') + ' · 已编辑 ' + patches.length + ' 段'; };
-  el('open-replay').onclick = () => {
-    if (exporting) return;
-    const current = GF.S;
-    if (!current?.layers.some(l => l.cuts?.length) || !current.film) {
-      el('say').textContent = '先切回影像视图，再打开成片。';
-      el('say').classList.add('on');
-      clearTimeout(soft);
-      soft = setTimeout(() => el('say').classList.remove('on'), 3500);
-      return;
-    }
-    if (scene?.take !== current.take) { patches = []; get('from').value = 1; get('to').value = current.layers.length; }
-    scene = current;
-    canvas.width = 2 * Math.round(scene.w * 2); canvas.height = 2 * Math.round(scene.h * 2);
-    position.max = scene.layers.length - 1;
-    get('from').max = get('to').max = scene.layers.length;
-    panel.hidden = false;
-    render(scene.layers.length - 1); configure(); notify();
-  };
-  get('close').onclick = () => { stop(); panel.hidden = true; el('open-replay').focus(); };
-  get('scope').onchange = configure;
-  ['density', 'mode', 'tail', 'alpha'].forEach(key => get(key).onchange = configure);
-  get('apply').onclick = () => {
-    const clamp = v => Math.max(0, Math.min(scene.layers.length - 1, Math.round(+v || 1) - 1));
-    const a = clamp(get('from').value), b = clamp(get('to').value);
-    const from = Math.min(a, b), to = Math.max(a, b);
-    patches = patches.flatMap(p => {
-      if (p.to < from || p.from > to) return [p];
-      return [...(p.from < from ? [{...p, to: from - 1}] : []), ...(p.to > to ? [{...p, from: to + 1}] : [])];
-    });
-    patches.push({ ...options(), from, to });
-    render(to); notify();
-  };
-  get('reset').onclick = () => { patches = []; render(+position.value); notify(); };
-  position.oninput = () => { stop(); render(+position.value); };
-  get('play').onclick = () => {
-    if (run) return stop();
-    let started;
-    get('play').textContent = '暂停';
-    const frame = t => {
-      started ??= t;
-      const i = Math.min(scene.layers.length - 1, Math.floor((t - started) * fps / 1000));
-      render(i);
-      if (i < scene.layers.length - 1) run = requestAnimationFrame(frame); else stop();
-    };
-    run = requestAnimationFrame(frame);
-  };
-  const save = (blob, ext) => {
-    if (!blob) throw Error('Empty export');
-    const url = URL.createObjectURL(blob), link = document.createElement('a');
-    link.href = url; link.download = 'gesture-fossil-' + Date.now() + '.' + ext; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  };
-  get('still').onclick = () => canvas.toBlob(blob => { if (blob) save(blob, 'png'); }, 'image/png');
-  get('export').onclick = async () => {
-    stop(); exporting = true;
-    const editable = [...controls.map(get), position, ...document.querySelectorAll('nav button')];
-    const previous = editable.map(e => e.disabled);
-    editable.forEach(e => { e.disabled = true; });
-    const target = document.createElement('canvas');
-    target.width = canvas.width; target.height = canvas.height;
-    const g = target.getContext('2d'), film = Film(target), n = scene.layers.length;
-    try {
-      for (let i = 0; i < n; i++) {
-        paint(g, i);
-        g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, target.width, target.height); g.globalCompositeOperation = 'source-over';
-        await film.snap(0, true);
-        if (i % 8 === 0) status.textContent = '绘制第 ' + (i + 1) + ' / ' + n + ' 层';
-      }
-      const result = await film.make(film.take(), t => { status.textContent = '编码 ' + Math.round(t * 100) + '%'; });
-      save(result.blob, result.ext); status.textContent = '成片已导出';
-    } catch (error) {
-      console.warn(error); status.textContent = '这个浏览器没能导出视频，请换 Chrome 或 Edge 重试。';
-    } finally {
-      film.clear(); exporting = false; editable.forEach((e, i) => { e.disabled = previous[i]; });
-    }
-  };
-}
-</script>
+<script src="replay.js?v=7"></script>
 </body>
 </html>
