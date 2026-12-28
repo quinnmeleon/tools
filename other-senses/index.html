@@ -24,7 +24,7 @@ footer{bottom:0;height:var(--bot);padding:0 10px;justify-content:space-between}
 #senses button[aria-pressed=true],#senses button:hover{opacity:1}
 #senses svg{width:48px;height:44px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 #senses button[aria-pressed=true] svg{transform:translateY(-5px) scale(1.12)}
-#take{display:flex;align-items:center;gap:4px}
+#senses i{width:18px;flex:none}#take{display:flex;align-items:center;gap:4px}
 #shot{width:64px;height:64px;padding:0;border-radius:50%;border:1.5px solid var(--ink);background:var(--paper);opacity:.95}#shot:active{background:var(--ink)}
 #rec{width:64px;font-variant-numeric:tabular-nums}
 #say{position:fixed;left:0;bottom:var(--bot);margin:0;padding:5px 20px;background:var(--paper);pointer-events:none;opacity:0;transition:opacity .6s;max-width:min(560px,calc(100vw - 24px))}#say.on{opacity:1}
@@ -40,8 +40,7 @@ footer{bottom:0;height:var(--bot);padding:0 10px;justify-content:space-between}
 #out{display:flex;flex-direction:column;padding:12px 16px;overflow:hidden}
 #out .see{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}#out img,#out video{max-width:100%;max-height:100%;object-fit:contain;display:block}
 #out .row{display:flex;justify-content:center;gap:18px;padding-top:6px}
-@media(max-width:700px){#senses button{width:56px}#take{gap:0}#rec{width:52px;padding:0}#how section{grid-template-columns:minmax(0,1fr);gap:8px}header,footer{padding:0 8px}}
-@media(max-width:350px){#senses button{width:47px}}
+@media(max-width:860px){:root{--bot:142px}footer{flex-direction:column;justify-content:center;gap:2px;padding:0 4px 6px}header{padding:0 8px}#senses{width:100%;max-width:560px;justify-content:space-between}#senses button{flex:1 1 0;min-width:0;width:auto;height:66px;font-size:14px}#senses svg{width:100%;max-width:44px;height:40px}#senses i{width:6px}#take{width:100%;max-width:400px;display:grid;grid-template-columns:1fr auto 1fr}#take #shot{order:0;grid-column:2;grid-row:1}#take #dice,#take #rec{width:auto}#shot{width:60px;height:60px}#how section{grid-template-columns:minmax(0,1fr);gap:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -54,16 +53,21 @@ footer{bottom:0;height:var(--bot);padding:0 10px;justify-content:space-between}
 <button data-s="0"><svg viewBox="0 0 48 44"><path d="M4 23C11 12 20 9 27 10M4 23c5 7 11 11 18 12"/><path d="M33 13c5 3 8 6 11 10-3 4-6 7-10 9" stroke-dasharray="1.500 5"/><path d="M27 17a7 7 0 1 0-1 12"/></svg>失明</button>
 <button data-s="1"><svg viewBox="0 0 48 44"><path d="M4 37c7-1 9-1 12 0M33 37c4 0 8-1 11 0"/><path d="M17 37c-3-9-2-17 2-23 4-6 11-4 12 3 1 7-1 13 1 20" stroke-dasharray="3 4.500"/></svg>缺席</button>
 <button data-s="2"><svg viewBox="0 0 48 44"><path d="M8 31c7-3 11-9 21-10 6 0 11-5 15-11-1 11-6 19-17 21-7 1-13 0-19 0z"/><path d="M4 22c4-3 7-5 11-6M6 13c5-3 8-4 13-5"/></svg>变化</button>
+<i></i>
 <button data-s="3"><svg viewBox="0 0 48 44"><circle cx="16" cy="22" r="9"/><circle cx="25" cy="22" r="9" stroke-dasharray="4 3"/><circle cx="34" cy="22" r="9" stroke-dasharray="1 4"/></svg>迟到</button>
+<button data-s="4"><svg viewBox="0 0 48 44"><path d="M24 5l7 4v8l-7 4-7-4V9zM17 17l7 4v8l-7 4-7-4v-8zM31 17l7 4v8l-7 4-7-4v-8z"/><path d="M24 11v3M17 24v3M31 23v3"/></svg>复眼</button>
+<button data-s="5"><svg viewBox="0 0 48 44"><path d="M5 14c8-7 10 5 19 0s11-3 19 1M5 24c7-5 11 8 19 1s12-5 19 0M5 34c9-3 10 4 19-1s11-1 19 1"/></svg>软</button>
+<button data-s="6"><svg viewBox="0 0 48 44"><path d="M8 27c0-7 9-9 12-3 2 5-4 8-6 4M7 30h16l4-5"/><path d="M29 14c0-4 5-5 7-2 1 3-2 5-4 2M28 16h9l3-3M31 34c0-4 5-5 7-2 1 3-2 5-4 2M30 36h9l3-3"/></svg>繁殖</button>
+<button data-s="7"><svg viewBox="0 0 48 44"><path d="M24 6c11 0 17 7 17 16s-7 16-17 16S7 31 7 22 13 6 24 6z"/><path d="M13 15c7 5 14-3 22 1M10 23c9 5 18-4 28 1M14 31c7 3 13-3 20 0"/></svg>变色</button>
 </div>
-<div id="take"><button id="rec">录影</button><button id="shot" aria-label="拍照"></button></div>
+<div id="take"><button id="dice">掷一下</button><button id="rec">录影</button><button id="shot" aria-label="拍照"></button></div>
 </footer>
 <div id="how" class="sheet" role="dialog" aria-label="怎么玩" hidden><button class="x" aria-label="关上">×</button><div>
-<p>这台相机有四种不存在的感官。选一种，对着一个地方看一会儿。按住画面不放，可以用普通的眼睛看一眼。</p>
+<p>这台相机有四种不存在的感官。选一种，对着一个地方看一会儿。按住画面不放，可以用普通的眼睛看一眼。</p><p>左边三种管看不看得见，右边五种管变成什么样，两边各能开一种。懒得选就“掷一下”。</p>
 <section><figure><img src="how/0a.jpg" alt=""><img src="how/0b.jpg" alt="同一个画面，常见的颜色已经消失"></figure><div><h2>失明</h2><p>看得越多的颜色，越快看不见，最后只剩很少出现的东西。它记得你以前拍过什么，所以同一条街，明天看到的会不一样。</p><p>适合：每天走的路、一面墙、一片草里的一朵花。</p></div></section>
 <section><figure><img src="how/1a.jpg" alt=""><img src="how/1b.jpg" alt="同一个画面，只剩离开的东西的影子"></figure><div><h2>缺席</h2><p>在场的东西看不见。它走了，影子才浮出来，停得越久越清楚。旧的影子会慢慢走样。也可以先对着一件东西看几秒，再把它拿走。</p><p>适合：路口、鸟落脚的地方、桌上的东西。手机尽量靠着什么别动。</p></div></section>
 <section><figure><img src="how/2a.jpg" alt=""><img src="how/2b.jpg" alt="同一个画面，只剩正在动的部分"></figure><div><h2>变化</h2><p>静止的东西看不见。只有正在动、正在变的地方，才露出来一下。</p><p>适合：风里的叶子、水面、影子、车流。</p></div></section>
-<section><figure><img src="how/3a.jpg" alt=""><img src="how/3b.jpg" alt="同一个画面，颜色先后到达"></figure><div><h2>迟到</h2><p>红色马上看见，绿色晚一秒，蓝色晚两秒。不动的东西正常，一动，颜色就跟不上它。</p><p>适合：走过的动物、水、车，还有你手里晃来晃去的东西。</p></div></section>
+<section><figure></figure><div><h2>迟到</h2><p>红色马上看见，绿色晚一秒，蓝色晚两秒。不动的东西正常，一动，颜色就跟不上它。</p><p>适合：走过的动物、水、车，还有你手里晃来晃去的东西。</p></div></section>
 <div class="last"><p>圆钮拍照，“录影”录一段，最长 30 秒。照片可以存成透明底，直接拿去拼贴。</p><p>四种感官共用一份记忆，看到一半可以随时换。</p><p>画面只在这台设备里处理，不会传出去。记住的只有颜色，没有照片。</p><button id="forget">让它全忘掉</button><p class="small" id="credit">开场的影片是用芝加哥艺术博物馆的公版藏品拼的：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。</p></div>
 </div></div>
 <div id="out" class="sheet" role="dialog" aria-label="拍到的" hidden><div class="see"></div><div class="row"><button id="save">存图</button><button id="clear">存透明底</button><button id="drop">不要</button></div></div>

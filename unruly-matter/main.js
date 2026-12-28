@@ -9,8 +9,9 @@
   let temper, what = 9, still = false, size = +$('#size').value, sharp = 1, dirty = true, stir = 0;
 
   // —— 画面大小 ——
-  let cw, ch, view, cell;
-  const fit = () => { const cap = Math.sqrt(1.5e6 / (innerWidth * innerHeight)), d = Math.min(devicePixelRatio || 1, 2, cap) * sharp; cw = canvas.width = Math.max(1, Math.round(innerWidth * d)); ch = canvas.height = Math.max(1, Math.round(innerHeight * d));
+  let cw, ch, view, cell, rec = null;
+  const fit = () => { if (rec) return; // 录的时候画面大小不变
+    const cap = Math.sqrt(1.5e6 / (innerWidth * innerHeight)), d = Math.min(devicePixelRatio || 1, 2, cap) * sharp; cw = canvas.width = Math.max(1, Math.round(innerWidth * d)); ch = canvas.height = Math.max(1, Math.round(innerHeight * d));
     const s = Math.min(cw / W, ch / H); view = [-(cw / s - W) / 2, -(ch / s - H) / 2, 1 / s, 1 / s]; cell = innerWidth / (cw / s); dirty = true; };
   const spot = e => [view[0] + e.clientX / cell, view[1] + e.clientY / cell];
 
@@ -55,7 +56,7 @@
     dirty = true; };
   const held = new Map(); let clock = 0, grain = 0;
   const cursor = e => { const touch = e.pointerType === 'touch', d = (what === 6 ? 7 : R() * (what === 4 ? 1.4 : 2) * cell); ring.style.cssText = `width:${d}px;height:${d}px;transform:translate(${e.clientX - d / 2}px,${e.clientY - d / 2}px);opacity:${touch ? 0 : .7}`; };
-  const down = e => { if (e.button) return; closeAll(); try { canvas.setPointerCapture(e.pointerId); } catch {} lab.mark(); marks(); const p = spot(e); from = p; held.set(e.pointerId, p); document.body.classList.add('busy'); if (what < 6) move(p, [p[0] + .01, p[1]]); };
+  const down = e => { if (e.button) return; closeAll(); $('#say').classList.remove('on'); try { canvas.setPointerCapture(e.pointerId); } catch {} lab.mark(); marks(); const p = spot(e); from = p; held.set(e.pointerId, p); document.body.classList.add('busy'); if (what < 6) move(p, [p[0] + .01, p[1]]); };
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', e => { cursor(e); const a = held.get(e.pointerId); if (!a) return; let q = a; for (const x of (e.getCoalescedEvents?.().length > 1 && what !== 9 ? e.getCoalescedEvents().filter((_, i, l) => i % 3 === 0 || i === l.length - 1) : [e])) { const p = spot(x); if (Math.hypot(p[0] - q[0], p[1] - q[1]) < .4) continue; move(q, p); q = p; } held.set(e.pointerId, q); });
   const up = e => { held.delete(e.pointerId); lean = null; if (!held.size) document.body.classList.remove('busy'); };
@@ -71,6 +72,7 @@
   const stop = () => { still = !still; $('#stop').setAttribute('aria-pressed', still); $('#stop').textContent = still ? '继续' : '停住'; };
   $('#stop').addEventListener('click', stop);
   $('#fresh').addEventListener('click', () => { closeAll(); lab.mark(); begin(Math.floor(Math.random() * 1e9)); if (still) stop(); });
+  $('#bare').addEventListener('click', () => { closeAll(); lab.mark(); marks(); lab.clear(); take(0); dirty = true; });
   addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } if (e.key === ' ' && e.target === document.body) { e.preventDefault(); stop(); } });
 
   // —— 图变成材料 ——
@@ -85,14 +87,23 @@
   addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', () => document.body.classList.remove('drop'));
   addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
 
+  addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) load(f); });
+
   // —— 存 ——
-  let dl = null; if (window.claude?.use) window.claude.use('downloads').then(d => { if (d) { dl = d; $('#save').hidden = false; } }); else $('#save').hidden = false;
+  let dl = null; const kinds = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'], kindOf = () => window.MediaRecorder && canvas.captureStream && kinds.find(k => MediaRecorder.isTypeSupported(k));
+  const ready = () => { $('#save').hidden = false; $('#film').hidden = !kindOf(); };
+  const give = async (blob, ext) => { const filename = `unruly-matter-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.${ext}`;
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch (e) { if (e?.code !== 'declined') say('没有存下来，再点一次试试。'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
+  // 录像：再点一次就停，最长一分钟
+  $('#film').addEventListener('click', () => { closeAll(); if (rec) return rec.stop(); if (still) stop(); const type = kindOf(), bits = [], b = $('#film'), t0 = Date.now(); try { rec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 12e6 }); } catch { return say('这个浏览器录不了，换新版 Chrome 或 Edge 试试。'); }
+    const beat = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); b.textContent = `停录 ${s}`; if (s >= 60) rec?.stop(); }, 250); b.textContent = '停录 0'; b.setAttribute('aria-pressed', true);
+    rec.ondataavailable = e => { if (e.data.size) bits.push(e.data); }; rec.onstop = () => { clearInterval(beat); rec = null; b.textContent = '录像'; b.setAttribute('aria-pressed', false); give(new Blob(bits, { type: type.split(';')[0] }), type.includes('mp4') ? 'mp4' : 'webm'); }; rec.start(500); });
+  if (window.claude?.use) window.claude.use('downloads').then(d => { if (d) { dl = d; ready(); } }); else ready();
   $('#save').addEventListener('click', () => { closeAll(); keep.hidden = false; keep.querySelector('button').focus({ preventScroll: true }); });
   const trim = c => { const q = c.getContext('2d'), { width: w, height: h } = c, a = new Uint32Array(q.getImageData(0, 0, w, h).data.buffer); let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[y * w + x] >>> 24 > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } if (x1 <= x0) return null; const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, -x0, -y0); return o; };
   for (const b of $$('[data-keep]')) b.addEventListener('click', async () => { closeAll(); const ground = b.dataset.keep === '1'; let c = lab.picture(3000 / Math.max(W, H), ground); dirty = true; if (!ground) c = trim(c); if (!c) return say('台面是空的。');
-    const blob = await new Promise(r => c.toBlob(r)), filename = `unruly-matter-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.png`;
-    if (dl) { try { await dl.save({ filename, data: blob }); } catch (e) { if (e?.code !== 'declined') say('没有存下来，再点一次试试。'); } return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); });
+    await give(await new Promise(r => c.toBlob(r)), 'png'); });
 
   // —— 走 ——  一秒三十下；跟不上就先把画面放粗一点
   const tick = () => { clock += 1 / 30; lab.setTemper(temper.live(1 / 30)); if (lean) lab.pour(lean, grain); lab.step(); dirty = true; };
@@ -105,5 +116,6 @@
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say('显卡休息了一下，刷新页面再来。', 1e9); });
   const test = new URLSearchParams(location.search);
   begin(test.has('seed') ? +test.get('seed') : Math.floor(Math.random() * 1e9));
+  say('按住，拖一下试试', 9000);
   if (test.has('test')) window.__t = { lab, tick, paint, take, move, begin, load, pour: d => (lean = d), get temper() { return temper; }, W, H, size: v => (size = v) }; else requestAnimationFrame(loop);
 }

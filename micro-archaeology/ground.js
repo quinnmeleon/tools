@@ -13,6 +13,7 @@ out vec4 o;const vec3 Y=vec3(.3,.59,.11);
 vec3 look(vec2 d){
   vec3 c=texture(img,at[0]+vec2(d.x,d.y/asp)).rgb;float l=dot(c,Y);
   for(int i=1;i<${LAYERS};i++){
+    if(show[i]<=0.)break;
     mat2 m=mat2(turn[i].xy,turn[i].zw);vec2 q=m*d;q=at[i]+vec2(q.x,q.y/asp)+vec2(l,-l)*.5;
     vec3 hi=texture(img,q).rgb-textureLod(img,q,5.5).rgb;
     c+=hi*(.5+.6*l)*show[i];l=dot(c,Y);

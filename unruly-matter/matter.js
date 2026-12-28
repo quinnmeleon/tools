@@ -95,7 +95,7 @@ void main(){vec2 p=gl_FragCoord.xy;const vec2 X=vec2(1,0),Y=vec2(0,1);
  if(maps==1){vec4 a=at(M,p-va),b=at(M,p-vb);o=vec4(a.xy+va,b.zw+vb);return;}
  vec2 n[9];for(int j=0;j<3;j++)for(int i=0;i<3;i++)n[j*3+i]=texelFetch(P,clamp(ivec2(p)+ivec2(i-1,j-1),ivec2(0),ivec2(S)-1),0).xy;
  vec2 c=n[4],f=vec2(0);
- #define FACE(q,e,g2,cr) {vec2 z=p+e*.5,oz=at(B,z).xy,vx=sp(grad(z,X),oz),vy=sp(grad(z,Y),oz);vec2 v=clamp(vec2(dot(soft(vec2(vx.x,vy.x)),e),dot(soft(vec2(vx.y,vy.y)),e))*mob,-.27,.27)+dot(carry,e);vec2 g=q-c,l=sqrt(g*g+cr*cr)+1e-3,m=.5*(q+c);f+=max(v,0.)*c+min(v,0.)*q-.19*g+.21*m*(1.-m)*g/l;}
+ #define FACE(q,e,g2,cr) {vec2 z=p+e*.5,oz=at(B,z).xy,vx=sp(grad(z,X),oz),vy=sp(grad(z,Y),oz);vec2 v=clamp(vec2(dot(soft(vec2(vx.x,vy.x)),e),dot(soft(vec2(vx.y,vy.y)),e))*mob,-.27,.27)+dot(carry,e);vec2 g=q-c,l=sqrt(g*g+cr*cr)+1e-3,m=.5*(q+c);f+=max(v,0.)*c*(1.-smoothstep(.92,1.15,q))+min(v,0.)*q*(1.-smoothstep(.92,1.15,c))-.19*g+.21*m*(1.-m)*g/l;}
  FACE(n[5],X,0,(.25*(n[8]+n[7]-n[2]-n[1])))
  FACE(n[3],-X,0,(.25*(n[6]+n[7]-n[0]-n[1])))
  FACE(n[7],Y,0,(.25*(n[8]+n[5]-n[6]-n[3])))

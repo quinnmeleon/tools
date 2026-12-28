@@ -10,7 +10,7 @@ const Glass = canvas => {
   precision highp float; precision highp sampler2DArray; in vec2 uv; out vec4 o; uniform sampler2DArray s; uniform float layer; uniform vec2 k; void main(){ o=vec4(texture(s,vec3((uv-.5)*k+.5,layer)).rgb,1); }`;
   const main = `#version 300 es
   precision highp float; precision highp sampler2DArray; in vec2 uv; out vec4 o;
-  uniform sampler2D v, cells; uniform sampler2DArray past; uniform vec4 A[16], B[16], C[16]; uniform vec2 grid, flip; uniform float head, first, deep, tint, size;
+  uniform sampler2D v, cells; uniform sampler2DArray past; uniform vec4 A[16], B[16], C[16]; uniform vec2 grid, flip; uniform float head, first, deep, tint, size, alone;
   const float R=${RING}.;
   float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
   float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -45,7 +45,7 @@ const vec3 T[4]=vec3[4](vec3(.42,.74,.72),vec3(.47,.57,.84),vec3(.68,.53,.82),ve
       float zone=.5+.5*sin((rel*.55+r*16.+(slow-.5)*5.)/sqrt(size)), dens=smoothstep(.12,.75,M)*(.40+.60*zone); vec2 q=P*.42/size; float dots=0., seed=0.;
       for(int o=0;o<2;o++){ vec2 u=q*(o==0?1.:2.1)+float(o)*17.+s.w, g=floor(u); for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ vec2 e=g+vec2(x,y); vec3 z=vec3(h(e),h(e+31.),h(e+73.)); float t=length(u-e-.5-(z.xy-.5)*.9), R=(.16+.42*z.z)*dens*1.25, w=length(fwidth(u))*.7+.04; float v=smoothstep(R+w,R-w,t)*step(.05,R); if(v>dots){dots=v;seed=z.z;} } }
       float down=smoothstep(.05,.28,M)*(1.-smoothstep(.34,.70,M)), hair=pow(1.-abs(2.*n(vec2(an*floor(30./size)/3.1416+slow*9./size,r*26./size))-1.),3.); cover=max(dots,smoothstep(.45,.95,M)*.42); dl=seed*7.+zone*5.; ink=dots*(.34+.42*seed); fur=1.; glow=down*(.34+.60*hair)*(.6+.4*n(P*2.)); ph=zone*.3+seed*.12; }
-    if(id==0||M<.02||cover+glow<.002){ o=vec4(now,1); return; }
+    if(id==0||M<.02||cover+glow<.002){ o=alone>.5?vec4(0):vec4(now,1); return; }
     vec2 p=at; vec3 q; float far=max(3.,deep*R);
     if(a.x<.5) q=back(p,1.+fold(a.y*far+dl+rel*a.w*.7,far-2.));
     else if(a.x<1.5) q=b.x<0.?back(p,a.y*far+dl):mix(texture(past,vec3(p,b.x)).rgb,back(p,2.+dl),.0);
@@ -55,7 +55,7 @@ const vec3 T[4]=vec3[4](vec3(.42,.74,.72),vec3(.47,.57,.84),vec3(.68,.53,.82),ve
     else { float u=an/6.2832; q=back(p,1.+(far-3.)*abs(2.*fract(u+dl*.012+b.w*.004)-1.)); }
     float l=dot(q,vec3(.3,.59,.11)); vec3 t=hue(a.z*2.3+ph); t=mix(vec3(dot(t,vec3(.333))),t,.72); vec3 dyed=t*(.30+l*.95)+l*l*.22; // 深处有颜色，亮处还亮
     float rim=1.-smoothstep(.25,.85,M); q=mix(q,dyed,min(.9,tint*(.24+.34*rim+.75*fur))); q*=1.-ink*(.35+.65*tint)*smoothstep(.02,.22,l); q+=t*(ink*.85+.09)*(1.-smoothstep(.03,.30,l))*(.25+.75*tint); // 画面太暗时，花纹自己发一点光
-    o=vec4(mix(mix(now,q,cover),mix(vec3(.86),t+.25,.35)*(.45+.6*l),glow),1);
+    o=vec4(mix(mix(now,q,cover),mix(vec3(.86),t+.25,.35)*(.45+.6*l),glow),1); if(alone>.5) o=vec4(mix(q,mix(vec3(.86),t+.25,.35)*(.45+.6*l),glow/max(glow+cover,1e-3)),1.-(1.-cover)*(1.-glow));
   }`;
   const build = f => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); const u = {}; return { p, u: n => (u[n] ??= gl.getUniformLocation(p, n)) }; };
   const pc = build(copy), pm = build(move), pz = build(main); gl.bindVertexArray(gl.createVertexArray());
@@ -73,11 +73,15 @@ const vec3 T[4]=vec3[4](vec3(.42,.74,.72),vec3(.47,.57,.84),vec3(.68,.53,.82),ve
   const pin = (c, list) => { // 有的霉要把自己那一刻留下来。位置不够，最早的就忘掉
     if (c.kind === 1) { const l = RING + (one++ % ONE); list.forEach(o => o.slot === l && (o.slot = -1)); clone(head % RING, l); c.slot = l; c.len = 1; }
     if (c.kind === 3 && head - first >= LOOP) { const l = RING + ONE + (loop++ % LOOPS) * LOOP; list.forEach(o => o.slot === l && (o.slot = -1)); for (let i = 0; i < LOOP; i++) clone((head - LOOP + 1 + i) % RING, l + i); c.slot = l; c.len = LOOP; } };
-  const draw = (mold, part, deep, tint, fps, grain) => {
+  const draw = (mold, part, deep, tint, fps, grain, still = 0, out = null) => {
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, cells); if (sized !== mold.W + 'x' + mold.H) { sized = mold.W + 'x' + mold.H; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, mold.W, mold.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, mold.pack()); } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, mold.W, mold.H, gl.RGBA, gl.UNSIGNED_BYTE, mold.pack());
     const A = new Float32Array(64), B = new Float32Array(64), C = new Float32Array(64); for (const c of mold.list) { A.set([c.kind, c.a, c.tone, c.b * (0.8 + c.g.wild)], c.id * 4); B.set([c.slot, c.len, 0, (mold.now - c.start) * fps], c.id * 4); C.set([c.x, c.y, c.skin, c.salt], c.id * 4); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); go(pz, canvas.width, canvas.height); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, video); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, past);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); go(pz, out ? out.w : canvas.width, out ? out.h : canvas.height); gl.uniform1f(pz.u('alone'), out?.alone ? 1 : 0); const len = Math.max(1, head - first - 1), at = still % (len * 2), now = still ? first + (at > len ? len * 2 - at : at) : head + Math.min(0.99, part); // 照片没有过去，就让上一段视频的过去来回放 gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, video); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, past);
     gl.uniform1i(pz.u('v'), 0); gl.uniform1i(pz.u('past'), 1); gl.uniform1i(pz.u('cells'), 2); gl.uniform4fv(pz.u('A'), A); gl.uniform4fv(pz.u('B'), B); gl.uniform4fv(pz.u('C'), C); gl.uniform2f(pz.u('grid'), mold.W, mold.H); gl.uniform2f(pz.u('flip'), flip, 0);
-    gl.uniform1f(pz.u('head'), head + Math.min(0.99, part)); gl.uniform1f(pz.u('first'), first); gl.uniform1f(pz.u('deep'), deep); gl.uniform1f(pz.u('tint'), tint); gl.uniform1f(pz.u('size'), grain); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-  return { gl, size, show, keep, pin, draw, RING, get head() { return head; } };
+    gl.uniform1f(pz.u('head'), now); gl.uniform1f(pz.u('first'), first); gl.uniform1f(pz.u('deep'), deep); gl.uniform1f(pz.u('tint'), tint); gl.uniform1f(pz.u('size'), grain); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  const shot = (side, alone, ...a) => { // 存图：另外画一张大的，不动屏幕上那张。alone 只要霉，背景透明
+    const k = Math.min(side, gl.getParameter(gl.MAX_TEXTURE_SIZE)) / Math.max(canvas.width, canvas.height), W = Math.round(canvas.width * k), H = Math.round(canvas.height * k), f = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE3); const t = flat(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    draw(...a, { fb: f, w: W, h: H, alone }); const d = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(t);
+    const c = document.createElement('canvas'), x = c.getContext('2d'), I = x.createImageData(c.width = W, c.height = H); for (let y = 0; y < H; y++) I.data.set(d.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); x.putImageData(I, 0, 0); return c; };
+  return { shot, gl, size, show, keep, pin, draw, RING, get head() { return head; } };
 };

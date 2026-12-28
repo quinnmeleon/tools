@@ -31,18 +31,22 @@ const Steady = () => {
     return out; };
 
   // —— 颜色的记忆：8×8×8 格，每格记着看了多久
-  const N = 8, KEY = 'other-senses-seen', tex = new Uint8Array(N ** 3); let seen = new Float32Array(N ** 3), bored = 0, lo = 0, hi = 0, own = false, saved = 0;
+  const N = 8, KEY = 'other-senses-seen', tex = new Uint8Array(N ** 3); let seen = new Float32Array(N ** 3), bored = 0, raw = null, prey = [0.5, 0.5, 0.2], bred = 0, miss = 0, lo = 0, hi = 0, own = false, saved = 0;
   const wake = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.seen?.length === N ** 3) { const k = 0.5 ** ((Date.now() - s.at) / 432e6); seen = Float32Array.from(s.seen, v => v * k); } } catch {} };
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), seen: Array.from(seen, v => Math.round(v * 100) / 100) })); } catch {} };
-  const source = mine => { if (own) keep(); own = mine; seen = new Float32Array(N ** 3); bored = 0; lo = hi = 0; ref = null; if (mine) wake(); };
-  const forget = () => { seen = new Float32Array(N ** 3); bored = 0; lo = hi = 0; if (own) try { localStorage.removeItem(KEY); } catch {} };
+  const source = mine => { if (own) keep(); own = mine; bred = 0; seen = new Float32Array(N ** 3); bored = 0; lo = hi = 0; ref = null; if (mine) wake(); };
+  const forget = () => { bred = 0; seen = new Float32Array(N ** 3); bored = 0; lo = hi = 0; if (own) try { localStorage.removeItem(KEY); } catch {} };
   const learn = (dt, cut) => { // 越常见的颜色，新鲜度越低；总留着最不常见的那一点
-    if (!rgb) return; if (cut) bored *= 0.55; bored += dt; const n = W * H, near = (k, go) => { let i = 0, X = [0, 0, 0], U = [0, 0, 0]; for (; i < 3; i++) { const x = Math.max(0, Math.min(N - 1.001, (rgb[k + i] / 255) * N - 0.5)); X[i] = x | 0; U[i] = x - X[i]; } // 摊给相邻的几格，边界才不会花
+    if (!rgb) return; if (cut) { bored *= 0.55; bred *= 0.3; } bored += dt; const n = W * H, near = (k, go) => { let i = 0, X = [0, 0, 0], U = [0, 0, 0]; for (; i < 3; i++) { const x = Math.max(0, Math.min(N - 1.001, (rgb[k + i] / 255) * N - 0.5)); X[i] = x | 0; U[i] = x - X[i]; } // 摊给相邻的几格，边界才不会花
       for (i = 0; i < 8; i++) { const a = i & 1, b = (i >> 1) & 1, c = i >> 2; go(X[0] + a + (X[1] + b) * N + (X[2] + c) * N * N, (a ? U[0] : 1 - U[0]) * (b ? U[1] : 1 - U[1]) * (c ? U[2] : 1 - U[2])); } };
     const add = (dt * 40) / n; for (let k = 0; k < n * 4; k += 4) near(k, (i, u) => (seen[i] += add * u));
     let top = 1; for (const v of seen) if (v > top) top = v; const f = v => 1 - Math.log1p(v * 4) / Math.log1p(top * 4); for (let i = 0; i < seen.length; i++) tex[i] = f(seen[i]) * 255;
-    const list = new Uint8Array(n); for (let k = 0; k < n; k++) { let s = 0; near(k * 4, (i, u) => (s += tex[i] * u)); list[k] = s; } list.sort();
+    const list = new Uint8Array(n); for (let k = 0; k < n; k++) { let s = 0; near(k * 4, (i, u) => (s += tex[i] * u)); list[k] = s; } raw = list.slice(); list.sort();
     const q = 0.93 * (1 - Math.exp(-bored / 14)), a = list[(q * 0.9 * (n - 1)) | 0] / 255, b = list[Math.min(n - 1, (Math.min(0.985, q * 1.05) * (n - 1)) | 0)] / 255, s = Math.min(1, dt * 1.5);
-    lo += (a - lo) * s; hi += (Math.max(b, a + 0.06) - hi) * s; saved += dt; if (own && saved > 6) { saved = 0; keep(); } };
-  return { look, learn, source, forget, tex, N, get edge() { return [lo, hi]; }, get bored() { return bored; } };
+    lo += (a - lo) * s; hi += (Math.max(b, a + 0.06) - hi) * s; { // 找画面里最少见、又在动的那一块（“繁殖”用）
+      const B = 6, q = new Float32Array(Math.ceil(W / B) * Math.ceil(H / B)), bw = Math.ceil(W / B); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) q[((y / B) | 0) * bw + ((x / B) | 0)] += Math.max(0, raw[y * W + x] / 255 - hi);
+      let m = -1, best = 0; q.forEach((v, i) => { const x = ((i % bw) + 0.5) * B / W, y = (((i / bw) | 0) + 0.5) * B / H, k = v * (1 + 1.2 * Math.exp(-((x - prey[0]) ** 2 + (y - prey[1]) ** 2) * 60)) * (1 - 0.5 * Math.hypot(x - 0.5, y - 0.5)); if (k > best) { best = k; m = i; } });
+      if (m >= 0 && best > 0.8) { let X = ((m % bw) + 0.5) * B, Y = (((m / bw) | 0) + 0.5) * B; for (let it = 0; it < 4; it++) { let a = 0, b = 0, c = 0; for (let y = Math.max(0, (Y - 9) | 0); y < Math.min(H, Y + 9); y++) for (let x = Math.max(0, (X - 9) | 0); x < Math.min(W, X + 9); x++) { const v = Math.max(0, raw[y * W + x] / 255 - hi); a += v; b += v * x; c += v * y; } if (a > 0) { X = b / a; Y = c / a; } } const jump = Math.hypot(X / W - prey[0], Y / H - prey[1]) > 0.2, k = jump ? 1 : Math.min(1, dt * 9); if (jump && ++miss < 12 && bred) ; else { miss = 0; prey[0] += (X / W - prey[0]) * k; prey[1] += (Y / H - prey[1]) * k; } bred += dt; } }
+    saved += dt; if (own && saved > 6) { saved = 0; keep(); } };
+  return { look, learn, source, forget, tex, N, get edge() { return [lo, hi]; }, prey, get bred() { return bred; }, get bored() { return bored; } };
 };

@@ -17,18 +17,18 @@ nav>div{display:flex;align-items:center}nav>div:last-child{margin-left:auto}
 button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:8px;opacity:.66;white-space:nowrap;transition:opacity .2s}
 button:hover,button[aria-pressed=true]{opacity:1}button:disabled{opacity:.28;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:1.5px solid var(--ink);outline-offset:-4px}
-#two[aria-pressed=true],#dye[aria-pressed=true],[data-tool][aria-pressed=true],#photo[aria-pressed=true],[data-ink][aria-pressed=true],#skin[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+#two[aria-pressed=true],#dye[aria-pressed=true],[data-tool][aria-pressed=true],[data-ink][aria-pressed=true],#skin[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 #dye{display:flex;align-items:center;gap:7px;height:44px;padding:0 9px;cursor:pointer;opacity:.66;white-space:nowrap}#dye:hover,#dye[aria-pressed=true]{opacity:1}
 #colour{-webkit-appearance:none;appearance:none;width:20px;height:20px;padding:0;border:1px solid var(--ink);border-radius:0;background:none;cursor:pointer}#colour::-webkit-color-swatch-wrapper{padding:0}#colour::-webkit-color-swatch{border:0;border-radius:0}#colour::-moz-color-swatch{border:0;border-radius:0}
 #coats{display:flex;border-left:1px solid;border-right:1px solid;margin:0 4px}
 #ring{position:fixed;left:0;top:0;border:1px solid var(--ink);border-radius:50%;pointer-events:none}#reach{width:96px}
-#panel label.tick{display:flex;height:40px;gap:9px;cursor:pointer}.tick input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+.pop label.tick{display:flex;height:40px;gap:9px;cursor:pointer}#with{display:flex}#png,#film{opacity:1;padding:0}#film:disabled{opacity:.28}.tick input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
 #mic{opacity:1}svg{width:46px;height:22px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
 #say{position:fixed;left:20px;right:64px;top:12px;margin:0;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 0 3px var(--paper),0 0 6px var(--paper)}#say.on{opacity:1}
 #intro{position:fixed;left:20px;top:12px;max-width:min(420px,calc(100vw - 80px));font-size:16px}#intro p{margin:0 0 2px}#intro button{opacity:1;padding:0;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
-#panel{position:fixed;right:12px;bottom:calc(var(--nav,56px) + 4px);width:min(330px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--ink);padding:10px 16px 8px;z-index:2}
-#panel label{display:grid;grid-template-columns:36px 1fr 1fr;grid-template-rows:auto 34px;align-items:center;column-gap:12px;font-size:14px}#panel label input{grid-column:1/-1}#panel label i{font-style:normal;opacity:.66;font-size:13px}#panel label i+i{text-align:right}
-#panel p{margin:6px 0 0;font-size:13px;opacity:.8}#panel div{display:flex;align-items:center;justify-content:space-between}#forget{padding:0}
+.pop{position:fixed;right:12px;bottom:calc(var(--nav,56px) + 4px);width:min(330px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--ink);padding:10px 16px 8px;z-index:2}
+.pop label{display:grid;grid-template-columns:36px 1fr 1fr;grid-template-rows:auto 34px;align-items:center;column-gap:12px;font-size:14px}.pop label input{grid-column:1/-1}.pop label i{font-style:normal;opacity:.66;font-size:13px}.pop label i+i{text-align:right}
+.pop p{margin:6px 0 0;font-size:13px;opacity:.8}.pop div{display:flex;align-items:center;justify-content:space-between}#forget{padding:0}
 #ask{position:fixed;right:10px;top:4px;font-size:20px;z-index:3;opacity:1}
 #how{position:fixed;right:12px;top:48px;width:min(420px,calc(100vw - 24px));max-height:calc(100% - var(--nav,56px) - 60px);overflow-y:auto;background:var(--paper);border:1px solid var(--ink);padding:14px 18px 4px;z-index:3;font-size:15px}
 #how dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0 0 10px}#how dt{font-weight:500;white-space:nowrap}#how dd{margin:0}#how summary{cursor:pointer;padding:8px 0}#how details p{margin:0 0 6px}#close{padding:0}
@@ -45,13 +45,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <i id="ring" hidden></i>
 <p id="say" role="status"></p>
 <div id="intro"><p>有声音，它就画：哼歌、说话、放音乐、轻轻吹都行。安静久了，它自己乱长。</p><button id="go">打开麦克风</button><p>按住画面，四周的线会往那里聚。没有麦克风，按住空格就是出声。</p></div>
-<div id="panel" hidden>
+<div id="panel" class="pop" hidden>
 <label>灵敏<i>要很用力</i><i>轻轻就行</i><input id="sense" type="range" min="0" max="100" value="55"></label>
 <label>粗细<i>细</i><i>粗</i><input id="thick" type="range" min="0" max="100" value="48"></label>
 <label>脾气<i>肯听你的</i><i>不太听</i><input id="temper" type="range" min="0" max="100" value="50"></label>
-<section id="ground" hidden><label>线描<i>简单</i><i>细</i><input id="detail" type="range" min="0" max="100"></label>
-<label>照片<i>淡</i><i>清楚</i><input id="shade" type="range" min="0" max="100" value="30"></label>
-<label>贴图<i>自己乱逛</i><i>贴着原图</i><input id="tight" type="range" min="0" max="100" value="85"></label></section>
 <label class="tick"><input id="grow" type="checkbox">安静时自己长</label>
 <div><p id="know"></p><button id="forget">让它忘掉</button></div>
 <p>声音只在这台设备里听，不录，也不传出去。</p>
@@ -65,21 +62,33 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <dt>按住</dt><dd>按住画面，四周的线会往手指那里聚，按得越久聚得越多，移动它们会跟着。轻点一下，下一阵从那里开始。没有麦克风时，按住空格就是出声。</dd>
 <dt>改</dt><dd>“擦”擦掉长出来的线，“挪”按住拖就能推开它们。底图擦不掉。擦错了点“撤一阵”。</dd>
 <dt>两股风</dt><dd>轮流吹，线从左右两头往一处长。电脑接了两个麦克风，可以同时吹。</dd>
-<dt>底图</dt><dd>放一张照片，它变成线描，底下留一层淡淡的照片，点“照片”开关。长出来的线主要沿着原图的轮廓走，画过的地方越来越细，所以一直看得出原来是什么。想让它乱一点，去“调一调”里拉“贴图”。</dd>
+<dt>底图</dt><dd>放一张照片，它变成线描，长出来的线沿着轮廓走。再点“底图”，可以分别调照片和线描的透明度，拉到最左就看不见。想让线野一点，拉“贴图”。</dd>
 <dt>颜色</dt><dd>“变色”里有偏冷、偏暖、彩虹、随机，每条线变得都不一样。点“自己选”打开色盘。每次换颜色只影响后面的线。</dd>
-<dt>只存线</dt><dd>存成透明底的大图，可以直接拿去拼贴。</dd>
-<dt>存视频</dt><dd>把这张画长出来的过程存成短视频，没有声音。点“新的一张”，过程就清掉了。</dd>
+<dt>存</dt><dd>存图时自己勾要不要照片、要不要线描、要不要透明底。存视频是这张画长出来的过程，点“新的一张”就清掉了。</dd>
 </dl>
 <details><summary>偷看它的脾气</summary><p>每一种风，它都当成一个动作：绕圈、打折、散开、断续。同一种风听多了会腻，就换一个动作，以后也按新的来。它的心情一阵一阵的，有时往下沉，有时慢一拍，脾气调到很高时，你越大声它越细。安静的时候，它偶尔会把以前的一阵风淡淡地再画一次。关掉网页它也记得。</p></details>
 <button id="close">收起</button>
+</div>
+<div id="ground" class="pop" hidden>
+<label>照片<i>看不见</i><i>清楚</i><input id="shade" type="range" min="0" max="100" value="30"></label>
+<label>线描<i>看不见</i><i>清楚</i><input id="faint" type="range" min="0" max="100" value="100"></label>
+<label>繁简<i>简单</i><i>细</i><input id="detail" type="range" min="0" max="100"></label>
+<label>贴图<i>自己乱逛</i><i>贴着原图</i><input id="tight" type="range" min="0" max="100" value="85"></label>
+<div><button id="swap">换一张</button><button id="away">拿走底图</button></div>
+</div>
+<div id="out" class="pop" hidden>
+<div id="with"><label class="tick"><input id="wphoto" type="checkbox">带照片</label><label class="tick"><input id="wline" type="checkbox" checked>带线描</label></div>
+<label class="tick"><input id="clear" type="checkbox">透明底，拼贴用</label>
+<div><button id="png">存图</button><button id="film">存视频</button></div>
+<p>视频和画面上看到的一样，没有声音。</p>
 </div>
 <nav>
 <div><button id="mic"><svg viewBox="0 0 46 22" aria-hidden="true"><path d="M2 11H44"/></svg><span>打开麦克风</span></button><button id="two" aria-pressed="false">两股风</button><div id="second" hidden><select id="other" aria-label="对面的麦克风"></select></div></div>
 <div><button data-tool="draw" aria-pressed="true">画</button><button data-tool="rub">擦</button><button data-tool="move">挪</button><span id="reach" hidden><input id="size" type="range" min="0" max="100" value="35" aria-label="擦和挪的大小"></span></div>
 <div><button data-ink="ink">黑</button><button data-ink="white">白</button><button id="skin" aria-expanded="false" aria-controls="coats">变色</button><span id="coats" hidden><button data-ink="skin:cold">偏冷</button><button data-ink="skin:warm">偏暖</button><button data-ink="skin:rainbow">彩虹</button><button data-ink="skin:random">随机</button></span><label id="dye" aria-pressed="false"><input id="colour" type="color">自己选</label></div>
-<div><button id="undo">撤一阵</button><button id="fresh">新的一张</button><button id="lay">放底图</button><button id="photo" aria-pressed="true" hidden>照片</button><button id="tune" aria-expanded="false" aria-controls="panel">调一调</button><button id="save">存图</button><button id="only">只存线</button><button id="film">存视频</button></div>
+<div><button id="undo">撤一阵</button><button id="fresh">新的一张</button><button id="lay" aria-expanded="false" aria-controls="ground">放底图</button><button id="tune" aria-expanded="false" aria-controls="panel">调一调</button><button id="save" aria-expanded="false" aria-controls="out">存</button></div>
 </nav>
 <input id="file" type="file" accept="image/*" hidden>
-<script src="ear.js?v=8"></script><script src="mind.js?v=8"></script><script src="line.js?v=8"></script><script src="sketch.js?v=8"></script><script src="hand.js?v=8"></script><script src="film.js?v=8"></script><script src="main.js?v=8"></script>
+<script src="ear.js?v=9"></script><script src="mind.js?v=9"></script><script src="line.js?v=9"></script><script src="sketch.js?v=9"></script><script src="hand.js?v=9"></script><script src="film.js?v=9"></script><script src="main.js?v=9"></script>
 </body>
 </html>

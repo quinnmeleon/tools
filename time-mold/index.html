@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>时间霉菌</title>
-<meta name="claude:search" content="时间霉菌 Time Mold：放一段视频或打开摄像头，点一下，那里的时间就开始发霉，过去的画面顺着影子和边缘长出来，慢慢吃掉现在。可以种、喂、切，几种时间会互相吞，可以存图和录像。浅灰底，中间一块大画面。generative video toy, time displacement, slit-scan, cellular growth, video art tool.">
+<meta name="claude:search" content="时间霉菌 Time Mold：放一段视频、一张照片或打开摄像头，点一下，那里的时间就开始发霉，过去的画面顺着影子和边缘长出来，慢慢吃掉现在。可以种、喂、切，几种时间会互相吞，可以存图和录像。浅灰底，中间一块大画面。generative video toy, time displacement, slit-scan, cellular growth, video art tool.">
 <style>
 :root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9}
 *{box-sizing:border-box}
@@ -55,7 +55,8 @@ header{display:flex;align-items:center;height:48px;padding:0 6px;flex:none}
 <p><b>喂</b>：按住一块霉，它会长得更快，也更敢去吞别的霉。</p>
 <p><b>切</b>：划一刀，把它切开。切下来的那块会开始过自己的时间。</p>
 <p>动着的地方最好看，而且动的东西碰到霉会把它带走。开摄像头时，用手去蹭它试试。霉老了会从中间烂出洞，现在又从洞里露出来。</p>
-<p><b>放视频</b>：换成你自己的。换的时候霉不会死，上一段视频会留在它身体里一阵子。</p>
+<p><b>放视频、照片</b>：换成你自己的。换的时候霉不会死，上一段视频会留在它身体里一阵子。放照片也行：照片不动，霉里面是上一段视频。</p>
+<p><b>只存霉</b>：背景透明，拿去做拼贴。</p>
 <p><b>调一调</b>：生长快慢管霉长得多快，过去管它能记多少秒，染色管它自己的颜色有多重，拉到 0 就只剩花纹。</p>
 <p>花纹能选，但它怎么过时间你选不了：有的停住，有的倒着走，有的只记得影子。它有几条规则没写在这里，也会记得你以前怎么对它。</p>
 <p>视频只在你的浏览器里处理，不会上传。</p>
@@ -75,12 +76,12 @@ header{display:flex;align-items:center;height:48px;padding:0 6px;flex:none}
 <button data-pen="cut"><svg viewBox="0 0 46 42"><path d="M20 9C10 9 5 17 7 24s6 9 9 9M27 11c10 1 14 8 12 15s-8 9-16 8M29 4 17 38"/></svg>切</button>
 </div>
 <div><button id="stop">停</button><button id="clean">擦干净</button><button id="wide">全屏</button><button id="more" aria-expanded="false" aria-controls="tune">调一调</button></div>
-<div><button id="put">放视频</button><button id="cam">摄像头</button><button id="turn" hidden>翻转</button><button id="save">存图</button><button id="rec">录像</button><button id="spot" hidden>存到哪里</button></div>
+<div><button id="put">放视频、照片</button><button id="cam">摄像头</button><button id="turn" hidden>翻转</button><button id="save">存图</button><button id="only">只存霉</button><button id="rec">录像</button><button id="spot" hidden>存到哪里</button></div>
 </nav>
-<input id="file" type="file" accept="video/*" hidden>
-<script src="clips.js?v=4"></script>
-<script src="mold.js?v=4"></script>
-<script src="glass.js?v=4"></script>
-<script src="main.js?v=4"></script>
+<input id="file" type="file" accept="video/*,image/*" hidden>
+<script src="clips.js?v=5"></script>
+<script src="mold.js?v=5"></script>
+<script src="glass.js?v=5"></script>
+<script src="main.js?v=5"></script>
 </body>
 </html>

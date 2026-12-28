@@ -5,7 +5,7 @@
   const store = { get: (n, v) => { try { return localStorage.getItem('breath-brush-' + n) ?? v; } catch { return v; } }, set: (n, v) => { try { localStorage.setItem('breath-brush-' + n, v); } catch {} } };
 
   // —— 纸
-  let lines = [], turn = 0, picture = null, seen = null, drawn = null, sketch = [], photo = store.get('photo', '1') === '1', shade = 0.3, cells, cw; // photo：线描底下那层淡照片开着没有
+  let lines = [], turn = 0, picture = null, seen = null, drawn = null, sketch = [], shade = 0.3, faint = 1, cells, cw; // shade、faint：照片和线描各有多清楚
   const paper = {
     size: [1, 1], mood: 'plain',
     mark(x, y) { const i = Math.floor(y / CELL) * cw + Math.floor(x / CELL); if (cells[i] < 1.6) cells[i] += 0.12; },
@@ -20,8 +20,8 @@
     D = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (W * H))); for (const c of [base, top, wet]) { c.width = Math.round(W * D); c.height = Math.round(H * D); } repaint();
   };
   const at = g => g.setTransform(1, 0, 0, 1, Math.round(ox * D), Math.round(oy * D));
-  const print = (g, z) => { if (!picture || !photo) return; g.imageSmoothingQuality = 'high'; g.globalAlpha = shade; g.drawImage(picture, 0, 0, paper.size[0] * z, paper.size[1] * z); g.globalAlpha = 1; };
-  const sheetOf = (g, z, c) => { if (drawn) { g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, paper.size[0] * z, paper.size[1] * z); } };
+  const print = (g, z) => { if (!picture || !shade) return; g.imageSmoothingQuality = 'high'; g.globalAlpha = shade; g.drawImage(picture, 0, 0, paper.size[0] * z, paper.size[1] * z); g.globalAlpha = 1; };
+  const sheetOf = (g, z, c) => { if (drawn && faint) { g.imageSmoothingQuality = 'high'; g.globalAlpha = faint; g.drawImage(c, 0, 0, paper.size[0] * z, paper.size[1] * z); g.globalAlpha = 1; } };
   const all = (g, z) => { sheetOf(g, z, drawn?.pic); lines.forEach(l => Line.draw(g, z, l, 0, l.fixed ? Infinity : l.dry || 0)); };
   const repaint = () => { for (const [g, c] of [[B, base], [T, top]]) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); at(g); } print(B, k * D); all(B, k * D); sheetOf(T, k * D, drawn?.up); wetNow = true; };
   const patch = (x0, y0, x1, y1) => { // 只重画改动的那一小块
@@ -150,7 +150,7 @@
 
   // —— 字和按钮
   let quiet = 0; const say = (t, s = 3) => { const p = $('#say'); p.textContent = t; p.classList.add('on'); clearTimeout(quiet); quiet = setTimeout(hush, s * 1000); }, hush = () => $('#say').classList.remove('on');
-  const tell = () => { $('#know').textContent = mind.count ? `它记得 ${mind.count} 阵风` : '它什么都还不记得'; $('#undo').disabled = $('#film').disabled = $('#save').disabled = $('#only').disabled = demo || !lines.length; $('#forget').hidden = !mind.count; };
+  const tell = () => { $('#know').textContent = mind.count ? `它记得 ${mind.count} 阵风` : '它什么都还不记得'; $('#undo').disabled = $('#film').disabled = $('#save').disabled = demo || !lines.length; $('#forget').hidden = !mind.count; };
   const wave = $('#mic path'), trail = Array(16).fill(0); let beat = 0; const meter = () => { if (++beat % 3) return; trail.push(Math.max(fake.level, ...ears.map(e => e.level))); trail.shift(); wave.setAttribute('d', 'M' + trail.map((v, i) => `${2 + i * 2.8} ${(11 - (i % 2 ? 1 : -1) * v * 9).toFixed(1)}`).join('L')); };
   const label = () => { $('#mic span').textContent = ears.length ? '关掉麦克风' : '打开麦克风'; $('#mic').setAttribute('aria-pressed', !!ears.length); $('#intro').hidden = !!ears.length || !demo; };
   const shut = () => { ears.forEach(e => e.close()); ears = []; $('#second').hidden = true; label(); };
@@ -171,7 +171,7 @@
   $('#colour').value = store.get('colour', '#7a1f3d'); $('#colour').oninput = $('#colour').onclick = e => { dye(e.target.value); coats(false); }; if (!/^(ink|white|skin:(cold|warm|rainbow|random)|#[0-9a-f]{6})$/i.test(ink)) ink = 'ink'; dye(ink);
   const slide = (id, go) => { const e = $(id); e.value = store.get(id.slice(1), e.value); const f = () => { go(e.value / 100); store.set(id.slice(1), e.value); }; e.oninput = f; f(); };
   slide('#size', v => (reach = 10 + 110 * v ** 1.4)); slide('#sense', v => ears.forEach(e => (e.sense = v))); slide('#thick', v => (thick = 0.45 + v * 1.7 * v + v * 0.25)); slide('#temper', v => (mind.temper = v));
-  $('#tune').onclick = e => { const p = $('#panel'); p.hidden = !p.hidden; e.currentTarget.setAttribute('aria-expanded', !p.hidden); };
+  const POPS = { tune: 'panel', lay: 'ground', save: 'out' }, pop = name => { for (const [b, p] of Object.entries(POPS)) { const on = b === name && $('#' + p).hidden; $('#' + p).hidden = !on; $('#' + b).setAttribute('aria-expanded', on); } }; $('#tune').onclick = () => pop('tune');
   const book = on => { $('#how').hidden = !on; $('#ask').setAttribute('aria-expanded', on); }; $('#ask').onclick = () => book($('#how').hidden); $('#close').onclick = () => { book(false); $('#ask').focus(); }; addEventListener('keydown', e => e.key === 'Escape' && book(false));
   $('#forget').onclick = () => { mind.forget(); tell(); say('它全忘了'); };
   const settle = () => { lines.forEach(l => { l.done = l.fixed = true; }); breaths.clear(); shoots = []; ghost = null; reply = null; fainted = true; silence = 0; panic = 0; if (lead) lead.turn = 0; hush(); };
@@ -185,22 +185,22 @@
   const lay = async file => {
     let i; try { i = await createImageBitmap(file); } catch { return say('这张图打不开，换 JPG 或 PNG 试试。', 5); }
     const q = Math.min(1, 4096 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * q); c.height = Math.round(i.height * q); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close();
-    picture = c; const u = 1000 / Math.sqrt(c.width * c.height); paper.size = [c.width * u, c.height * u]; say('在看这张图……', 20); await new Promise(r => setTimeout(r, 40)); seen = Sketch.trace(c); draft(); $('#lay').textContent = '拿走底图'; $('#ground').hidden = $('#photo').hidden = false; clean(); say(sketch.length ? '出声，线就绕着线描长' : '这张图太平了，找不到轮廓。换一张明暗清楚的试试。', 6); };
+    picture = c; const u = 1000 / Math.sqrt(c.width * c.height); paper.size = [c.width * u, c.height * u]; say('在看这张图……', 20); await new Promise(r => setTimeout(r, 40)); seen = Sketch.trace(c); draft(); $('#lay').textContent = '底图'; pop(''); clean(); say(sketch.length ? '出声，线就绕着线描长' : '这张图太平了，找不到轮廓。换一张明暗清楚的试试。', 6); };
   const draft = () => { drawn = Sketch.choose(seen, $('#detail').value / 100, paper.size); sketch = drawn.lines; paper.near = sketch.length ? Sketch.field(sketch, paper.size) : null; };
   $('#detail').value = store.get('detail2', 50); let wait = 0; $('#detail').oninput = () => { store.set('detail2', $('#detail').value); clearTimeout(wait); wait = setTimeout(() => { settle(); draft(); worn(); repaint(); }, 120); };
-  const lamp = () => $('#photo').setAttribute('aria-pressed', photo); $('#photo').onclick = () => { photo = !photo; store.set('photo', photo ? '1' : '0'); lamp(); repaint(); }; lamp();
-  slide('#shade', v => { shade = 0.08 + 0.72 * v; if (ready) repaint(); }); slide('#tight', v => (paper.tight = v)); $('#grow').checked = grow = store.get('grow', '1') === '1'; $('#grow').onchange = e => { grow = e.target.checked; store.set('grow', grow ? '1' : '0'); if (!grow) shoots.forEach(q => (q.stop = true)); };
-  $('#lay').onclick = () => { if (picture) { picture = paper.near = null; sketch = []; drawn = seen = null; $('#ground').hidden = $('#photo').hidden = true; $('#lay').textContent = '放底图'; clean(); } else $('#file').click(); };
+  slide('#shade', v => { shade = v; if (ready) repaint(); }); slide('#faint', v => { faint = v; if (ready) repaint(); }); slide('#tight', v => (paper.tight = v)); $('#grow').checked = grow = store.get('grow', '1') === '1'; $('#grow').onchange = e => { grow = e.target.checked; store.set('grow', grow ? '1' : '0'); if (!grow) shoots.forEach(q => (q.stop = true)); };
+  $('#lay').onclick = () => (picture ? pop('lay') : $('#file').click()); $('#swap').onclick = () => $('#file').click();
+  $('#away').onclick = () => { picture = paper.near = null; sketch = []; drawn = seen = null; pop(''); $('#lay').textContent = '放底图'; clean(); };
   $('#file').onchange = e => { if (e.target.files[0]) lay(e.target.files[0]); e.target.value = ''; };
   addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) lay(f); });
 
   // —— 存：按原来的线重新画一张大的，不是截屏
-  let dl = null; const offer = on => ($('#save').hidden = $('#only').hidden = $('#film').hidden = !on);
+  let dl = null; const offer = on => ($('#save').hidden = !on);
   if (window.claude?.use) { offer(false); window.claude.use('downloads').then(d => { if (d) { dl = d; offer(true); } }); }
-  const sheet = bare => { const [w, h] = paper.size, z = Math.min(picture ? Math.max(picture.width, picture.height, 3000) : 4000, 4096) / Math.max(w, h), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(w * z); c.height = Math.round(h * z); if (!bare) { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, c.width, c.height); } if (!bare) print(g, z); all(g, z); sheetOf(g, z, drawn?.up); return c; };
-  const save = async bare => {
-    settle(); repaint(); say('在画大图……', 20); await new Promise(r => setTimeout(r, 40)); const blob = await new Promise(r => sheet(bare).toBlob(r, 'image/png')); if (!blob) return say('没有存下来，再点一次试试。');
-    await give(blob, bare ? '只有线_' : '', 'png'); };
+  const sheet = ({ photo, line, clear }) => { const [w, h] = paper.size, z = Math.min(picture ? Math.max(picture.width, picture.height, 3000) : 4000, 4096) / Math.max(w, h), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(w * z); c.height = Math.round(h * z); if (!clear) { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, c.width, c.height); } const old = [shade, faint]; if (!photo) shade = 0; else shade ||= 0.3; if (!line) faint = 0; else faint ||= 1; print(g, z); all(g, z); sheetOf(g, z, drawn?.up); [shade, faint] = old; return c; };
+  const save = async want => {
+    settle(); repaint(); say('在画大图……', 20); await new Promise(r => setTimeout(r, 40)); const blob = await new Promise(r => sheet(want).toBlob(r, 'image/png')); if (!blob) return say('没有存下来，再点一次试试。');
+    await give(blob, want.clear ? '透明底_' : '', 'png'); };
   const give = async (blob, note, ext) => {
     const d = new Date(), two2 = n => String(n).padStart(2, '0'), filename = `呼吸画笔_${note}${d.getFullYear()}-${two2(d.getMonth() + 1)}-${two2(d.getDate())}_${two2(d.getHours())}${two2(d.getMinutes())}${two2(d.getSeconds())}.${ext}`;
     if (dl) { try { await dl.save({ filename, data: blob }); say('存好了'); } catch (e) { e?.code === 'declined' ? hush() : say('没有存下来，再点一次试试。'); } return; }
@@ -208,12 +208,13 @@
   $('#film').onclick = async () => { if (filming) return; if (!film.length && !reel) return say('还没有画，没有东西可以存。'); filming = true; $('#film').disabled = true;
     try { await new Promise(r => setTimeout(r, 300)); reel = film.take(reel); const v = await film.make(reel, p => say(`在做视频 ${Math.round(p * 100)}%`, 20)); await give(v.blob, '', v.ext); } catch (e) { console.warn(e); say('视频没有做成，再点一次试试。', 5); }
     filming = false; $('#film').disabled = false; };
-  $('#save').onclick = () => save(false); $('#only').onclick = () => save(true);
+  $('#save').onclick = () => { $('#with').hidden = !picture; if ($('#out').hidden) { $('#wphoto').checked = shade > 0; $('#wline').checked = faint > 0; } pop('save'); };
+  $('#png').onclick = () => { const want = { photo: !!picture && $('#wphoto').checked, line: $('#wline').checked, clear: $('#clear').checked }; pop(''); save(want); };
 
   // —— 手和键盘：按住，线往这里聚；空格当作出声
   const spot = e => { const x = (e.clientX - ox) / k, y = (e.clientY - oy) / k; return [clamp(x, 8, paper.size[0] - 8), clamp(y, 8, paper.size[1] - 8)]; };
   const ring = e => { const q = $('#ring'); q.hidden = tool === 'draw' || e.pointerType === 'touch'; q.style.width = q.style.height = 2 * reach * (tool === 'move' ? 1.8 : 1) * k + 'px'; q.style.transform = `translate(calc(${e.clientX}px - 50%),calc(${e.clientY}px - 50%))`; };
-  wet.onpointerdown = e => { if (e.button) return; const [x, y] = spot(e); wet.setPointerCapture(e.pointerId); $('#intro').hidden = true;
+  wet.onpointerdown = e => { if (e.button) return; const [x, y] = spot(e); wet.setPointerCapture(e.pointerId); pop(''); $('#intro').hidden = true;
     if (tool !== 'draw') { if (demo) return; edit = { turn: ++turn, was: new Map(), at: [x, y] }; if (tool === 'rub') alter(x, y, x, y); snap(0.05); return; }
     lead = { x, y, down: true, fresh: ![...breaths.values()].some(b => b.on) }; };
   let stir = null; wet.onpointermove = e => { ring(e); if (edit) { stir = spot(e); return; } if (lead?.down) [lead.x, lead.y] = spot(e); };

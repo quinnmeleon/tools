@@ -4,21 +4,24 @@
   if (!glass) say('这个浏览器打不开它。换新版 Chrome 或 Edge 试试。', 0);
   else {
     const GRID = phone ? 190 : 250, PAST = phone ? 448 : 640, eye = document.createElement('canvas'), ex = eye.getContext('2d', { willReadFrequently: true });
-    let film = null, stream = null, mirror = false, clip = 0, going = true, pen = 'sow', deep = 6, tint = 0.45, grain = 0.45, fresh = true, since = 0, seen = 9, last = 0, url = null, big = phone ? 960 : 1280, slow = 0, ready = false, turn = 0;
+    let film = null, stream = null, mirror = false, clip = 0, going = true, pen = 'sow', deep = 6, tint = 0.45, grain = 0.45, fresh = true, since = 0, seen = 9, last = 0, url = null, big = phone ? 960 : 1280, slow = 0, still = 0, ready = false, turn = 0;
     const even = v => Math.max(2, Math.round(v / 2) * 2);
 
     // —— 画面大小
     const fit = () => { const m = $('main'), k = Math.min(m.clientWidth / canvas.width, m.clientHeight / canvas.height), w = canvas.width * k, h = canvas.height * k; canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; canvas.style.left = (m.clientWidth - w) / 2 + 'px'; canvas.style.top = (m.clientHeight - h) / 2 + 'px'; };
     const shape = () => { const a = film.videoWidth, b = film.videoHeight, k = Math.min(1, big / Math.max(a, b)) * Math.max(1, 900 / Math.max(a, b)); canvas.width = even(a * k); canvas.height = even(b * k); fit(); };
     const adopt = v => { // 接上新的视频。以前的过去还留着
-      if (film && film !== v) { film.pause(); film.srcObject = null; film.removeAttribute('src'); film.load(); } film = v; fresh = true; shape(); const a = v.videoWidth, b = v.videoHeight, k = PAST / Math.max(a, b), g = GRID / Math.max(a, b);
+      if (film && film !== v) { film.pause(); if (film._still) film._still = false; film.srcObject = null; film.removeAttribute('src'); film.load(); } film = v; fresh = true; still = v._still ? 0.01 : 0; shape(); const a = v.videoWidth, b = v.videoHeight, k = PAST / Math.max(a, b), g = GRID / Math.max(a, b);
       glass.size(even(a * k), even(b * k)); mold.resize(Math.max(24, Math.round(a * g)), Math.max(24, Math.round(b * g))); eye.width = mold.W; eye.height = mold.H; seen = 9; since = 9; ready = true; };
     const start = (src, live) => new Promise((ok, no) => {
       const v = document.createElement('video'), mine = ++turn; v.muted = v.playsInline = v.loop = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); if (live) v.srcObject = src; else v.src = src;
       const late = setTimeout(() => no(Error('slow')), 20000); v.onerror = () => { clearTimeout(late); no(Error('bad')); };
       v.onloadeddata = async () => { clearTimeout(late); if (mine !== turn) return no(Error('old')); if (!v.videoWidth) return no(Error('bad')); if (going || live) await v.play().catch(() => {}); if (mine !== turn) { v.pause(); return no(Error('old')); } adopt(v); ok(); }; });
     let front = !phone; const quiet = () => { $('#turn').hidden = true; stream?.getTracks().forEach(t => t.stop()); stream = null; mirror = false; $('#cam').textContent = '摄像头'; };
-    const open = async file => { if (!file) return; if (!file.type.startsWith('video/')) return say('这不是视频。'); const u = URL.createObjectURL(file); try { await start(u); quiet(); if (url) URL.revokeObjectURL(url); url = u; mark(-1); pause(true); say(mold.list.length ? '霉还活着，里面装着上一段视频。' : '点一下，让它开始发霉。'); } catch (e) { URL.revokeObjectURL(u); if (e.message !== 'old') say('这段视频浏览器打不开。换成 MP4（H.264）再试。', 8000); } };
+    const photo = async u => { // 照片装成一段不动的视频
+      const i = new Image(); i.src = u; await i.decode(); const mine = ++turn, k = Math.min(1, 2400 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = even(i.naturalWidth * k); c.height = even(i.naturalHeight * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); if (mine !== turn) throw Error('old');
+      Object.assign(c, { videoWidth: c.width, videoHeight: c.height, readyState: 4, currentTime: 1, _still: true, play: async () => {}, pause() {}, load() {} }); adopt(c); };
+    const open = async file => { if (!file) return; const pic = file.type.startsWith('image/'); if (!pic && !file.type.startsWith('video/')) return say('这不是视频，也不是照片。'); const u = URL.createObjectURL(file); try { await (pic ? photo(u) : start(u)); quiet(); if (url) URL.revokeObjectURL(url); url = u; mark(-1); pause(true); say(pic ? '在照片上种，长出来的是上一段视频。' : mold.list.length ? '霉还活着，里面装着上一段视频。' : '点一下，让它开始发霉。'); } catch (e) { URL.revokeObjectURL(u); if (e.message !== 'old') say(pic ? '这张照片打不开。换成 JPG 或 PNG 再试。' : '这段视频浏览器打不开。换成 MP4（H.264）再试。', 8000); } };
     const read = id => window.CLIP?.[id] ? Promise.resolve() : new Promise((ok, no) => { const t = document.createElement('script'); t.src = `clips/${id}.js?v=2`; t.onload = ok; t.onerror = no; document.head.append(t); });
     const made = {}, sample = async () => { const { id } = CLIPS[clip]; try { if (!made[id]) { await read(id); const blob = await (await fetch(CLIP[id]).catch(() => null))?.blob(); made[id] = blob ? URL.createObjectURL(blob) : CLIP[id]; } if (CLIPS[clip].id !== id) return; await start(made[id]); quiet(); mark(clip); } catch (e) { if (e.message !== 'old') say('示例没打开。点“放视频”试试你自己的。', 8000); } };
     const mark = n => document.querySelectorAll('#clips button').forEach((b, i) => b.setAttribute('aria-pressed', i === n));
@@ -30,10 +33,11 @@
     const tick = dt => {
       if (!ready) return; dirty(); const gap = deep / glass.RING;
       if (going) {
-        seen += dt; since += dt; if (since >= gap) { glass.keep(); since = since > gap * 3 ? 0 : since - gap; }
+        seen += dt; since += dt; if (still) still += dt / gap; else if (since >= gap) { glass.keep(); since = since > gap * 3 ? 0 : since - gap; }
         if (seen > 0.12) { seen = 0; ex.setTransform(mirror ? -1 : 1, 0, 0, 1, mirror ? mold.W : 0, 0); ex.drawImage(film, 0, 0, mold.W, mold.H); mold.see(ex.getImageData(0, 0, mold.W, mold.H).data, fresh); fresh = false; }
         if (held && pen === 'feed') mold.feed(held.x, held.y, dt); mold.run(dt); }
-      glass.draw(mold, since / gap, 1, tint, 1 / gap, grain); };
+      glass.draw(...view()); };
+    const view = () => { const gap = deep / glass.RING; return [mold, since / gap, 1, tint, 1 / gap, grain, still]; };
     const frame = t => { requestAnimationFrame(frame); const dt = (t - last) / 1000; if (dt < 0.029) return; last = t; tick(Math.min(dt, 0.1));
       if (!rec && dt < 1) { slow = slow * 0.97 + dt * 0.03; if (slow > 0.06 && big > 640 && ready) { big = Math.max(640, Math.round(big * 0.8)); slow = 0.03; shape(); } } }; // 电脑跑不动就把画面变小一点
 
@@ -56,12 +60,12 @@
     $('#turn').addEventListener('click', async () => { front = !front; quiet(); $('#cam').click(); });
     const wide = v => { document.body.classList.toggle('bare', v); fit(); }, full = () => { const v = !document.body.classList.contains('bare'); wide(v); if (v) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); };
     $('#wide').addEventListener('click', full); $('#back').addEventListener('click', full); document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) wide(false); });
-    addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); open([...e.dataTransfer.files].find(f => f.type.startsWith('video/')) || e.dataTransfer.files[0]); });
+    addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); open(e.dataTransfer.files[0]); });
     addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if ('123'.includes(e.key)) pens[e.key - 1].click(); if (e.key === 'Escape') { help(false); if (document.body.classList.contains('bare')) wide(false); } if (e.key === 'f') full(); if (e.key === ' ' && !/BUTTON|INPUT/.test(e.target.tagName)) { e.preventDefault(); pause(!going); } });
 
     // —— 存。Claude 里走它的下载；自己电脑上可以选一次文件夹，以后直接写进去
     let dl = null, folder = null, rec = null; const save = $('#save'), film_ = $('#rec'), spot = $('#spot'), inside = !!window.claude?.use;
-    if (inside) { save.hidden = film_.hidden = true; window.claude.use('downloads').then(d => { if (d) { dl = d; save.hidden = film_.hidden = !1; } }); }
+    if (inside) { save.hidden = film_.hidden = $('#only').hidden = true; window.claude.use('downloads').then(d => { if (d) { dl = d; save.hidden = film_.hidden = $('#only').hidden = false; } }); }
     const db = f => new Promise(ok => { try { const q = indexedDB.open('time-mold', 1); q.onupgradeneeded = () => q.result.createObjectStore('notes'); q.onerror = () => ok(); q.onsuccess = () => { const t = q.result.transaction('notes', 'readwrite'), r = f(t.objectStore('notes')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => ok(); }; } catch { ok(); } });
     const named = () => (spot.textContent = folder ? `存到：${folder.name}` : '存到哪里');
     if (window.showDirectoryPicker && !inside) { spot.hidden = false; db(s => s.get('folder')).then(f => { if (f && !folder) { folder = f; named(); } }); }
@@ -71,7 +75,8 @@
       if (dl) { try { await dl.save({ filename, data: blob }); } catch (e) { if (e?.code !== 'declined') say('没有存下来，再试一次。'); } return; }
       if (await allowed()) try { const w = await (await folder.getFileHandle(filename, { create: true })).createWritable(); await w.write(blob); await w.close(); return say(`存好了：${folder.name} / ${filename}`); } catch (e) { console.warn(e); say(`没能存进“${folder.name}”，这次改成下载。`); }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
-    save.addEventListener('click', () => { if (!ready) return; glass.draw(mold, since / (deep / glass.RING), 1, tint, glass.RING / deep, grain); canvas.toBlob(b => b && keep(b, 'png')); });
+    const snap = alone => { if (!ready) return; if (alone && !mold.list.length) return say('还没有霉。先种一点。'); glass.shot(2400, alone, ...view()).toBlob(b => b && keep(b, 'png')); }; // 存 2400 像素的大图
+    save.addEventListener('click', () => snap(false)); $('#only').addEventListener('click', () => snap(true));
     film_.addEventListener('click', () => { // 按一下开始，再按一下停，最长一分钟
       if (rec) return rec.stop(); if (!ready) return; const type = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported(t)); if (!type) return say('这个浏览器录不了。换新版 Chrome 或 Edge 试试。');
       const bits = [], s = canvas.captureStream(30), t0 = performance.now(); let r; try { r = new MediaRecorder(s, { mimeType: type, videoBitsPerSecond: 1e7 }); } catch { return say('这个浏览器录不了。换新版 Chrome 或 Edge 试试。'); } rec = r; r.ondataavailable = e => e.data.size && bits.push(e.data);

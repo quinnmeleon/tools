@@ -1,11 +1,14 @@
 {
   const $ = i => document.getElementById(i), canvas = $('c'), eye = Sense(canvas), steady = Steady(), touch = matchMedia('(pointer:coarse)').matches;
   const video = document.createElement('video'); video.className = 'src'; video.muted = video.playsInline = video.loop = true; video.setAttribute('playsinline', ''); video.setAttribute('muted', ''); document.body.append(video);
-  const S = { sense: 0, plain: 0, mirror: false, edge: [0, 0], bored: 0 }; let peek = false, stream = null, facing = 'environment', url = '', last = 0, seenAt = -1, kind = '', slow = 0, side = touch ? 720 : 640, frozen = false;
+  const S = { veil: 0, form: 6, prey: [0.5, 0.5, 0.17], bred: 0, plain: 0, mirror: false, edge: [0, 0], bored: 0 }; let peek = false, stream = null, facing = 'environment', url = '', last = 0, seenAt = -1, kind = '', slow = 0, side = touch ? 720 : 640, frozen = false;
   let rec = null, sayT = 0; const say = (t, ms = 4200) => { $('say').textContent = t; $('say').classList.add('on'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => $('say').classList.remove('on'), ms); };
-  const LINES = ['看得越久，看不见的越多。', '在场的看不见。等它离开。', '只有正在变的才看得见。', '红的先到，蓝的最晚。'];
-  const choose = i => { S.sense = i; document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == i)); say(LINES[i]); try { localStorage.setItem('other-senses-last', i); } catch {} };
+  const NAMES = ['失明', '缺席', '变化', '迟到', '复眼', '软', '繁殖', '变色'], LINES = ['看得越久，看不见的越多。', '在场的看不见。等它离开。', '只有正在变的才看得见。', '红的先到，蓝的最晚。', '每只小眼看见的不是同一刻。', '动的东西会拖着世界走。', '最少见的那样东西，会越来越多。', '看久了的地方，会长出另一层皮。'];
+  const mark = () => { document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === S.veil || +b.dataset.s === S.form)); try { localStorage.setItem('other-senses-pair', JSON.stringify([S.veil, S.form])); } catch {} };
+  const tell = () => { const l = [S.veil, S.form].filter(i => i >= 0); say(l.length ? l.map(i => LINES[i]).join('') : '现在是普通的眼睛。'); };
+  const choose = i => { const k = i < 3 ? 'veil' : 'form'; S[k] = S[k] === i ? -1 : i; mark(); say(S[k] < 0 ? `${NAMES[i]}关上了。` : LINES[i]); }; // 前三种管看不看得见，后五种管变成什么样，两边各能开一种
   document.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => choose(+b.dataset.s)));
+  $('dice').onclick = () => { const was = S.veil * 10 + S.form; do { S.veil = Math.floor(Math.random() * 4) - 1; S.form = 3 + Math.floor(Math.random() * 5); } while (S.veil * 10 + S.form === was); mark(); say([S.veil, S.form].filter(i => i >= 0).map(i => NAMES[i]).join(' + ')); };
 
   const fit = () => { const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, k = Math.min(devicePixelRatio || 1, 1600 / Math.max(w, h), touch ? 2 : 1.5), a = Math.round((w * k) / 2) * 2, b = Math.round((h * k) / 2) * 2; if (rec) return; // 录影时不改大小
     canvas.width = a; canvas.height = b; paint(); };
@@ -13,7 +16,7 @@
   const step = now => {
     requestAnimationFrame(step); if (frozen || document.hidden || video.readyState < 2 || !video.videoWidth) return; const gap = (now - last) / 1000; if (gap < 1 / 34 || video.currentTime === seenAt) { if (S.plain !== +peek && gap > 1 / 34) { S.plain = +peek; paint(); } return; }
     const dt = Math.min(0.12, gap); last = now; seenAt = video.currentTime; const t0 = performance.now(), L = steady.look(video, dt); steady.learn(dt, L.cut); eye.learn(steady.tex, steady.N); eye.feed(video, dt, L, side);
-    S.plain += (peek - S.plain) * Math.min(1, dt * 14); if (Math.abs(peek - S.plain) < 0.01) S.plain = +peek; S.edge = steady.edge; S.bored = steady.bored; paint();
+    S.plain += (peek - S.plain) * Math.min(1, dt * 14); if (Math.abs(peek - S.plain) < 0.01) S.plain = +peek; S.edge = steady.edge; S.bored = steady.bored; S.prey = steady.prey; S.bred = steady.bred; paint();
     slow = slow * 0.95 + (gap > 0.075 || performance.now() - t0 > 40 ? 1 : 0) * 0.05; if (slow > 0.6 && side > 360) { side = Math.round(side * 0.72); slow = 0; eye.shrink(); } // 跟不上就把记忆画小一点
   };
 
@@ -26,11 +29,11 @@
     try { try { sessionStorage.setItem('other-senses-want', Date.now()); } catch {}
       if (stream) stream.getTracks().forEach(t => t.stop()); // iPhone 同时只能开一个镜头
       const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: touch ? 1920 : 1280 }, height: { ideal: touch ? 1080 : 720 }, frameRate: { ideal: 30, max: 30 } } });
-      stop(); stream = s; video.removeAttribute('src'); video.srcObject = s; await new Promise((ok, no) => { video.onloadeddata = ok; setTimeout(no, 10000); video.play().catch(() => {}); }); s.getVideoTracks()[0].onended = () => stream === s && demo(); await begin('camera'); say(LINES[S.sense]);
+      stop(); stream = s; video.removeAttribute('src'); video.srcObject = s; await new Promise((ok, no) => { video.onloadeddata = ok; setTimeout(no, 10000); video.play().catch(() => {}); }); s.getVideoTracks()[0].onended = () => stream === s && demo(); await begin('camera'); tell();
     } catch (e) { console.warn(e); if (!video.srcObject && !url) demo(); else if (kind === 'camera') demo(); if (!quiet) say(e?.name === 'NotFoundError' ? '没有找到摄像头。可以用“放影片”。' : '这里开不了摄像头。换到 Safari 或 Chrome 里打开，或者用“放影片”现拍一段。', 9000); }
     finally { if (kind === 'camera') try { sessionStorage.removeItem('other-senses-want'); } catch {} } };
   $('cam').onclick = () => (kind === 'camera' ? demo() : camera()); $('turn').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; camera(); };
-  const put = f => { if (f) film(f, 'film').then(() => say(LINES[S.sense])).catch(() => { say('这个浏览器放不了这段影片，换一段 mp4 试试。', 7000); demo(); }); };
+  const put = f => { if (f) film(f, 'film').then(() => tell()).catch(() => { say('这个浏览器放不了这段影片，换一段 mp4 试试。', 7000); demo(); }); };
   $('file').onchange = e => { put(e.target.files[0]); e.target.value = ''; }; document.querySelector('.pick').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
   addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); put([...e.dataTransfer.files].find(f => f.type.startsWith('video/'))); });
 
@@ -43,7 +46,7 @@
 
   // —— 拍照、录影
   let dl = null, got = null, tick = 0; const inClaude = !!window.claude?.use; if (inClaude) window.claude.use('downloads').then(d => (dl = d));
-  const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${['失明', '缺席', '变化', '迟到'][S.sense]}_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; };
+  const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${[S.veil, S.form].filter(i => i >= 0).map(i => NAMES[i]).join('') || '普通'}_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; };
   const give = async (blob, name) => {
     if (inClaude) { if (!dl) return say('这里存不了。截个屏，或者换到浏览器里打开。', 6000); try { await dl.save({ filename: name, data: blob }); return true; } catch (e) { if (e?.code !== 'declined') say('没有存下来，再点一次试试。'); return false; } }
     const f = new File([blob], name, { type: blob.type }); if (touch && navigator.canShare?.({ files: [f] })) try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
@@ -61,7 +64,7 @@
     rec.start(500); show(); tick = setInterval(show, 250); };
 
   if (!eye) { say('这个浏览器太旧，打不开这台相机。', 0); }
-  else { addEventListener('resize', fit); fit(); let i = 0; try { i = +localStorage.getItem('other-senses-last') % 4 || 0; } catch {} choose(i); requestAnimationFrame(step);
+  else { addEventListener('resize', fit); fit(); try { const l = JSON.parse(localStorage.getItem('other-senses-pair')); if (l) [S.veil, S.form] = l; } catch {} mark(); tell(); requestAnimationFrame(step);
     let want = 0; try { want = +sessionStorage.getItem('other-senses-want'); sessionStorage.removeItem('other-senses-want'); } catch {}
     if (Date.now() - want < 90000) camera(true); else demo();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) video.play().catch(() => {}); }); addEventListener('pointerdown', () => video.paused && video.play().catch(() => {})); }
