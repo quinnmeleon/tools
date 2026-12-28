@@ -151,7 +151,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
       g.globalAlpha = k === retained.at(-1) ? 1 : own.alpha * (p.mode === 'fade' ? 1 - (i - k) / (p.tail + 1) : 1);
       for (const q of scene.layers[k].cuts) {
         const x = q.x / scene.box.s + scene.box.x, y = q.y / scene.box.s + scene.box.y;
-        g.drawImage(q.cv, x * w / scene.w, y * h / scene.h, q.cv.width * w / scene.w, q.cv.height * h / scene.h);
+        const spriteScale = q.s / scene.box.s;
+        g.drawImage(q.cv, x * w / scene.w, y * h / scene.h,
+          q.cv.width * spriteScale * w / scene.w, q.cv.height * spriteScale * h / scene.h);
       }
     }
     g.globalAlpha = 1;
