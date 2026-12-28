@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>异种感官相机</title>
-<meta name="claude:search" content="异种感官相机 Other Senses：一台有四种虚构感官的相机。失明：越常出现的东西越看不见。缺席：只看见已经离开的东西留下的影子。变化：静止的看不见，只看见正在变的。迟到：红色马上看见，蓝色晚两秒。可以开手机或电脑的摄像头，也可以放一段影片，能存照片、透明底的图和短片。浅灰底，画面满屏。experimental camera toy, perception, motion and absence.">
+<meta name="claude:search" content="异种感官相机 Other Senses：一台有八种虚构感官的相机。失明：越常出现的东西越看不见。缺席：只看见已经离开的东西留下的影子。变化：静止的看不见，只看见正在变的。迟到、复眼、软、繁殖、变色会改变颜色和形状，还能两种叠着用。可以开手机或电脑的摄像头，也可以放一段影片，能存照片、透明底的图和短片。浅灰底，画面满屏。experimental camera toy, perception, motion and absence.">
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9;--top:52px;--bot:88px;--glow:0 0 2px var(--paper),0 0 4px var(--paper),0 0 8px var(--paper),0 0 8px var(--paper)}
@@ -35,7 +35,7 @@ footer{bottom:0;height:var(--bot);padding:0 10px;justify-content:space-between}
 #how section{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:center;margin:26px 0 0}
 #how figure{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:2px}#how img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 #how figcaption{font-size:13px;opacity:.75}
-#how .last{margin-top:34px;padding-top:14px;border-top:1px solid var(--ink)}#how .last p+p{margin-top:8px}#how .last .small{font-size:13px;opacity:.75}
+#how .five{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 18px;margin-top:34px}#how .five h2{margin-top:8px}#how .five p{font-size:14px}#how .last{margin-top:34px;padding-top:14px;border-top:1px solid var(--ink)}#how .last p+p{margin-top:8px}#how .last .small{font-size:13px;opacity:.75}
 #how .last button{padding:0;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}#how a{color:inherit}
 #out{display:flex;flex-direction:column;padding:12px 16px;overflow:hidden}
 #out .see{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}#out img,#out video{max-width:100%;max-height:100%;object-fit:contain;display:block}
@@ -63,12 +63,12 @@ footer{bottom:0;height:var(--bot);padding:0 10px;justify-content:space-between}
 <div id="take"><button id="dice">掷一下</button><button id="rec">录影</button><button id="shot" aria-label="拍照"></button></div>
 </footer>
 <div id="how" class="sheet" role="dialog" aria-label="怎么玩" hidden><button class="x" aria-label="关上">×</button><div>
-<p>这台相机有四种不存在的感官。选一种，对着一个地方看一会儿。按住画面不放，可以用普通的眼睛看一眼。</p><p>左边三种管看不看得见，右边五种管变成什么样，两边各能开一种。懒得选就“掷一下”。</p>
+<p>这台相机有八种不存在的感官。选一种，对着一个地方看一会儿。按住画面不放，可以用普通的眼睛看一眼。</p><p>左边三种管看不看得见，右边五种管变成什么样，两边各能开一种。懒得选就“掷一下”。</p>
 <section><figure><img src="how/0a.jpg" alt=""><img src="how/0b.jpg" alt="同一个画面，常见的颜色已经消失"></figure><div><h2>失明</h2><p>看得越多的颜色，越快看不见，最后只剩很少出现的东西。它记得你以前拍过什么，所以同一条街，明天看到的会不一样。</p><p>适合：每天走的路、一面墙、一片草里的一朵花。</p></div></section>
 <section><figure><img src="how/1a.jpg" alt=""><img src="how/1b.jpg" alt="同一个画面，只剩离开的东西的影子"></figure><div><h2>缺席</h2><p>在场的东西看不见。它走了，影子才浮出来，停得越久越清楚。旧的影子会慢慢走样。也可以先对着一件东西看几秒，再把它拿走。</p><p>适合：路口、鸟落脚的地方、桌上的东西。手机尽量靠着什么别动。</p></div></section>
 <section><figure><img src="how/2a.jpg" alt=""><img src="how/2b.jpg" alt="同一个画面，只剩正在动的部分"></figure><div><h2>变化</h2><p>静止的东西看不见。只有正在动、正在变的地方，才露出来一下。</p><p>适合：风里的叶子、水面、影子、车流。</p></div></section>
-<section><figure></figure><div><h2>迟到</h2><p>红色马上看见，绿色晚一秒，蓝色晚两秒。不动的东西正常，一动，颜色就跟不上它。</p><p>适合：走过的动物、水、车，还有你手里晃来晃去的东西。</p></div></section>
-<div class="last"><p>圆钮拍照，“录影”录一段，最长 30 秒。照片可以存成透明底，直接拿去拼贴。</p><p>四种感官共用一份记忆，看到一半可以随时换。</p><p>画面只在这台设备里处理，不会传出去。记住的只有颜色，没有照片。</p><button id="forget">让它全忘掉</button><p class="small" id="credit">开场的影片是用芝加哥艺术博物馆的公版藏品拼的：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。</p></div>
+<div class="five"><div><img src="how/3.jpg" alt=""><h2>迟到</h2><p>红色马上看见，绿色晚一秒，蓝色晚两秒。一动，颜色就跟不上它。适合手里晃来晃去的东西。</p></div><div><img src="how/4.jpg" alt=""><h2>复眼</h2><p>很多只小眼一起看，每只看见的范围和时间都不一样。适合会动的东西，凑近看。</p></div><div><img src="how/5.jpg" alt=""><h2>软</h2><p>动的东西拖着周围一起走。看久了，世界会往下淌。适合树、楼、栏杆。</p></div><div><img src="how/6.jpg" alt=""><h2>繁殖</h2><p>找出画面里最少见的那样东西，让它越来越多。适合一片单调里的一点颜色。</p></div><div><img src="how/7.jpg" alt=""><h2>变色</h2><p>看久了的地方长出另一层皮，动的东西还是原来的颜色。适合一直不动的墙和地面。</p></div></div>
+<div class="last"><p>圆钮拍照，“录影”录一段，最长 30 秒。照片可以存成透明底，直接拿去拼贴。</p><p>所有感官共用一份记忆，看到一半可以随时换。</p><p>画面只在这台设备里处理，不会传出去。记住的只有颜色，没有照片。</p><button id="forget">让它全忘掉</button><p class="small" id="credit">开场的影片是用芝加哥艺术博物馆的公版藏品拼的：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。</p></div>
 </div></div>
 <div id="out" class="sheet" role="dialog" aria-label="拍到的" hidden><div class="see"></div><div class="row"><button id="save">存图</button><button id="clear">存透明底</button><button id="drop">不要</button></div></div>
 <script>if(location.protocol==='file:')document.write('<script src="demo.js"><\/script>')</script>

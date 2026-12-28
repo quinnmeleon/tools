@@ -84,7 +84,8 @@ const Mold = () => {
   const spore = c => { // 孢子：落到暗处或刚动过的地方，有时候会变种
     let best = -1, at = 0; for (let n = 0; n < 40; n++) { const x = 4 + floor(random() * (W - 8)), y = 4 + floor(random() * (H - 8)), i = y * W + x; if (own[i] || rest[i] > 0) continue; const s = random() * 0.6 + M[i] * max(0.2, c.g.move) + (1 - L[i]) * c.g.dark + E[i] * c.g.edge; if (s > best) { best = s; at = i; } }
     if (best < 0) return; const kind = random() < 0.35 + min(0.4, mind.cut / 80) ? floor(random() * KINDS) : c.kind, d = found(at % W, floor(at / W), kind, 350 + max(0, c.energy) * 0.35, c.tone + (random() - 0.5) * 0.25, kind === c.kind ? c.skin : undefined); if (!d) return; c.energy *= 0.6; if (kind === c.kind) d.a = c.a * (0.7 + random() * 0.6); blot(d, at % W, floor(at / W), 2); };
-  const run = dt => { owe = min(owe + dt, 0.2); while (owe >= 0.05) { owe -= 0.05; step(0.05); } };
+  const turn = (x, y, dx) => { const [X, Y] = cell(x, y), c = colonies.find(o => o.id === (O?.[Y * W + X] || own[Y * W + X])); if (c) { c.turn = (c.turn || 0) + dx * 110; c.spin = (c.spin || 0) * 0.6 + dx * 1400; } return c; }; // 拨：手拖多远，它的时间就走多远，松手还会转一会儿
+  const run = dt => { for (const c of colonies) if (c.spin) { c.turn += c.spin * dt; c.spin *= Math.exp(-dt * 1.6); if (abs(c.spin) < 0.4) c.spin = 0; } owe = min(owe + dt, 0.2); while (owe >= 0.05) { owe -= 0.05; step(0.05); } };
   // 交给显卡以前先抹匀：边是软的，细节全由花纹来画，不露格子
   let S = null, T = null, Q = null;
   const smear = (a, t, R) => { const k = 1 / (2 * R + 1); for (let y = 0; y < H; y++) { const o = y * W; let s = a[o] * (R + 1); for (let x = 1; x <= R; x++) s += a[o + x]; for (let x = 0; x < W; x++) { t[o + x] = s * k; s += a[o + min(W - 1, x + R + 1)] - a[o + max(0, x - R)]; } }
@@ -97,5 +98,5 @@ const Mold = () => {
     let best = o, top = 0; n.fill(0); for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const q = own[i + v * W + u]; if (q && ++n[q] > top) { top = n[q]; best = q; } } O[i] = best; } };
   const near = i => { if (S[i] < 0.004) return 0; for (let d = 1; d < 9; d++) for (const j of [i - d, i + d, i - d * W, i + d * W, i - d * W - d, i - d * W + d, i + d * W - d, i + d * W + d]) if (own[j]) return own[j]; return 0; };
   const clear = () => { own.fill(0); mass.fill(0); rest.fill(0); scar.fill(0); colonies = []; };
-  return { resize, see, sow, feed, cut, healed, run, pack, clear, remember, KINDS, get W() { return W; }, get H() { return H; }, get now() { return now; }, get list() { return colonies; }, get cover() { let n = 0; for (let i = 0; i < N; i++) if (own[i]) n++; return n / N; }, set onNew(f) { onNew = f; }, set hunger(v) { hunger = v; }, set wear(v) { wear = v; }, SKINS, get mind() { return mind; } };
+  return { turn, resize, see, sow, feed, cut, healed, run, pack, clear, remember, KINDS, get W() { return W; }, get H() { return H; }, get now() { return now; }, get list() { return colonies; }, get cover() { let n = 0; for (let i = 0; i < N; i++) if (own[i]) n++; return n / N; }, set onNew(f) { onNew = f; }, set hunger(v) { hunger = v; }, set wear(v) { wear = v; }, SKINS, get mind() { return mind; } };
 };

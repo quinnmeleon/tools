@@ -95,6 +95,8 @@ const Stone = (take, opt, ground = {}) => {
     if (gap && k >= gap.a && k < gap.b) { const t = Math.abs((2 * (k - gap.a)) / (gap.b - gap.a) - 1) ** 3; for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p++) { let q = -99; for (const [X, Y, r] of gap.pins) q = Math.max(q, r * (0.8 + 2.4 * t) - Math.hypot(i - X, j - Y)); F[p] = Math.min(F[p], 128 + q * 60); } }
     const sl = opt.slope; if (sl && sl.a > 0) { // 斜着切一刀：离你越近切得越深
       const R = 1.05, lo = 1.02 - sl.a * 1.05, zz = l.z / L[N - 1].z; for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p++) if (F[p] > 0) { const x = (i - box.x) * box.s, y = (j - box.y) * box.s, u = (x * sl.x + y * sl.y + R) / (2 * R); let top = 1.02 + (lo - 1.02) * u * 1.25; if (crumble > 0.04) top += (Noise(x * 2.4 + off, y * 2.4, 4) - 0.5) * 0.5 * crumble; F[p] = Math.min(F[p], 128 + (top - zz) * 1400); } }
+    if (opt.wave > 0) { // 波纹：像石头扔进水里，一圈圈高低不同，每一圈是不同的时候
+      const zz = l.z / L[N - 1].z, cx = Math.cos(off) * 0.3, cy = Math.sin(off) * 0.25; for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p++) if (F[p] > 0) { const x = (i - box.x) * box.s, y = (j - box.y) * box.s, r = Math.hypot(x - cx, y - cy) + 0.07 * Noise(x * 2.5 + off, y * 2.5, 8); F[p] = Math.min(F[p], 128 + (1.02 - opt.wave * 0.72 * (0.5 - 0.5 * Math.cos(r * 21)) * Math.exp(-r * 0.55) - zz) * 1400); } }
     if (broken) for (const c of chips) { if (Math.abs(l.z - c.z) > c.r * 1.3) continue; for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p++) if (F[p] > 0) F[p] = Math.min(F[p], 128 + (chipAt(c, (i - box.x) * box.s, (j - box.y) * box.s, l.z) / box.s) * 70); } };
 
   const parts = (k, src) => { // 一层 → 被断层切开的几片，每片带着自己挪了多远

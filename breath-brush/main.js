@@ -137,7 +137,7 @@
   };
   const step = dt => {
     push(dt); clock += dt; const press = space && tool === 'draw'; handAir += ((press ? 0.42 + 0.5 * (hill(clock * 0.9, 3) - 0.35) : 0) - handAir) * Math.min(1, dt * (press ? 4 : 9)); fake.level = handAir < 0.02 ? 0 : clamp(handAir); fake.bright = 0.2 + 0.6 * hill(clock * 0.3, 4);
-    ears.forEach(e => e.hear(dt)); if (ears.some(e => e.lost)) { shut(); say('麦克风断开了，再点一次打开。', 6); }
+    ears.forEach(e => e.hear(dt)); if (ears.some(e => e.lost)) { const over = ears[0].song; shut(); say(over ? '歌放完了' : '麦克风断开了，再点一次打开。', 6); }
     const mix = () => ({ level: Math.max(ears[0]?.level || 0, fake.level), bright: fake.level > (ears[0]?.level || 0) ? fake.bright : ears[0]?.bright ?? 0.5, pitch: ears[0]?.pitch || 0, hit: ears[0]?.hit || 0 });
     const near = who => { if (tool !== 'draw') return { level: 0, bright: 0.5 }; if (ears.length === 2) { const e = ears[who === 'a' ? 0 : 1], o = ears[who === 'a' ? 1 : 0]; return e.level > o.level * 0.55 ? e : { level: 0, bright: 0.5 }; } const on = [...breaths.values()].find(b => b.on); return (two ? (on ? on.who === who : next === who) : who === 'a') ? mix() : { level: 0, bright: 0.5 }; };
     live('a', near('a'), dt); if (two) live('b', near('b'), dt);
@@ -149,10 +149,10 @@
   let naps = 0, nap = 0.5; const wake = dt => { if (ghost || naps > 2 || (nap -= dt) > 0) return; naps++; nap = 0.9; const n = 26 + Math.floor(R() * 16), c = Array.from({ length: n }, (_, i) => [0.6 * Math.max(0, Math.sin((Math.PI * i) / (n - 1))) ** 0.7 * (0.75 + 0.5 * hill(i / 7, naps + 40)), 0.4]), W0 = paper.size[0], H0 = paper.size[1]; sigh(c, [[W0 * 0.16, H0 * 0.42, 0.1], [W0 * 0.8, H0 * 0.3, 2.4], [W0 * 0.45, H0 * 0.82, -0.6]][naps - 1]); ghost.h.g = { ...mind.turn('sweep'), g: ['meander', 'lens', 'coil'][naps - 1] }; };
 
   // —— 字和按钮
-  let quiet = 0; const say = (t, s = 3) => { const p = $('#say'); p.textContent = t; p.classList.add('on'); clearTimeout(quiet); quiet = setTimeout(hush, s * 1000); }, hush = () => $('#say').classList.remove('on');
-  const tell = () => { $('#know').textContent = mind.count ? `它记得 ${mind.count} 阵风` : '它什么都还不记得'; $('#undo').disabled = $('#film').disabled = $('#save').disabled = demo || !lines.length; $('#forget').hidden = !mind.count; };
-  const wave = $('#mic path'), trail = Array(16).fill(0); let beat = 0; const meter = () => { if (++beat % 3) return; trail.push(Math.max(fake.level, ...ears.map(e => e.level))); trail.shift(); wave.setAttribute('d', 'M' + trail.map((v, i) => `${2 + i * 2.8} ${(11 - (i % 2 ? 1 : -1) * v * 9).toFixed(1)}`).join('L')); };
-  const label = () => { $('#mic span').textContent = ears.length ? '关掉麦克风' : '打开麦克风'; $('#mic').setAttribute('aria-pressed', !!ears.length); $('#intro').hidden = !!ears.length || !demo; };
+  let quiet = 0; const say = (t, s = 3) => { const p = $('#say'); p.textContent = t; p.classList.add('on'); $('#intro').classList.add('off'); clearTimeout(quiet); quiet = setTimeout(hush, s * 1000); }, hush = () => { $('#say').classList.remove('on'); $('#intro').classList.remove('off'); };
+  const tell = () => { $('#know').textContent = mind.count ? `它记得 ${mind.count} 阵风` : '它什么都还不记得'; $('#undo').disabled = demo || !lines.length; $('#film').disabled = $('#save').disabled = demo || !(lines.length || breaths.size); $('#forget').hidden = !mind.count; };
+  const wave = $('#mic path'), trail = Array(16).fill(0); let beat = 0; const meter = () => { if (++beat % 3) return; if (!demo && breaths.size && $('#save').disabled) tell(); trail.push(Math.max(fake.level, ...ears.map(e => e.level))); trail.shift(); wave.setAttribute('d', 'M' + trail.map((v, i) => `${2 + i * 2.8} ${(11 - (i % 2 ? 1 : -1) * v * 9).toFixed(1)}`).join('L')); };
+  const label = () => { $('#mic span').textContent = ears[0]?.song ? '停下歌' : ears.length ? '关掉麦克风' : '打开麦克风'; $('#mic').setAttribute('aria-pressed', !!ears.length); $('#intro').hidden = !!ears.length || !demo; };
   const shut = () => { ears.forEach(e => e.close()); ears = []; $('#second').hidden = true; label(); };
   const open = async () => {
     if (ears.length) return shut(); $('#mic').disabled = true;
@@ -163,7 +163,8 @@
     const list = await Ear.list().catch(() => []), box = $('#second'), sel = $('#other'); box.hidden = !two || !ears.length || list.length < 2; if (box.hidden) return;
     sel.replaceChildren(new Option('共用一个，轮流吹', ''), ...list.map(d => new Option(d.label || '另一个麦克风', d.deviceId))); sel.value = id; };
   $('#other').onchange = async e => { if (ears[1]) ears.pop().close(); const id = e.target.value; if (id) try { const x = await Ear(id); x.sense = ears[0].sense; ears[1] = x; } catch { e.target.value = ''; say('这个麦克风打不开。'); } };
-  $('#mic').onclick = $('#go').onclick = open;
+  $('#mic').onclick = $('#go').onclick = open; document.querySelectorAll('.song').forEach(b => (b.onclick = () => $('#tune-file').click()));
+  $('#tune-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (ears.length) shut(); say('在听这首歌……', 20); try { const x = await Ear(f); if (ears.length) shut(); x.sense = +$('#sense').value / 100; ears = [x]; label(); say('歌在画，你也可以按住画面', 5); } catch { say('这首歌打不开，换 MP3 或 WAV 试试。', 6); } };
   $('#two').onclick = async e => { two = !two; e.currentTarget.setAttribute('aria-pressed', two); breaths.forEach(b => { b.on = false; if (b.who === 'b') { b.h.l.done = true; breaths.delete('b'); } }); last.b = null; next = 'a'; if (ears[1]) ears.pop().close(); await pair(); if (two) say('一阵从左边来，一阵从右边来，两头往一处长', 5); };
   const dye = v => { ink = v; store.set('ink', v); document.querySelectorAll('[data-ink]').forEach(q => q.setAttribute('aria-pressed', q.dataset.ink === v)); const skin = v.startsWith('skin'); $('#skin').setAttribute('aria-pressed', skin); if (skin) store.set('skin', v); $('#dye').setAttribute('aria-pressed', v[0] === '#'); if (v[0] === '#') { $('#colour').value = v; store.set('colour', v); } };
   const coats = on => { $('#coats').hidden = !on; $('#skin').setAttribute('aria-expanded', on); };

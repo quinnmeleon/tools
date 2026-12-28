@@ -6,7 +6,7 @@ const TOOLS = [
   { name: "动作化石", what: "把一段影片压成一块石头，往下挖是更早的画面", open: "gesture-fossil/index.html", cover: "covers/gesture-fossil.jpg" },
   { name: "呼吸画笔", what: "出声就画，哼得高线往上爬，放一张照片，线会沿着轮廓长", open: "breath-brush/index.html", cover: "covers/breath-brush.jpg" },
   { name: "无法驯服的材料", what: "黏土记得旧形状，颜料合不来，干膜一扯就裂", open: "unruly-matter/index.html", cover: "covers/unruly-matter.jpg" },
-  { name: "异种感官相机", what: "用不存在的感官看东西，看得越多的颜色越快看不见", open: "other-senses/index.html", cover: "covers/other-senses.jpg" },
+  { name: "异种感官相机", what: "八种不存在的感官，颜色和形状都会变，两种还能叠着用", open: "other-senses/index.html", cover: "covers/other-senses.jpg" },
   { name: "微观考古", what: "圈照片的一块，从它的纹理里长出虫、贝壳和遗迹", open: "micro-archaeology/index.html", cover: "covers/micro-archaeology.jpg" },
   { name: "活体画笔", what: "放你自己的画进去，给它长刺，看它分裂、腐烂", open: "living-brush/index.html", cover: "covers/living-brush.jpg" },
   { name: "人工生命世界", what: "改环境和规则，看生物一代代变样", open: "https://quinnmeleon.github.io/life/", cover: "covers/life.jpg" },

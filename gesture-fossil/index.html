@@ -46,7 +46,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <dl>
 <dt>1 放影片</dt><dd>挑几秒，按“压成石头”。也可以用摄像头现场录 10 秒。</dd>
 <dt>2 点一下石头</dt><dd>挖掉一块，里面露出的是更早的画面。拖着可以转，滚轮放大。</dd>
-<dt>3 斜着切</dt><dd>朝着你的这边切下去一刀，切面上一头是现在，一头是过去。转个方向再切，画面就不一样。</dd>
+<dt>3 斜着切</dt><dd>朝着你的这边切下去一刀，切面上一头是现在，一头是过去。转个方向再切，画面就不一样。“波纹”是一圈现在、一圈过去。</dd>
 <dt>4 只留动的</dt><dd>不动的背景剪掉，只剩在动的东西，它走过的路变成它的身体。镜头不晃的影片剪得最干净。</dd>
 <dt>5 存</dt><dd>存成图，透明底可以拿去做拼贴；“摊平”是从正上方看，一张照片里同时有好几个时候；也能存成视频，看它一层层长出来。</dd>
 </dl>
@@ -57,6 +57,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <label for="open">时间</label><input id="open" type="range" min="1" max="100" step="0.5" value="100">
 <label for="high">拉长</label><input id="high" type="range" min="25" max="220" value="75">
 <label for="slope">斜着切</label><input id="slope" type="range" min="0" max="100" value="0">
+<label for="wave">波纹</label><input id="wave" type="range" min="0" max="100" value="0">
 <label for="crumble">弄乱</label><input id="crumble" type="range" min="0" max="100" value="0">
 <div id="tightbox" hidden><label for="tight">多留点</label><input id="tight" type="range" min="10" max="90" value="50"></div>
 </div>
@@ -78,12 +79,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <div><button id="buried" aria-expanded="false" aria-controls="lib">以前的</button><button id="save" aria-expanded="false" aria-controls="out" hidden>存</button></div>
 </nav>
 <input id="pick" type="file" accept="video/*" hidden>
-<script src="stone.js?v=5"></script>
-<script src="ghost.js?v=5"></script>
-<script src="eye.js?v=5"></script>
-<script src="draw.js?v=5"></script>
-<script src="shelf.js?v=5"></script>
-<script src="film.js?v=5"></script>
-<script src="main.js?v=5"></script>
+<script src="stone.js?v=6"></script>
+<script src="ghost.js?v=6"></script>
+<script src="eye.js?v=6"></script>
+<script src="draw.js?v=6"></script>
+<script src="shelf.js?v=6"></script>
+<script src="film.js?v=6"></script>
+<script src="main.js?v=6"></script>
 </body>
 </html>

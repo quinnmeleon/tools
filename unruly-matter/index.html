@@ -37,7 +37,7 @@ nav>div{display:flex;pointer-events:auto}nav>div:last-child{margin-left:auto}
 #say{position:fixed;left:50%;top:18px;transform:translateX(-50%);margin:0;pointer-events:none;opacity:0;transition:opacity .4s;background:var(--paper);padding:2px 10px;max-width:calc(100vw - 190px)}#say.on{opacity:1}
 #film[aria-pressed=true]{color:#8a1f2b;font-weight:600}
 .drop canvas#c{opacity:.4}
-@media(max-width:900px){nav{flex-wrap:wrap;gap:0;padding-inline:6px}nav>div{width:100%;justify-content:space-between}nav>div:last-child{margin:0}[data-w]{flex:1 1 0;width:auto;min-width:0;height:70px;font-size:13px}[data-w] canvas,[data-w] svg{width:36px;height:36px}#size{width:74px;margin:0 2px}nav button{padding:0 6px;min-width:40px}nav>div:last-child{flex-wrap:wrap;justify-content:flex-start;gap:0 6px}#as,#keep{bottom:176px;left:14px}#guide ul{gap:14px}#guide h1{font-size:19px}}
+@media(max-width:900px){nav{flex-wrap:wrap;gap:0;padding-inline:6px}nav>div{width:100%;justify-content:space-between}nav>div:last-child{margin:0}[data-w]{flex:1 1 0;width:auto;min-width:0;height:70px;font-size:13px}[data-w] canvas,[data-w] svg{width:32px;height:32px}#size{width:74px;margin:0 2px}nav button{padding:0 6px;min-width:40px}nav>div:last-child{flex-wrap:wrap;justify-content:flex-start;gap:0 6px}#as,#keep{bottom:176px;left:14px}#guide ul{gap:14px}#guide h1{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -55,6 +55,7 @@ nav>div{display:flex;pointer-events:auto}nav>div:last-child{margin-left:auto}
 <li><img src="how-film.jpg" alt="干膜被扯出裂缝"><b>干膜</b>用力一扯就裂，裂缝自己会往前跑。</li>
 <li><img src="how-crust.jpg" alt="寄生物沿着颜料边缘长"><b>寄生</b>只在颜料边上活，放在空地上会死。</li>
 </ul>
+<p><b>时间玻璃</b>放在哪里，哪里就是大约十秒前的样子。拖着它走，外面继续变，里面慢一步。用“擦”碰一下就拿走。</p>
 <p>把几种放到一起，等一会儿。有些事只有它们碰到了才会发生，要你自己发现。每开“新的一块”，脾气和颜色都会换。</p>
 <p style="margin:0">“放一张图”能把你的图变成其中一种材料。先放一张做黏土或干膜，再放一张做颜料，两张图就会碰到一起。图只在你的浏览器里用，不会上传。也可以直接把图拖进来或粘贴。“存图”可以选透明底，直接拿去拼贴；“录像”把变化的过程录下来。</p>
 </section>
@@ -69,6 +70,7 @@ nav>div{display:flex;pointer-events:auto}nav>div:last-child{margin-left:auto}
 <button data-w="4"><canvas width="88" height="88"></canvas>寄生</button>
 <button data-w="9"><svg viewBox="0 0 44 44"><path d="M5 30c7 0 9-14 17-14 7 0 8 8 5 11M20 23h19m-6-6 6 6-6 6"/></svg>推</button>
 <button data-w="8"><svg viewBox="0 0 44 44"><path d="M7 13l20-8 5 13-20 8zM12 26c-1 5-3 6-3 9a3 3 0 0 0 6 0c0-3-1-6-1-10M22 22c0 6-2 9-2 13a3 3 0 0 0 6 0c0-5-1-9-1-14"/></svg>倒</button>
+<button data-w="10"><svg viewBox="0 0 44 44"><circle cx="22" cy="21" r="15"/><path d="M22 12v9l6 5M11 14c2-3 4-5 7-6"/></svg>玻璃</button>
 <button data-w="6"><svg viewBox="0 0 44 44"><path d="M33 5 14 30M11 5l19 25"/><circle cx="11" cy="34" r="5"/><circle cx="33" cy="34" r="5"/></svg>切</button>
 <button data-w="5"><svg viewBox="0 0 44 44"><path d="M6 27 24 8l14 13-17 18H13zM15 18l14 13M4 39h36"/></svg>擦</button>
 </div>

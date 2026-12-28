@@ -20,7 +20,7 @@ const Hand = (paper, line = Line) => {
     // 动作在这里变成怎么绕：轻轻摆、来回弯、打折、散开、断续
     const t = h.g.g, z = (4.5 + 6.5 * lvl) * (0.6 + 0.9 * (1 - tight)) * h.g.size * (1 - 0.45 * (h.tone || 0)) + (h.burst = (h.burst || 0) * 0.93), p = (h.wind = (h.wind || 0) + ds * (1 + 0.7 * (h.tone || 0))) / (13 + 10 * h.g.size); let o = 0, wide = 0.7, gap = 1;
     if (t === 'meander') o = 1.7 * Math.sin(p * 0.8); else if (t === 'coil') o = 1.4 * Math.sin(p * 1.5) + 0.7 * Math.sin(p * 0.5); else if (t === 'pleat' || t === 'splinter') o = 1.5 * (2 * Math.abs(((p * 0.32) % 2) - 1) - 1); else o = 0.9 * Math.sin(p * 0.45);
-    if (t === 'lens') wide = 0.7 + 3.4 * Math.max(0, Math.sin(h.s / 60)) ** 2; if (t === 'skip' && hill(h.s / 40, h.seed + 6) < 0.42) gap = 0;
+    if (t === 'lens') wide = 0.7 + 3.4 * Math.max(0, Math.sin(h.s / 60)) ** 2; if (t === 'skip' && hill(h.s / 90, h.seed + 6) < 0.3) gap = 0;
     h.wide += (wide - h.wide) * 0.06 * ds; h.gap += (gap - h.gap) * 0.09 * ds; h.sway = (h.sway || 0) + (o - (h.sway || 0)) * 0.3;
     const a = Math.atan2(l.y[h.j + 2] - l.y[h.j - 2], l.x[h.j + 2] - l.x[h.j - 2]), q = h.sway * z + (1 + 9 * rough) * (hill(h.s / 6, h.seed + 5) - 0.5), x = l.x[h.j] - Math.sin(a) * q + h.dx, y = l.y[h.j] + Math.cos(a) * q + h.dy;
     h.a = Math.atan2(y - h.y, x - h.x); h.base = h.a; h.x = x; h.y = y; return true;
@@ -39,7 +39,7 @@ const Hand = (paper, line = Line) => {
     if (paper.near && !h.loose) { if (ride(h, ds, lvl, rough, g)) return; }
     let want = h.base, wide = 1, gap = 1;
     if (g === 'sweep' || g === 'splinter' || g === 'skip') {
-      if (h.s > h.next) { const sharp = g === 'splinter'; h.next = h.s + (sharp ? 22 + 80 * R() : 45 + 150 * R()) * size; if (R() < 0.75) h.side *= -1; h.off = h.side * (sharp ? 0.7 + 1.3 * R() : 0.15 + 0.65 * R()); if (g === 'skip' && R() < 0.75) h.gapTo = h.s + 26 + 60 * R(); }
+      if (h.s > h.next) { const sharp = g === 'splinter'; h.next = h.s + (sharp ? 22 + 80 * R() : 45 + 150 * R()) * size; if (R() < 0.75) h.side *= -1; h.off = h.side * (sharp ? 0.7 + 1.3 * R() : 0.15 + 0.65 * R()); if (g === 'skip' && R() < 0.35) h.gapTo = h.s + 26 + 60 * R(); }
       want += h.off; if (h.s < h.gapTo) gap = 0;
     } else if (g === 'meander') { h.phi += ds / ((95 + 130 * lvl) * size); want += (1.25 + 0.75 * swing) * Math.sin(2 * PI * h.phi) * (0.75 + 0.5 * hill(h.s / 120, h.seed + 1)); }
     else if (g === 'coil') { const r = (15 + 46 * lvl) * size * (0.35 + 1.3 * hill(h.s / 260, h.seed + 2)); h.phi += ds / (2 * PI * r); want += hand * 2 * PI * h.phi; }

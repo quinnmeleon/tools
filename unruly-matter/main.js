@@ -6,7 +6,7 @@
   const W = (asp > 1 ? LONG : Math.round(LONG * asp)) & ~3, H = (asp > 1 ? Math.round(LONG / asp) : LONG) & ~3;
   let lab = null; try { lab = Matter(canvas, W, H); } catch (e) { console.error(e); }
   if (!lab) { say('这个浏览器跑不动它，换新版的 Chrome、Edge 或 Safari 试试。', 1e9); throw new Error('no webgl2'); }
-  let temper, what = 9, still = false, size = +$('#size').value, sharp = 1, dirty = true, stir = 0;
+  let age = 0, grain = 0, temper, what = 9, still = false, size = +$('#size').value, sharp = 1, dirty = true, stir = 0;
 
   // —— 画面大小 ——
   let cw, ch, view, cell, rec = null;
@@ -28,7 +28,7 @@
     curve(7, m([[.30, .74], [.42, .62], [.52, .52], [.62, .62]]), 62); curve(7, m([[.85, .22], [.88, .27]]), 24);
     curve(4, m([[.30, .62], [.40, .72], [.50, .60], [.42, .50], [.58, .46], [.66, .64]]), 9); curve(4, m([[.84, .18], [.90, .28]]), 8);
     drag([[.18, .36], [.28, .28]], 30); drag([[.30, .56], [.20, .66]], 24); drag([[.74, .30], [.86, .40]], 26);
-    swatches(); marks(); dirty = true;
+    swatches(); marks(); lab.glass = [0, 0, 1, 0]; age = 0; lab.remember(); lab.remember(); dirty = true;
   };
 
   // —— 材料的小样：跟着这块台面的颜色变 ——
@@ -49,14 +49,14 @@
   // —— 动手 ——
   const R = () => size * Math.sqrt(W * H) / 400;
   let lean = null, from = [0, 0];
-  const move = (a, b) => { if (what === 8) { const d = [b[0] - from[0], b[1] - from[1]], l = Math.hypot(...d); if (l > 3) lean = d.map(x => x / l * Math.min(1, l / 50)); return; } const n = [...a, ...b], r = R(), k = Math.random() * 9;
+  const move = (a, b) => { if (what === 10) { lab.glass = [...b, R() * 1.9, 1]; dirty = true; return; } if (what === 5 && lab.glass[3] && Math.hypot(b[0] - lab.glass[0], b[1] - lab.glass[1]) < lab.glass[2]) { lab.glass = [0, 0, 1, 0]; dirty = true; } if (what === 8) { const d = [b[0] - from[0], b[1] - from[1]], l = Math.hypot(...d); if (l > 3) lean = d.map(x => x / l * Math.min(1, l / 50)); return; } const n = [...a, ...b], r = R(), k = Math.random() * 9;
     if (what === 9) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), c = Math.min(24, Math.ceil(d / (r * .45))); for (let i = 0; i < c; i++) { const f = j => a[j] + (b[j] - a[j]) * i / c, g = j => a[j] + (b[j] - a[j]) * (i + 1) / c; lab.push([f(0), f(1), g(0), g(1)], [r * 1.25, 0, 1]); } temper.pushed(d); }
     else if (what === 6) { lab.lay(6, n, [2, k, 1]); lab.push(n, [2, 0, .7], 1); }
     else lab.lay(what, n, [r * (what === 4 ? .7 : 1), Math.floor(clock * .6), what === 5 ? .7 : 1]);
     dirty = true; };
-  const held = new Map(); let clock = 0, grain = 0;
-  const cursor = e => { const touch = e.pointerType === 'touch', d = (what === 6 ? 7 : R() * (what === 4 ? 1.4 : 2) * cell); ring.style.cssText = `width:${d}px;height:${d}px;transform:translate(${e.clientX - d / 2}px,${e.clientY - d / 2}px);opacity:${touch ? 0 : .7}`; };
-  const down = e => { if (e.button) return; closeAll(); $('#say').classList.remove('on'); try { canvas.setPointerCapture(e.pointerId); } catch {} lab.mark(); marks(); const p = spot(e); from = p; held.set(e.pointerId, p); document.body.classList.add('busy'); if (what < 6) move(p, [p[0] + .01, p[1]]); };
+  const held = new Map(); let clock = 0;
+  const cursor = e => { const touch = e.pointerType === 'touch', d = (what === 6 ? 7 : what === 10 ? R() * 1.9 : R() * (what === 4 ? 1.4 : 2) * cell); ring.style.cssText = `width:${d}px;height:${d}px;transform:translate(${e.clientX - d / 2}px,${e.clientY - d / 2}px);opacity:${touch ? 0 : .7}`; };
+  const down = e => { if (e.button) return; closeAll(); $('#say').classList.remove('on'); try { canvas.setPointerCapture(e.pointerId); } catch {} lab.mark(); marks(); const p = spot(e); from = p; held.set(e.pointerId, p); document.body.classList.add('busy'); if (what < 6 || what === 10) move(p, [p[0] + .01, p[1]]); };
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', e => { cursor(e); const a = held.get(e.pointerId); if (!a) return; let q = a; for (const x of (e.getCoalescedEvents?.().length > 1 && what !== 9 ? e.getCoalescedEvents().filter((_, i, l) => i % 3 === 0 || i === l.length - 1) : [e])) { const p = spot(x); if (Math.hypot(p[0] - q[0], p[1] - q[1]) < .4) continue; move(q, p); q = p; } held.set(e.pointerId, q); });
   const up = e => { held.delete(e.pointerId); lean = null; if (!held.size) document.body.classList.remove('busy'); };
@@ -72,7 +72,7 @@
   const stop = () => { still = !still; $('#stop').setAttribute('aria-pressed', still); $('#stop').textContent = still ? '继续' : '停住'; };
   $('#stop').addEventListener('click', stop);
   $('#fresh').addEventListener('click', () => { closeAll(); lab.mark(); begin(Math.floor(Math.random() * 1e9)); if (still) stop(); });
-  $('#bare').addEventListener('click', () => { closeAll(); lab.mark(); marks(); lab.clear(); take(0); dirty = true; });
+  $('#bare').addEventListener('click', () => { closeAll(); lab.mark(); marks(); lab.clear(); lab.glass = [0, 0, 1, 0]; take(0); dirty = true; });
   addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } if (e.key === ' ' && e.target === document.body) { e.preventDefault(); stop(); } });
 
   // —— 图变成材料 ——
@@ -106,7 +106,7 @@
     await give(await new Promise(r => c.toBlob(r)), 'png'); });
 
   // —— 走 ——  一秒三十下；跟不上就先把画面放粗一点
-  const tick = () => { clock += 1 / 30; lab.setTemper(temper.live(1 / 30)); if (lean) lab.pour(lean, grain); lab.step(); dirty = true; };
+  const tick = () => { clock += 1 / 30; lab.setTemper(temper.live(1 / 30)); if (lean) lab.pour(lean, grain); lab.step(); if (++age % 240 === 0) lab.remember(); dirty = true; };
   const paint = () => { lab.draw(cw, ch, view); dirty = false; };
   let last = 0, slow = 0, n = 0, odd = false, lazy = false, touched = 0; // 四分钟没人碰就歇着，一碰就醒
   addEventListener('pointermove', () => (touched = performance.now())); addEventListener('pointerdown', () => (touched = performance.now()));

@@ -116,7 +116,7 @@ void main(){vec2 p=gl_FragCoord.xy;const vec2 X=vec2(1,0),Y=vec2(0,1);
  h+=q.x*(.16+.5*g.x)+q.y*(.16+.5*g.y);h+=smoothstep(.05,.4,v.y)*.42;
  float h2=.5*(a.x-b.y),qq=.5*(a.y+b.x),e=.5*(a.x+b.y)+sqrt(h2*h2+qq*qq);o=vec4(h,clamp(e,0.,2.),J,1);}`,
     // —— 看 ——
-    show: `uniform vec4 view;uniform vec2 out_;uniform float flip,ground,seed;uniform vec3 cg,cc,cf,ca,cb,cp,cq;
+    show: `uniform vec4 view;uniform vec2 out_;uniform float flip,ground,seed;uniform vec3 cg,cc,cf,ca,cb,cp,cq;uniform sampler2D G;uniform vec4 glass; // 时间玻璃：里面是十几秒前
 vec4 un(vec4 c){return vec4(c.rgb/max(c.a,.004),c.a);}
 void main(){vec2 f=gl_FragCoord.xy;if(flip>.5)f.y=out_.y-f.y;vec2 p=view.xy+f*view.zw;float px=view.z;
  bool inside=all(greaterThan(p,vec2(0)))&&all(lessThan(p,S));
@@ -155,6 +155,9 @@ void main(){vec2 f=gl_FragCoord.xy;if(flip>.5)f.y=out_.y-f.y;vec2 p=view.xy+f*vi
  {float k=smoothstep(.13,.13+.05+w*.05,v.y);if(k>0.){vec2 m=n2*3.;vec3 N=normalize(vec3(-m,1));float li=dot(N,L);float a=v.z;
   float ring=.5+.5*sin(a*5.+v.y*9.+N.x*2.6-N.y*1.4);vec3 c=mix(cp,cq,smoothstep(.1,.9,ring)*smoothstep(.1,1.2,a));c=mix(c,cp*1.25+.08,smoothstep(.3,.5,v.y)*.5);
   c*=.5+.72*li;c*=mix(.55,1.,smoothstep(.13,.27,v.y));col=mix(col,c,k);al=max(al,k);}}
+ if(glass.w>.5){vec2 z=(p-glass.xy)/glass.z;float d=length(z);float in_=smoothstep(1.+px/glass.z,1.-px/glass.z,d);if(in_>0.){vec2 q=glass.xy+z*glass.z*(.80+.20*d*d*d);vec4 g=texture(G,q/S);
+  float rim=smoothstep(.86,1.,d),hi=smoothstep(.90,.95,d)*smoothstep(1.,.96,d)*max(dot(normalize(z+1e-4),normalize(vec2(-.5,-.62))),0.);
+  vec3 c=mix(cg*1.015,g.rgb,g.a)*(1.-.42*rim*rim)+hi*.55;float ga=max(g.a,max(rim*.5,.0));col=mix(col,c,in_);al=mix(al,ga,in_);}}
  col+=grain*.022;
  if(!inside){col=cg+grain*.022;al=0.;}
  o=ground>.5?vec4(col,1):vec4(col,al);}`,
@@ -189,10 +192,10 @@ void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position
     const picture = src => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
       for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return { x }; };
     const none = document.createElement('canvas'); none.width = none.height = 1; const nopic = picture(none);
-    T.PB = nopic; T.PP = nopic;
+    T.PB = nopic; T.PP = nopic; const GZ = 2, olds = [0, 1].map(() => tex(W * GZ, Hh * GZ, [gl.RGBA8])); T.G = olds[0]; let glass = [0, 0, 1, 0], turn = 0;
     let U = {}; // 这块台面的脾气
     const run = (name, out, vals = {}, w, h) => { const q = prog[name]; gl.useProgram(q.p); gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null); gl.viewport(0, 0, w || out.w, h || out.h); let unit = 0;
-      for (const n in q.u) { const { l, t } = q.u[n]; const v = n in vals ? vals[n] : n === 'S' ? [W, Hh] : n === 'z_' ? (out && (out === T.V || out === spare.V) ? VZ : 1) : n in T ? T[n] : U[n];
+      for (const n in q.u) { const { l, t } = q.u[n]; const v = n in vals ? vals[n] : n === 'S' ? [W, Hh] : n === 'glass' ? glass : n === 'z_' ? (out && (out === T.V || out === spare.V) ? VZ : 1) : n in T ? T[n] : U[n];
         if (t === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v.x); gl.uniform1i(l, unit++); }
         else if (v === undefined) continue; else if (t === gl.FLOAT) gl.uniform1f(l, v); else if (t === gl.INT) gl.uniform1i(l, v); else gl['uniform' + v.length + 'fv'](l, v); }
       gl.drawArrays(gl.TRIANGLES, 0, 3); };
@@ -217,6 +220,8 @@ void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position
         gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0);
         for (let y = 0; y < h; y += n) { run('show', { fb, w, h: n }, { view: [0, y / scale, 1 / scale, 1 / scale], out_: [w, n], flip: 0, ground: ground ? 1 : 0, seed: 0 }); const im = q.createImageData(w, n); gl.readPixels(0, 0, w, n, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(im.data.buffer)); q.putImageData(im, 0, y); }
         gl.deleteFramebuffer(fb); gl.deleteTexture(x); return c; },
+      remember() { turn ^= 1; run('high', T.H); run('show', olds[turn], { view: [0, 0, 1 / GZ, 1 / GZ], out_: [W * GZ, Hh * GZ], flip: 0, ground: 0, seed: 0, glass: [0, 0, 1, 0], G: nopic }); T.G = olds[turn ^ 1]; },
+      set glass(g) { glass = g; }, get glass() { return glass; },
       place(src, what, th) { if (what === 2) { T.PP = picture(src); wipe('M'); into('P', 'place', { what, to: 1, th }); return; }
         T.PB = picture(src); wipe('U'); into('R', 'place', { what, to: 0, th }); if (what === 4) { U.picHost = 1; smell(); into('V', 'place', { what, to: 2, th }); } },
       mark() { const s = past.length >= 5 ? past.shift() : pool.pop() || Object.fromEntries(KEEP.map(n => [n, tex(...wide(n), kind[n])])); for (const n of KEEP) run('copy', s[n], { T: T[n] }); s.PB = T.PB; s.PP = T.PP; s.host = U.picHost; past.push(s); },

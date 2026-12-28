@@ -67,7 +67,7 @@ void main(){
     vec3 z=textureLod(cam,s,span).rgb*gain;vec2 d=vec2(ago(w,9.+tick).g,ago(w,20.+tick).b),k=smoothstep(.03,.10,abs(z.gb-d));col.gb=mix(col.gb,clamp(d/gain,0.,1.),k);if(veil==2.)a=max(a,max(k.x,k.y));}
   if(form==7.){ // 变色：看久了的地方长出另一层皮，动的东西还是原来的颜色
     float l=dot(col,vec3(.3,.59,.11));vec2 e=2./size;vec3 lx=textureLod(cam,s+vec2(e.x,0.),span+1.).rgb-textureLod(cam,s-vec2(e.x,0.),span+1.).rgb,ly=textureLod(cam,s+vec2(0.,e.y),span+1.).rgb-textureLod(cam,s-vec2(0.,e.y),span+1.).rgb;float tilt=dot(lx,vec3(1.))*.9-dot(ly,vec3(1.))*.9;
-    float ph=l*1.9+tilt*.4+grain(w*asp*3.+age*.05)*1.1+grain(w*asp*11.)*.22+age*.04;vec3 skin=.5+.5*cos(6.28318*(ph+vec3(.52,.22,.02)));skin=mix(vec3(dot(skin,vec3(.33))),skin,.62)*(.55+l*.6)+max(0.,tilt)*.35;
+    float ph=l*1.9+tilt*.4+grain(w*asp*3.+age*.05)*1.1+grain(w*asp*11.)*.22+age*.04;vec3 skin=.5+.5*cos(6.28318*(ph+vec3(.62,.42,.27)));skin=mix(vec3(dot(skin,vec3(.33))),skin,.6)*(.55+l*.6)+max(0.,tilt)*.35;
     float k=smoothstep(.1,.32,m.g+(grain(w*asp*9.)-.5)*.3)*(1.-f.a);col=mix(col,skin,k*(veil==1.?1.:.94)+(veil==1.?.0:0.));}
   col*=rim;
   a=mix(a,1.,plain);col=mix(col,plainly,plain);
