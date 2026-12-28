@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>活体画笔</title>
+<meta name="claude:search" content="活体画笔 Living Brush：把一幅画或照片放进来，它会慢慢晃，圆的地方像细胞一样分裂，也会灰灰地烂掉再长回原样。可以画、长刺（大小可调）、分、抽、烂，也可以把画对折或转成一朵花，存图时可以连变化的过程一起存成视频。浅灰底，画面满屏。generative art toy, living drawing, image warp and mitosis.">
+<style>
+:root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:14px/1.5 "Instrument Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 28px;padding:0 16px max(8px,env(safe-area-inset-bottom));pointer-events:none;transition:opacity .4s}
+.drawing nav{opacity:.25}
+nav>div{display:flex;pointer-events:auto}
+nav>div:first-child{margin-right:auto}
+button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;color:var(--ink);opacity:.62;white-space:nowrap;transition:opacity .2s}
+button:hover,button[aria-pressed=true]{opacity:1}
+button:focus-visible{outline:1.5px solid var(--ink);outline-offset:-4px}
+button[hidden]{display:none}
+[data-pace][aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+[data-pen]{flex-direction:column;height:74px;width:62px;padding:0;gap:1px}
+[data-pen] svg{width:46px;height:42px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;overflow:visible;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+[data-pen][aria-pressed=true] svg{transform:translateY(-7px) scale(1.16)}
+nav span{width:14px}
+[data-fold]{flex-direction:column;height:74px;width:62px;padding:0;gap:1px}
+[data-fold] svg{width:46px;height:42px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.more{position:fixed;left:20px;bottom:calc(var(--nav,82px) + 6px);display:flex;align-items:center;gap:10px;z-index:1;text-shadow:0 0 3px var(--paper),0 0 6px var(--paper)}.more[hidden]{display:none}
+#crease{left:auto;right:20px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:170px;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:22px;margin-top:-11px;background:var(--ink);border:0}input[type=range]::-moz-range-thumb{width:3px;height:22px;background:var(--ink);border:0;border-radius:0}
+input[type=range]:focus-visible{outline:1.5px solid var(--ink)}
+#say{position:fixed;left:16px;right:16px;top:8px;margin:0;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 6px var(--paper),0 0 6px var(--paper)}
+button{text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 6px var(--paper)}
+#say.on{opacity:1}
+#lib{position:fixed;left:0;right:0;bottom:var(--nav,82px);background:var(--paper);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 20px 0;z-index:3}#lib[hidden]{display:none}
+#lib ul{list-style:none;margin:0;padding:0 0 4px;display:flex;gap:12px;overflow-x:auto}#lib li{flex:none;width:132px}#lib>div{display:flex;align-items:center;justify-content:space-between;gap:12px}#lib p{margin:0}
+#lib .tile{width:132px;height:132px;padding:0;opacity:1;background:#fff;white-space:normal}#lib li:first-child .tile{background:none;border:1px solid var(--ink)}#lib img{width:100%;height:100%;object-fit:contain}#lib .gone{height:36px;min-width:0;padding:0}
+#spot{max-width:180px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:44px}#spot[hidden]{display:none}
+#reel{position:fixed;right:20px;top:20px;width:236px;background:var(--paper);border:1px solid var(--ink);z-index:2}#reel[hidden]{display:none}
+#reel canvas{display:block;width:100%;max-height:300px;object-fit:contain}#reel p{margin:0;padding:8px 9px 0;font-variant-numeric:tabular-nums}#reel div{display:flex}#reel button:disabled{opacity:.3;cursor:default}
+.drop canvas#c{opacity:.45}
+@media(max-width:760px){#lib{padding:12px 16px 0}#lib li,#lib .tile{width:104px}#lib .tile{height:104px}#reel{right:16px;top:12px;width:186px}#reel canvas{max-height:190px}nav{gap:0}nav>div:first-child{width:100%;order:2;margin:0;justify-content:space-between}nav>div:nth-child(2){margin-right:auto;margin-left:-9px}button{padding:0 8px}nav>div:last-child{margin:0 -8px;width:calc(100% + 16px);justify-content:space-between}nav span{display:none}[data-pen],[data-fold]{width:50px}[data-pen] svg,[data-fold] svg{width:40px;height:37px}.more{left:16px;gap:6px}#crease{right:16px}#spike:not([hidden])+#crease{bottom:calc(var(--nav) + 48px)}input[type=range]{width:110px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="画布"></canvas>
+<p id="say" role="status"></p>
+<div id="spike" class="more" hidden><label for="size">刺的大小</label><input id="size" type="range" min="8" max="150" value="34"><button id="all">全身长满</button><button id="bald">拔掉</button></div>
+<div id="crease" class="more" hidden><label for="place">折在哪里</label><input id="place" type="range" min="0" max="100" value="92"></div>
+<div id="lib" role="dialog" aria-label="我的库" hidden><ul></ul><div><p></p><button id="shut">收起</button></div></div>
+<div id="reel" role="dialog" aria-label="存视频" hidden><canvas></canvas><p></p><div><button id="film">存视频</button><button id="nofilm">不用</button></div></div>
+<nav>
+<div>
+<button data-pen="0"><svg viewBox="0 0 46 42"><path d="M5 34C9 24 13 24 14 30s5 3 9-6 6-3 5 2 5 6 12-5"/></svg>画</button>
+<button data-pen="4"><svg viewBox="0 0 46 42"><path d="M3 34c12-6 27-6 40-1"/><path d="M8 32C9 24 7 18 4 12c6 5 10 11 11 18zM19 29.500C20 18 21 10 24 2c1 9 1 18 2 27.500zM31 29.500C34 23 38 19 43 16c-4 5-5 10-5 15.500z" fill="currentColor"/></svg>刺</button>
+<button data-pen="2"><svg viewBox="0 0 46 42"><path d="M15 9c7-1 7 6 9 6s5-5 10-2 7 13 1 18-10-1-12-2-6 5-12 1S5 11 15 9"/><circle cx="14" cy="21" r="3.500"/><circle cx="32" cy="22" r="3.500"/></svg>分</button>
+<button data-pen="1"><svg viewBox="0 0 46 42"><path d="M4 12c9 1 10 8 17 9s13-4 20-13M4 31c10 0 11-7 18-7s13-5 20-13M41 8l1 3-3 1"/></svg>抽</button>
+<button data-pen="3"><svg viewBox="0 0 46 42"><path d="M4 14c8-5 14 2 21-2s10-4 17 0M9 14c1 7-1 9 0 14M17 15c1 4 0 6 0 9M26 12c1 9-1 14 0 22M35 11c0 5 1 7 0 11"/><path d="M9 33v.1M17 29v.1M35 27v.1M26 39v.1" stroke-width="2.600"/></svg>烂</button>
+<span></span><button data-fold="1"><svg viewBox="0 0 46 42"><path d="M23 4v34" stroke-dasharray="2 4"/><path d="M19 12C10 4 3 9 6 17s8 5 13 6M19 26c-6-1-12 4-8 9s8-1 8-5M27 12c9-8 16-3 13 5s-8 5-13 6M27 26c6-1 12 4 8 9s-8-1-8-5"/></svg>对折</button><button data-fold="2"><svg viewBox="0 0 46 42"><g id="pt"><path d="M23 19c-5-5-5-12 0-16 5 4 5 11 0 16"/></g><path d="M25 20c1-7 7-11 13-9 0 7-6 11-13 9M25 22c7-2 13 2 13 9-6 2-12-2-13-9M23 23c5 5 5 12 0 16-5-4-5-11 0-16M21 22c-1 7-7 11-13 9 0-7 6-11 13-9M21 20c-7 2-13-2-13-9 6-2 12 2 13 9"/></svg>开花</button>
+</div>
+<div><button data-pace="0">停</button><button data-pace="1" aria-pressed="true">慢慢变</button><button data-pace="3">快变</button></div>
+<div><button id="undo" hidden>撤一笔</button><button id="mix">随便来一张</button><button id="heal">变回原样</button><button id="other" aria-expanded="false" aria-controls="lib">我的库</button><button id="blank">白纸</button><button id="save" hidden>存图</button><button id="spot" hidden>存到哪里</button></div>
+</nav>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<script src="pictures.js?v=5"></script>
+<script src="body.js?v=5"></script>
+<script src="will.js?v=5"></script>
+<script src="shelf.js?v=5"></script>
+<script src="film.js?v=5"></script>
+<script src="main.js?v=5"></script>
+</body>
+</html>
