@@ -1,5 +1,5 @@
 // 所有感官共用一份记忆，所以随时换，记忆不会断。
-const Sense = canvas => {
+const SenseGL = canvas => {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); if (!gl) return null;
   const half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   const V = `#version 300 es
@@ -106,4 +106,63 @@ void main(){vec2 w=gl_FragCoord.xy/size*2.,s=fract(w-off),q=fract(w-was),e=2.5/s
     const c = crop(W, H), k = Math.min(3, Math.max(1, (vw * c[0]) / W)), a = Math.round(W * k), b = Math.round(H * k), t = tex(gl.LINEAR, gl.CLAMP_TO_EDGE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, a, b, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); draw(S, a, b, f, cutout ? 1 : 0);
     const d = new Uint8ClampedArray(a * b * 4); gl.readPixels(0, 0, a, b, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer)); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(t); const o = document.createElement('canvas'); o.width = a; o.height = b; o.getContext('2d').putImageData(new ImageData(d, a, b), 0, 0); return o; };
   return { feed, learn, draw, shot, shrink: () => (vw = vh = 0), wipe: () => { fresh = true; warm = 0.7; }, get ready() { return !!w; }, gl };
+};
+
+const Sense = canvas => {
+  const gpu = SenseGL(canvas);
+  if (gpu) return gpu;
+  const screen = canvas.getContext('2d');
+  if (!screen) return null;
+
+  const input = document.createElement('canvas'), output = document.createElement('canvas');
+  const read = input.getContext('2d', { willReadFrequently: true }), write = output.getContext('2d');
+  let current, previous, older, image, ready = false;
+  const feed = video => {
+    const scale = Math.min(1, 320 / Math.max(video.videoWidth, video.videoHeight));
+    const w = Math.max(1, Math.round(video.videoWidth * scale)), h = Math.max(1, Math.round(video.videoHeight * scale));
+    if (input.width !== w || input.height !== h || !image) {
+      input.width = output.width = w; input.height = output.height = h;
+      image = write.createImageData(w, h); current = previous = older = null;
+    }
+    read.drawImage(video, 0, 0, w, h);
+    older = previous; previous = current;
+    current = read.getImageData(0, 0, w, h).data;
+    ready = true;
+  };
+  const paint = (ctx, S, width, height, clear = false) => {
+    if (!ready) return;
+    const w = input.width, h = input.height, pixels = image.data;
+    const before = previous || current, past = older || before;
+    const grid = S.form === 4 && !S.plain ? 3 : S.form === 6 && !S.plain ? 2 : 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = (y * w + x) * 4;
+      let sx = Math.min(w - 1, x * grid % w), sy = Math.min(h - 1, y * grid % h);
+      if (!S.plain && S.form === 5) sx = Math.max(0, Math.min(w - 1, sx + Math.round(Math.sin(y / 12) * 5)));
+      if (S.mirror) sx = w - 1 - sx;
+      const q = (sy * w + sx) * 4;
+      const change = Math.abs(current[q] - before[q]) + Math.abs(current[q + 1] - before[q + 1]) + Math.abs(current[q + 2] - before[q + 2]);
+      const delayed = !S.plain && (S.form === 3 || (S.form === 4 && ((Math.floor(x * 3 / w) + Math.floor(y * 3 / h)) % 2)));
+      const muted = S.plain ? 1 : S.veil === 2 ? .28 + Math.min(.72, change / 40) : S.veil === 1 ? .45 + Math.min(.55, change / 65) : S.veil === 0 ? .75 : 1;
+      const tint = !S.plain && S.form === 7;
+      pixels[p] = muted * current[q + (tint ? 1 : 0)];
+      pixels[p + 1] = muted * (delayed ? before[q + 1] : current[q + (tint ? 2 : 1)]);
+      pixels[p + 2] = muted * (delayed ? past[q + 2] : current[q + (tint ? 0 : 2)]);
+      pixels[p + 3] = 255;
+    }
+    write.putImageData(image, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    if (!clear) { ctx.fillStyle = '#e9e9e9'; ctx.fillRect(0, 0, width, height); }
+    const fit = Math.min(width / w, height / h);
+    if (fit > 0) ctx.drawImage(output, (width - w * fit) / 2, (height - h * fit) / 2, w * fit, h * fit);
+  };
+  return {
+    feed, learn() {}, shrink() {},
+    wipe() { ready = false; current = previous = older = null; },
+    draw(S, w, h) { paint(screen, S, w, h); },
+    shot(S, w, h, clear) {
+      const photo = document.createElement('canvas'); photo.width = w; photo.height = h;
+      paint(photo.getContext('2d'), S, w, h, clear); return photo;
+    },
+    get ready() { return ready; }
+  };
 };
