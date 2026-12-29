@@ -2,12 +2,12 @@
 // 像素画法。所有东西先用普通画布线条画在很小的画布上，再压到同一套颜色里（quantise），
 // 过渡处用 4×4 网点拌开，所以会有马赛克颗粒。换颜色只改 INK。
 const INK = {
-  night: '#1c1e30', deep: '#2b3150', blue: '#47557d', blue2: '#6c7ea4', blue3: '#9dabc4', blue4: '#c6cfda',
-  soot: '#3b2f3b', clay0: '#5f3d46', clay: '#935d5e', clay2: '#b97f77', clay3: '#d4a59a', clay4: '#e8cbc0',
-  moss0: '#29362f', moss1: '#45543f', moss: '#6b7a51', moss2: '#929f6e', moss3: '#b9c295', moss4: '#d8dcba',
-  brass: '#7d653d', gold: '#b3934f', gold2: '#d3b872', gold3: '#e8d79f', gold4: '#f3ebcb',
-  ash0: '#53545f', ash1: '#83858c', ash2: '#abaeb0', ash3: '#cdd0cf', ash4: '#e6e7e5',
-  teal: '#3f7a78', teal2: '#79b0a2', plum: '#6b4f7c', plum2: '#a588ad'
+  night: '#382f50', deep: '#4e456f', blue: '#6c69a0', blue2: '#979cc6', blue3: '#b6c0df', blue4: '#d2e6ea',
+  soot: '#5d4867', clay0: '#875873', clay: '#ba768f', clay2: '#d59fab', clay3: '#edbabd', clay4: '#f7ddd6',
+  moss0: '#375650', moss1: '#4f7a6b', moss: '#79a985', moss2: '#9fc798', moss3: '#c6e0b0', moss4: '#e3f0cf',
+  brass: '#957a60', gold: '#c8a56b', gold2: '#e2c98c', gold3: '#f2e4b4', gold4: '#fcf5dd',
+  ash0: '#6e6784', ash1: '#9d96b0', ash2: '#c2bed0', ash3: '#dfdce7', ash4: '#f5f2f4',
+  teal: '#43928c', teal2: '#8ccbb9', plum: '#7f5e9f', plum2: '#b9a3d1'
 };
 const Art = (() => {
   const make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

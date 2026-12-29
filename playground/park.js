@@ -96,7 +96,7 @@ async function enter(f, p = null, o = {}) {
   const me = ride = { f, p, dare: o.dare || '', trip: !!o.trip, step: 0, own: '' }; Scene.pause(true); byId('ride-name').textContent = f.name; has('正在开门……'); const d = byId('ride-dare'); d.hidden = !me.dare; d.textContent = '飞虫的题：' + me.dare;
   if (!byId('ride').open) { byId('ride').showModal(); history.pushState({ ride: f.id }, ''); } byId('ride').append(byId('tray')); steps(); Pool.log('visit', { ride: f.name, name: p?.name || '' });
   try { await Ride.open(f, p && await fetchPiece(p), p && Pool.kind(p), byId('stage'), { spat: (b, n) => { if (ride === me) offer(b, n, me); }, lost: n => say(`「${n}」没接住，请在工具里再存一次。`, 7000), click: t => stepOn(t), own: files => own(files, me) }); if (ride !== me) return; has(p ? '吃着：' + p.name : '空手进来的'); steps(); }
-  catch (e) { if (ride === me) { has('没打开'); byId('stage').replaceChildren(el('p', { style: 'color:#1c1e30;padding:24px', textContent: `${f.name}没能打开（${e.message}）。素材还在池里。` }), btn('再试一次', () => enter(f, p, o), 'main')); } }
+  catch (e) { if (ride === me) { has('没打开'); byId('stage').replaceChildren(el('p', { style: 'color:#382f50;padding:24px', textContent: `${f.name}没能打开（${e.message}）。素材还在池里。` }), btn('再试一次', () => enter(f, p, o), 'main')); } }
 }
 const has = t => { byId('ride-has').textContent = t; byId('ride-has').title = t; };
 function steps() { const s = ride.f.steps || []; byId('ride-steps').replaceChildren(...s.map(([, t], i) => el('li', { textContent: t, class: i < ride.step ? 'done' : i === ride.step ? 'now' : '' }))); Ride.light(s[ride.step]?.[0]); }
