@@ -162,13 +162,22 @@ const growKit = () => { // 写成函数，好让后台线程也能用同一份
   };
 
   const paint = (A, F, X, Y, Z, O) => { // 打光：左上来光，明暗里的小起伏也当成起伏
-    const img = new Uint8ClampedArray(M * M * 4), map = new Uint8Array(M * M * 4), light = new Float32Array(M * M).fill(1), ruin = F.kind === '迹', bump = new Float32Array(M * M);
+    const img = new Uint8ClampedArray(M * M * 4), map = new Uint8Array(M * M * 4), light = new Float32Array(M * M).fill(1), shine = new Float32Array(M * M), ruin = F.kind === '迹', bump = new Float32Array(M * M);
     for (let i = 0; i < M * M; i++) if (O[i] > 0) bump[i] = (ruin ? 0 : Z[i]) + (pick(A.s1, N, X[i], Y[i]) - pick(A.s2, N, X[i], Y[i])) * 48;
     const soft = blur(bump, M, 1);
     const get = (c, x, y) => { const i = x | 0, j = y | 0, u = x - i, v = y - j, k = (j * N + i) * 4, r = i < N - 1 ? 4 : 0, d = j < N - 1 ? N * 4 : 0, s = A.rgba; return mix(mix(s[k + c], s[k + r + c], u), mix(s[k + d + c], s[k + d + r + c], u), v); };
     for (let y = 1; y < M - 1; y++) for (let x = 1; x < M - 1; x++) { const i = y * M + x; if (O[i] <= 0) continue; const sx = clamp(X[i], 0, N - 1), sy = clamp(Y[i], 0, N - 1), g = f => clamp(f, -2.4, 2.4), gx = g(O[i + 1] > 0 && O[i - 1] > 0 ? (soft[i + 1] - soft[i - 1]) / 2 : 0), gy = g(O[i + M] > 0 && O[i - M] > 0 ? (soft[i + M] - soft[i - M]) / 2 : 0), l = 1 / Math.hypot(gx, gy, 1), dif = (gx * .5 + gy * .62 + .6) * l; let s = .42 + .72 * Math.max(0, dif), hot = Math.max(0, (gx * .42 + gy * .5 + 1.55) * l / 1.69) ** 26 * .16; if (ruin) { const wall = Z[i] < 0; s = wall ? .52 * (1 - .35 * step(0, 34, -Z[i])) : s * 1.14; hot = 0; }
-      light[i] = s; const o = i * 4; for (let c = 0; c < 3; c++) img[o + c] = get(c, sx, sy) * s + hot * 255; img[o + 3] = O[i] * 255; const a = (sx / N * 65535) | 0, b = (sy / N * 65535) | 0; map[o] = a >> 8; map[o + 1] = a & 255; map[o + 2] = b >> 8; map[o + 3] = b & 255; }
-    return { img, map, light };
+      light[i] = s; shine[i] = hot * 255; const o = i * 4; for (let c = 0; c < 3; c++) img[o + c] = get(c, sx, sy) * s + hot * 255; img[o + 3] = O[i] * 255; const a = (sx / N * 65535) | 0, b = (sy / N * 65535) | 0; map[o] = a >> 8; map[o + 1] = a & 255; map[o + 2] = b >> 8; map[o + 3] = b & 255; }
+    return { img, map, light, shine };
+  };
+  // 存图用的大图：形状不变，边长翻倍，表皮从更清楚的取样（n×n 像素）里重新拿
+  const large = (r, hd, n) => {
+    const K = 2, B = M * K, out = new Uint8ClampedArray(B * B * 4), m = r.map, X = i => (m[i * 4] * 256 + m[i * 4 + 1]) / 65535, Y = i => (m[i * 4 + 2] * 256 + m[i * 4 + 3]) / 65535, A = i => r.img[i * 4 + 3];
+    for (let y = 0; y < B - K; y++) for (let x = 0; x < B - K; x++) { const fx = Math.max(0, (x + .5) / K - .5), fy = Math.max(0, (y + .5) / K - .5), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, a = j * M + i, q = [a, a + 1, a + M, a + M + 1], w = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], al = A(q[0]) * w[0] + A(q[1]) * w[1] + A(q[2]) * w[2] + A(q[3]) * w[3]; if (al < 1) continue;
+      let best = 0, bw = -1; for (let k = 0; k < 4; k++) if (A(q[k]) && w[k] > bw) { bw = w[k]; best = k; } const bx = X(q[best]), by = Y(q[best]); let sx = 0, sy = 0, l = 0, h = 0, sum = 0; // 邻居取自别处（折痕、足叠在身上）就不混
+      for (let k = 0; k < 4; k++) { if (!A(q[k]) || !w[k]) continue; const px = X(q[k]), py = Y(q[k]); if (Math.abs(px - bx) + Math.abs(py - by) > .02) continue; sx += px * w[k]; sy += py * w[k]; l += r.light[q[k]] * w[k]; h += r.shine[q[k]] * w[k]; sum += w[k]; }
+      const gx = clamp(sx / sum * n, 0, n - 1.001), gy = clamp(sy / sum * n, 0, n - 1.001), gi = gx | 0, gj = gy | 0, gu = gx - gi, gv = gy - gj, g = (gj * n + gi) * 4, d = n * 4, o = (y * B + x) * 4; l /= sum; h /= sum; for (let c = 0; c < 3; c++) out[o + c] = mix(mix(hd[g + c], hd[g + 4 + c], gu), mix(hd[g + d + c], hd[g + d + 4 + c], gu), gv) * l + h; out[o + 3] = al; }
+    return { img: out, side: B };
   };
 
   // —— 记录：为什么长成这样；是不是见过 ——
@@ -177,6 +186,6 @@ const growKit = () => { // 写成函数，好让后台线程也能用同一份
   const near = (a, b) => (a.kind !== b.kind || Math.abs(a.n - b.n) > 1 ? 9 : Math.hypot(...a.v.map((x, i) => x - b.v[i])) + Math.abs(a.n - b.n) * .08);
   // —— 两只混一只：骨架像一只，皮、线和胖瘦来自另一只 ——
   const FIXED = ['枝', '迹', '团'], cross = (a, b) => { if (FIXED.includes(a.F.kind)) [a, b] = [b, a]; if (FIXED.includes(a.F.kind)) return null; const F = { ...a.F, prof: a.F.prof.map((v, i) => +((v + b.F.prof[i] * 2) / 3).toFixed(2)) }; if (b.F.legs.length) { F.legs = b.F.legs; F.reach = b.F.reach; } if (F.n && b.F.n) F.n = Math.round((F.n + b.F.n) / 2); return { F, skin: b }; };
-  return { KINDS, cross, N, M, read, guess, shape, build, why, mark, near };
+  return { KINDS, large, cross, N, M, read, guess, shape, build, why, mark, near };
 };
 const Grow = growKit();
