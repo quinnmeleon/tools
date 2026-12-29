@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>时间霉菌</title>
+<meta name="claude:search" content="时间霉菌 Time Mold：放一段视频、一张照片或打开摄像头，点一下，那里的时间就开始发霉，过去的画面顺着影子和边缘长出来，慢慢吃掉现在。可以种、喂、切，几种时间会互相吞，可以存图和录像。浅灰底，中间一块大画面。generative video toy, time displacement, slit-scan, cellular growth, video art tool.">
+<style>
+:root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:15px/1.6 "Instrument Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none}
+body{display:flex;flex-direction:column}
+main{flex:1;min-height:0;position:relative}
+canvas#c{position:absolute;touch-action:none;cursor:crosshair;display:block}
+nav{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 28px;padding:0 16px max(6px,env(safe-area-inset-bottom))}
+nav>div{display:flex;align-items:flex-end}nav>div:first-child{margin-right:auto}
+button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;opacity:.68;white-space:nowrap;transition:opacity .2s}
+button:hover,button[aria-pressed=true],button[aria-expanded=true]{opacity:1}
+button:focus-visible{outline:1.5px solid var(--ink);outline-offset:-4px}
+[hidden]{display:none!important}
+[data-pen]{flex:none;flex-direction:column;height:76px;width:62px;padding:0;gap:1px}
+[data-pen] svg{width:46px;height:42px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;overflow:visible;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+[data-pen][aria-pressed=true] svg{transform:translateY(-6px) scale(1.16)}
+#rec[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;font-variant-numeric:tabular-nums}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:0 24px;padding:4px 16px 0;flex:none}
+#skins,#clips{display:flex;overflow-x:auto;scrollbar-width:none}#clips{gap:6px}
+#skins button{flex:none}#skins button[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+#clips button{flex:none;width:66px;height:44px;padding:0;opacity:1;border:1px solid transparent}#clips button[aria-pressed=true]{border-color:var(--ink);padding:2px}#clips img{width:100%;height:100%;object-fit:cover;display:block}
+#tune{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 26px;padding:0 24px}
+#tune label,#fine{display:flex;align-items:center;gap:10px;white-space:nowrap}#fine{margin-right:auto}
+output{min-width:3.2em;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:130px;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:22px;margin-top:-11px;background:var(--ink);border:0}input[type=range]::-moz-range-thumb{width:3px;height:22px;background:var(--ink);border:0;border-radius:0}
+input[type=range]:focus-visible{outline:1.5px solid var(--ink)}
+header{display:flex;align-items:center;height:48px;padding:0 6px;flex:none}
+#ask{font-size:24px;line-height:1;opacity:1}
+#say{margin:0;padding:0 8px;opacity:0;transition:opacity .5s}#say.on{opacity:1}
+#how{position:absolute;left:0;top:0;z-index:2;width:min(400px,100%);height:100%;overflow:auto;background:var(--paper);padding:4px 24px 20px 17px}
+#how p{margin:0 0 12px}#how b{font-weight:600}
+#back{display:none}.bare{background:#0b0c0e}.bare header,.bare #bar,.bare #tune,.bare nav{display:none}.bare #back{display:flex;position:absolute;right:8px;top:8px;z-index:2;color:#fff;text-shadow:0 0 4px #000;opacity:.45}.bare #back:hover,.bare #back:focus-visible{opacity:1}
+.drop canvas#c{opacity:.4}
+@media(max-width:760px){[data-pen]{width:48px}#bar{flex-direction:column;align-items:stretch;padding:4px 10px 0}nav{gap:0;padding:0 10px max(4px,env(safe-area-inset-bottom))}nav>div:last-child{width:100%;justify-content:space-between}nav>div:last-child button{padding:0 5px}#tune{justify-content:space-between;padding:0 18px;gap:0 12px}#tune label,#fine{width:100%;justify-content:space-between}#tune input,#fine input{flex:1;max-width:210px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><span id="compat-status" hidden>兼容画布</span><button id="ask" aria-label="怎么玩" aria-expanded="false" aria-controls="how">？</button><p id="say" role="status"></p></header>
+<main>
+<button id="back" aria-label="退出全屏">退出</button>
+<canvas id="c" aria-label="正在发霉的视频"></canvas>
+<div id="how" role="dialog" aria-label="怎么玩" hidden>
+<p><b>种</b>：在画面上点一下，那里的时间就开始发霉。霉里面放的是过去，外面是现在。按住拖，它会顺着你的手长。</p>
+<p><b>花纹</b>：先挑一种再种，新种的就长成那样。“随它”是让它自己决定。纹理大小随时能拖，已经长出来的也会跟着变；越小，原视频越清楚。</p>
+<p><b>喂</b>：按住一块霉，它会长得更快，也更敢去吞别的霉。</p>
+<p><b>切</b>：划一刀，把它切开。切下来的那块会开始过自己的时间。</p>
+<p><b>拨</b>：按住一块霉左右拖，用手把它的时间往前往后转，松手它还会自己转一会儿。</p>
+<p>动着的地方最好看，而且动的东西碰到霉会把它带走。开摄像头时，用手去蹭它试试。霉老了会从中间烂出洞，现在又从洞里露出来。</p>
+<p><b>放视频、照片</b>：换成你自己的。换的时候霉不会死，上一段视频会留在它身体里一阵子。放照片也行：照片不动，霉里面是上一段视频。</p>
+<p><b>只存霉</b>：背景透明，拿去做拼贴。</p>
+<p><b>调一调</b>：生长快慢管霉长得多快，过去管它能记多少秒，染色管它自己的颜色有多重，拉到 0 就只剩花纹。</p>
+<p>花纹能选，但它怎么过时间你选不了：有的停住，有的倒着走，有的只记得影子。它有几条规则没写在这里，也会记得你以前怎么对它。</p>
+<p>视频只在你的浏览器里处理，不会上传。</p>
+<button id="shut">知道了</button>
+</div>
+</main>
+<div id="bar"><div id="skins" role="group" aria-label="花纹"></div><label id="fine">纹理大小<input id="grain" type="range" min="20" max="150" step="5" value="45"><output></output></label><div id="clips" role="group" aria-label="示例影片"></div></div>
+<div id="tune" hidden>
+<label>生长快慢<input id="hunger" type="range" min="0.2" max="3" step="0.1" value="1"><output></output></label>
+<label>过去<input id="span" type="range" min="2" max="30" step="1" value="6"><output></output></label>
+<label>染色<input id="tint" type="range" min="0" max="1" step="0.05" value="0.45"><output></output></label>
+</div>
+<nav>
+<div>
+<button data-pen="sow" aria-pressed="true"><svg viewBox="0 0 46 42"><circle cx="23" cy="22" r="3"/><path d="M23 19c-1-5 2-8 0-14M26 21c5-2 7 1 13-3M25 25c3 4 8 4 10 11M21 25c-3 3-2 7-7 11M20 21c-5 0-7-4-13-3M31 20c1-4 4-5 5-9M12 18c-1-4-3-5-3-8"/></svg>种</button>
+<button data-pen="feed"><svg viewBox="0 0 46 42"><path d="M9 27c-4-9 3-17 12-16s17 0 17 9-7 14-15 14-12-2-14-7z"/><path d="M19 22v.1M25 19v.1M28 25v.1M21 28v.1M32 20v.1" stroke-width="2.600"/></svg>喂</button>
+<button data-pen="cut"><svg viewBox="0 0 46 42"><path d="M20 9C10 9 5 17 7 24s6 9 9 9M27 11c10 1 14 8 12 15s-8 9-16 8M29 4 17 38"/></svg>切</button>
+<button data-pen="turn"><svg viewBox="0 0 46 42"><path d="M35 15A14 14 0 1 0 37 25M36 7v9h-9M23 13v9l6 4"/></svg>拨</button>
+</div>
+<div><button id="stop">停</button><button id="clean">擦干净</button><button id="wide">全屏</button><button id="more" aria-expanded="false" aria-controls="tune">调一调</button></div>
+<div><button id="put">放视频、照片</button><button id="cam">摄像头</button><button id="turn" hidden>翻转</button><button id="save">存图</button><button id="only">只存霉</button><button id="rec">录像</button><button id="spot" hidden>存到哪里</button></div>
+</nav>
+<input id="file" type="file" accept="video/*,image/*" hidden>
+<script src="../bridge.js"></script>
+<script src="../gesture-fossil/film.js"></script>
+<script src="../park-demo.js"></script>
+<script src="clips.js?v=6"></script>
+<script src="mold.js?v=6"></script>
+<script src="glass.js?v=6"></script>
+<script src="compat.js"></script>
+<script src="main.js?v=6"></script>
+</body>
+</html>
