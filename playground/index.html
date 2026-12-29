@@ -1,126 +1,66 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#12282b">
-  <title>怪东西游乐场 · Quinn</title>
-  <link rel="icon" href="assets/lantern.png">
-  <link rel="stylesheet" href="park.css">
-  <script defer src="facilities.js"></script>
-  <script defer src="pool.js"></script>
-  <script defer src="rides/gesture-fossil/film.js"></script>
-  <script defer src="rides/park-demo.js"></script>
-  <script defer src="park.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c1e30">
+<title>怪东西游乐场</title>
+<meta name="description" content="带一样东西进来，喂给里面的怪东西，看它吐出什么。">
+<meta property="og:title" content="怪东西游乐场">
+<meta property="og:image" content="https://quinnmeleon.github.io/tools/covers/playground.png">
+<link rel="icon" href="assets/icon.png">
+<link rel="preload" href="assets/fonts/fusion-pixel-sc.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="park.css">
 </head>
 <body>
-  <header class="top">
-    <div class="wordmark"><span class="spark" aria-hidden="true"></span> QUINNMELEON</div>
-    <nav aria-label="园区入口">
-      <button id="open-notes" class="quiet">未完待续 <span aria-hidden="true">↗</span></button>
-      <button id="open-pool" class="top-pool">素材池 <span id="pool-count" class="counter">0</span></button>
-    </nav>
-  </header>
+<main>
+<div class="world" id="world"><canvas id="park" aria-hidden="true"></canvas>
+<div id="layer">
+<button id="pond" aria-label="素材池，打开看全部"><span data-zone="raw">原素材 <i></i></span><span data-zone="process">过程 <i></i></span><span data-zone="work">作品 <i></i></span></button>
+<div id="spots"></div><div id="floats"></div>
+<button id="worm" aria-label="桌面上的虫"><canvas></canvas></button><button id="moth" aria-label="飞虫，点它换一条路"><canvas></canvas></button>
+</div></div>
+<header class="top"><h1>怪东西游乐场</h1><nav><button id="open-pool">素材池 <i id="count">0</i></button><button id="open-notes">未完待续</button></nav></header>
+</main>
+<section id="hand" class="hand" aria-label="手里的东西"></section>
+<div id="tray" class="tray" aria-label="刚吐出来的" hidden></div>
+<input id="files" type="file" multiple hidden>
+<p id="say" class="say" role="status" popover="manual"></p>
+<div id="ghost" class="ghost" popover="manual" aria-hidden="true"></div>
 
-  <main>
-    <section id="park" class="world" aria-label="游乐场地图">
-      <div class="intro">
-        <p lang="en">Playground for Odd Things</p>
-        <h1>怪东西游乐场</h1>
-        <p class="welcome">带一样东西进来，看看它会变成什么。</p>
-      </div>
-      <div id="map" class="map">
-        <img class="landscape" src="assets/twilight-park.webp" alt="" fetchpriority="high" width="1536" height="1024">
-        <canvas id="little-lives" width="384" height="256" aria-hidden="true"></canvas>
-        <div id="map-pins"></div>
-        <button id="moth" class="moth" aria-label="捉住带路的小飞虫" title="让小飞虫带路"><img src="assets/moth.png" alt="" width="48" height="32"></button>
-        <button id="pond" class="pond map-label" title="打开素材池，或把文件拖到这里">
-          <span class="pond-mark" aria-hidden="true">≋</span> 素材池
-        </button>
-      </div>
-      <div class="trail">
-        <div id="carried" class="carried" hidden>
-          <span aria-hidden="true">✦</span>
-          <span id="carried-name"></span>
-          <button id="put-down" class="quiet" aria-label="放下选中的素材">放下</button>
-        </div>
-        <p id="trail-tip">从素材池拿一份素材，能接住它的设施就会亮起来。</p>
-        <button id="drop-start" class="primary">放入素材 <span aria-hidden="true">＋</span></button>
-        <button id="demo-start" class="outline">试一段示例</button>
-      </div>
-      <nav id="mobile-rides" class="mobile-rides" aria-label="设施入口"></nav>
-    </section>
-    <footer class="bottom">
-      <span>祝我玩得开心。</span>
-      <button id="open-extension" class="quiet">预留空地 <span aria-hidden="true">＋</span></button>
-    </footer>
-  </main>
+<dialog id="ride" class="ride" aria-labelledby="ride-name">
+<header><button id="leave">回园区</button><div class="who"><b id="ride-name"></b><span id="ride-has"></span></div><ol id="ride-steps"></ol><button id="swap">换一份</button></header>
+<p id="ride-dare" hidden></p><div id="stage"></div>
+</dialog>
 
-  <input id="files" type="file" multiple hidden>
-  <p id="notice" class="notice" role="status" aria-live="polite"></p>
+<dialog id="pool" class="sheet" aria-labelledby="pool-title">
+<header><h2 id="pool-title">素材池</h2><div class="tabs" id="tabs"></div><button data-shut>关上</button></header>
+<div class="cols"><ul id="grid" class="grid"></ul><div id="piece" class="piece"></div></div>
+<footer><button id="add" class="main">放东西进来</button><button id="pack">整池带走</button><p id="where"></p></footer>
+</dialog>
 
-  <dialog id="pool-dialog" class="panel pool-panel" aria-labelledby="pool-title">
-    <header class="panel-head">
-      <div><h2 id="pool-title">素材池</h2><p id="pool-hint">选一件带去游玩，也可以把文件直接拖进池子。</p></div>
-      <button class="close" data-close aria-label="关闭素材池">×</button>
-    </header>
-    <nav class="pool-tabs" aria-label="素材库">
-      <button type="button" data-stage="raw" aria-pressed="true">原素材库 <span></span></button>
-      <button type="button" data-stage="process" aria-pressed="false">过程库 <span></span></button>
-      <button type="button" data-stage="work" aria-pressed="false">最终作品库 <span></span></button>
-    </nav>
-    <div id="pool-content" class="pool-content">
-      <div id="pool-grid" class="pool-grid"></div>
-      <div id="piece" class="piece" hidden></div>
-      <div id="pool-results" class="pool-results" hidden></div>
-    </div>
-    <footer class="panel-foot">
-      <p id="pool-storage">素材存于此浏览器，可以随时单独下载。</p>
-      <button id="pool-demo" class="outline">加入示例影片</button>
-      <button id="pool-add" class="primary">放入素材 ＋</button>
-    </footer>
-  </dialog>
+<dialog id="twin" class="sheet" aria-labelledby="twin-title">
+<header><h2 id="twin-title">双头虫</h2><p>一头吃一份，摆在一起看，或者搅成一样新的。</p><button data-shut>关上</button></header>
+<div class="cols twin"><div class="mix"><canvas id="mix"></canvas><p id="mix-none">两头各选一份图或影片。</p></div>
+<div class="pick"><div class="heads"><button id="head-0"></button><button id="head-1"></button></div><ul id="feed" class="grid small"></ul>
+<div id="ways" class="chips"></div><label id="much">左 <input type="range" min="0" max="100" value="50" aria-label="两边各占多少"> 右</label>
+<div class="chips"><button id="mix-png" class="main">吐一张图</button><button id="mix-film">吐一段影片</button><button id="mix-flip">左右对调</button></div></div></div>
+</dialog>
 
-  <dialog id="ride-dialog" class="panel ride-panel" aria-labelledby="ride-title">
-    <header class="ride-head">
-      <button id="leave-ride" class="outline">← 回到园区</button>
-      <div class="ride-heading"><h2 id="ride-title"></h2><span id="ride-source"></span></div>
-      <button id="ride-shelf" class="outline" disabled>选另一份素材</button>
-    </header>
-    <p id="ride-tip" class="ride-tip"></p>
-    <div id="ride-stage" class="ride-stage"></div>
-    <div id="ride-results" class="ride-results" hidden></div>
-  </dialog>
+<dialog id="notes" class="sheet" aria-labelledby="notes-title">
+<header><h2 id="notes-title">未完待续</h2><button data-shut>关上</button></header>
+<div class="cols even"><section><h3>园区长成了什么样</h3><dl id="diary"></dl><h3>还想试</h3><ul id="next"></ul></section><section><h3>我的游玩记录</h3><ul id="log"></ul><button id="save-log">下载这份记录</button></section></div>
+<footer><p class="bye">祝我玩得开心。</p></footer>
+</dialog>
 
-  <dialog id="notes-dialog" class="panel notes-panel" aria-labelledby="notes-title">
-    <header class="panel-head"><div><h2 id="notes-title">未完待续</h2><p>有些设施才刚开门。园区以后还会长。</p></div><button class="close" data-close aria-label="关闭未完待续">×</button></header>
-    <div class="note-body">
-      <section><h3>园区发展</h3><ol id="park-history" class="history"></ol></section>
-      <section><h3>我的游玩记录</h3><ul id="play-log" class="history"></ul><button id="export-log" class="outline">下载 Markdown 记录</button></section>
-      <p class="goodbye">祝我玩得开心。</p>
-    </div>
-  </dialog>
-
-  <dialog id="extension-dialog" class="panel extension-panel" aria-labelledby="extension-title">
-    <header class="panel-head"><div><h2 id="extension-title">预留空地</h2><p>在这里给新想到的东西留下一个入口。</p></div><button class="close" data-close aria-label="关闭预留空地">×</button></header>
-    <div class="note-body">
-      <h3>附近的设施</h3>
-      <ul id="satellites" class="satellites"></ul>
-      <form id="new-gate" class="gate-form">
-        <label>设施名称 <input name="name" maxlength="40" required></label>
-        <label>网页链接 <input name="url" type="url" placeholder="https://" required></label>
-        <p>这里添加的链接保存在当前浏览器。</p>
-        <button class="primary">加一个入口</button>
-      </form>
-    </div>
-  </dialog>
-
-  <dialog id="bug-dialog" class="panel bug-panel" aria-labelledby="bug-title">
-    <header class="panel-head"><div><h2 id="bug-title">小飞虫认得一条路</h2></div><button class="close" data-close aria-label="关闭小飞虫">×</button></header>
-    <div class="note-body"><p id="bug-hint"></p></div>
-    <footer class="panel-foot"><button id="bug-shuffle" class="outline">换一条路</button><button id="bug-go" class="primary">跟它走 ↗</button></footer>
-  </dialog>
-
-  <noscript><p class="notice">打开 JavaScript 后可以使用素材池和设施。</p></noscript>
+<dialog id="lot" class="sheet" aria-labelledby="lot-title">
+<header><h2 id="lot-title">空地</h2><p>在这里插一块牌子，就多一个设施。</p><button data-shut>关上</button></header>
+<div class="cols even"><form id="gate"><label>名字<input name="name" maxlength="30" required></label><label>说明<input name="place" maxlength="60"></label><label>网址<input name="url" required placeholder="https://"></label>
+<fieldset><legend>它吃什么</legend><label><input type="checkbox" name="eats" value="image">图</label><label><input type="checkbox" name="eats" value="video">影片</label><label><input type="checkbox" name="eats" value="audio">声音</label></fieldset>
+<label>它吐什么<input name="spits" maxlength="60" placeholder="比如：一张图"></label><button class="main">插上牌子</button><p id="gate-say"></p></form>
+<section><h3>这里已经有的</h3><ul id="gates"></ul></section></div>
+</dialog>
+<noscript>这座园区要打开 JavaScript 才能玩。</noscript>
+<script src="facilities.js"></script><script src="pool.js"></script><script src="art.js"></script><script src="creatures.js"></script><script src="scene.js"></script><script src="../living-brush/film.js"></script><script src="ride.js"></script><script src="mix.js"></script><script src="park.js"></script>
 </body>
 </html>

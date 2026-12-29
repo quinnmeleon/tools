@@ -10,6 +10,7 @@
 
 ## 现在有的
 
+- `playground/` 怪东西游乐场。把下面这些工具连在一起，素材能在它们之间传。它直接打开旁边的工具文件夹，改了工具，园区跟着变；改了工具里按钮或文件框的 id，要顺手看一眼 `playground/facilities.js`。写法见 `playground/HANDOFF.md`。
 - `living-brush/` 活体画笔。
 - `time-mold/` 时间霉菌。
 - `gesture-fossil/` 动作化石。

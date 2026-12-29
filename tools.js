@@ -2,7 +2,7 @@
 // open：点开去哪里。放在这个库里的写文件夹名（后面带 /index.html），别处的写完整网址。
 // cover：封面图，放在 covers/ 里，横图最好。
 const TOOLS = [
-  { name: "怪东西游乐场", what: "把素材丢进池里，带去不同设施玩。玩出来的东西还能回到池里。", open: "playground/index.html", cover: "playground/assets/twilight-park.webp" },
+  { name: "怪东西游乐场", what: "带一样东西进来，喂给里面的怪东西，吐出来的还能接着喂下一只", open: "playground/index.html", cover: "covers/playground.png" },
   { name: "时间霉菌", what: "在视频、照片或摄像头画面上点一下，那里的时间就发霉，过去从里面长出来", open: "time-mold/index.html", cover: "covers/time-mold.jpg" },
   { name: "动作化石", what: "把一段影片压成一块石头，往下挖是更早的画面", open: "gesture-fossil/index.html", cover: "covers/gesture-fossil.jpg" },
   { name: "呼吸画笔", what: "出声就画，哼得高线往上爬，放一张照片，线会沿着轮廓长", open: "breath-brush/index.html", cover: "covers/breath-brush.jpg" },
