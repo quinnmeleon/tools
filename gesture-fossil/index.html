@@ -50,7 +50,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <dt>4 只留动的</dt><dd>不动的背景剪掉，只剩在动的东西，它走过的路变成它的身体。镜头不晃的影片剪得最干净。</dd>
 <dt>5 存</dt><dd>存成图，透明底可以拿去做拼贴；“摊平”是从正上方看，一张照片里同时有好几个时候；也能存成视频，看它一层层长出来。</dd>
 </dl>
-<p style="margin-top:12px">“时间”拉回去，看它压到一半的样子。“弄乱”会让石头断开、错位，混进上一块的画面。影片只在你的电脑里处理，不上传。</p>
+<p style="margin-top:12px">“时间”拉回去，看它压到一半的样子。“弄乱”会让石头断开、错位，混进上一块的画面。影片只在你的电脑里处理，不上传。</p><p>试压实示例后，切到「切面」拖动压力。重复的位置会收成薄缝，移动的痕迹还留着厚度。</p>
 <div class="row"><button data-shut>知道了</button></div>
 </div>
 <div id="knobs">
@@ -73,7 +73,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <div id="out" class="box" role="dialog" aria-label="存" hidden><button data-out="png">图，灰底</button><button data-out="clear">图，透明底</button><button data-out="flat">摊平成一张照片</button><button data-out="svg">线稿 SVG</button><button data-out="film">边长边转的视频</button></div>
 <div id="lib" class="box" role="dialog" aria-label="以前的" hidden><ul></ul><div class="row"><p></p><button data-shut>收起</button></div></div>
 <nav>
-<div><button id="file">放影片</button><button id="cam">摄像头</button><button id="any">随便来一个</button></div>
+<div><button id="file">放影片</button><button id="cam">摄像头</button><button id="try-strata">试压实示例</button><button id="any" class="optional">随便来一个</button></div>
 <div><button id="play">放一遍</button><button id="open-replay" aria-expanded="false" aria-controls="replay">化石成片</button><button data-cut="whole" aria-pressed="true">整块</button><button data-cut="move">只留动的</button><button id="plate" hidden>垫照片</button><button id="reroll" hidden>再乱一次</button><button id="line" aria-expanded="false" aria-controls="pad" hidden>自己的线</button><button id="mend" hidden>补回去</button></div>
 <div><button data-look="film" aria-pressed="true">影像</button><button data-look="stone">白石头</button><button data-look="line">只有线</button></div>
 <div><button id="buried" aria-expanded="false" aria-controls="lib">以前的</button><button id="save" aria-expanded="false" aria-controls="out" hidden>存</button></div>
@@ -81,15 +81,23 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <input id="pick" type="file" accept="video/*" hidden>
 <script src="stone.js?v=6"></script>
 <script src="ghost.js?v=6"></script>
-<script src="eye.js?v=7"></script>
+<script src="eye.js?v=8"></script>
 <script src="draw.js?v=6"></script>
 <script src="shelf.js?v=6"></script>
 <script src="film.js?v=6"></script>
 <script src="main.js?v=7"></script>
+<script src="strata.js?v=1"></script>
+<script src="strata-view.js?v=1"></script>
 
 <style>
 #replay{top:12px;right:12px;width:min(480px,calc(100vw - 24px));max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);overflow:auto}
 #replay canvas{display:block;width:100%;max-height:30vh;object-fit:contain;background:#dededc}
+#replay-view-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#replay-pressure-controls{border:1px solid #15161a38;min-width:0;padding:2px 8px 0;margin:0}
+#replay-segments{margin:0 5.4em 2px 2.8em;height:5px;position:relative}
+#replay-segments span{position:absolute;top:0;height:4px;min-width:2px;background:#546b6e}
+#replay-pressure-controls input[type=range]{width:92px}
+#replay-pressure-controls output{font-size:12px}
 #replay canvas[data-selecting]{cursor:crosshair;touch-action:none}
 #replay label{display:inline-flex;align-items:center;gap:5px;margin:3px 8px 3px 0}
 #replay input[type=number]{width:4.2em}
@@ -102,18 +110,27 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 #replay-patches{display:grid;gap:2px;margin-top:4px}
 #replay-patches button{height:auto;min-height:33px;justify-content:flex-start;white-space:normal}
 #replay-status{min-height:1.4em;margin:4px 0}
-@media(max-width:520px){#replay{padding:9px 10px 3px}#replay .row{margin:0 -5px}#replay button{padding:0 5px}}
+@media(max-width:520px){#replay{padding:9px 10px 3px}#replay .row{margin:0 -5px}#replay button{padding:0 5px}nav>div{flex-wrap:wrap;max-width:100%}}
 </style>
 <section class="box" id="replay" aria-label="化石成片" hidden>
 <canvas aria-label="调整后的影片预览"></canvas>
-<label class="seek">进度<input id="replay-position" type="range" min="0" value="0"><output for="replay-position"></output></label>
+<label class="seek">进度<input id="replay-position" type="range" min="0" value="0"><output for="replay-position"></output></label><div id="replay-segments" aria-hidden="true"></div>
 <div class="row">
-<button id="replay-play">从头播放</button><button id="replay-export">导出影片</button><button id="replay-still">存当前图</button><button id="replay-close">收起</button>
+<button id="replay-play">从头播放</button><button id="replay-export">导出平面影片</button><button id="replay-film-stone" hidden>录制化石视图</button><button id="replay-still">存当前图</button><button id="replay-close">收起</button>
 </div>
-<details open>
+<div id="replay-view-row">
+<label>视图<select id="replay-view"><option value="film">平面影片</option><option value="stone">立体化石</option><option value="section">切面</option><option value="imprint">拓印</option><option value="original">原片</option></select></label>
+</div>
+<fieldset id="replay-pressure-controls">
+<legend>沉积</legend>
+<label>压力<input type="range" id="replay-pressure" min="0" max="100" value="75"><output id="replay-pressure-value">75%</output></label>
+<label id="replay-rotation-row" hidden>旋转<input type="range" id="replay-rotation" min="-160" max="160" value="20"></label>
+<label id="replay-section-row" hidden>切面位置<input type="range" id="replay-section" min="0" max="100" value="68"></label>
+<div class="row"><button id="replay-pressure-compare" aria-pressed="false">对照未压实</button><button id="replay-anchor">框稳定背景</button><button id="replay-clear-anchor" hidden>取消对齐</button></div>
+</fieldset>
+<details>
 <summary>叠层设置</summary>
 <div>
-<label>视图<select id="replay-view"><option value="film">平面影片</option><option value="stone">立体化石</option></select></label>
 <label>调整<select id="replay-scope"><option value="all">整段</option><option value="part">局部或单层</option></select></label>
 </div>
 <div id="replay-bounds" hidden>
@@ -121,14 +138,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <button id="replay-at" type="button">选当前层</button>
 </div>
 <div>
-<label>质地<select id="replay-style"><option value="image">实色</option><option value="veil">半透明</option><option value="line">线描</option></select></label>
+<label>影像<select id="replay-style"><option value="image">实色</option><option value="veil">半透明</option><option value="none">关</option></select></label><label><input type="checkbox" id="replay-ink">叠加线描</label><label>色调<select id="replay-tone"><option value="original">原片色</option><option value="cool">冷蓝</option><option value="ink">墨色</option></select></label>
 <label>不透明度<input type="number" min="5" max="100" value="78" id="replay-alpha">%</label>
 <label>层密度<select id="replay-density"><option value="1">每层</option><option value="2">每两层</option><option value="4">每四层</option><option value="8">每八层</option></select></label>
 </div>
 <div>
 <label>叠法<select id="replay-mode"><option value="stack">累积</option><option value="fade">淡出</option><option value="replace">逐层替换</option></select></label>
 <label id="replay-tail-setting" hidden>残影<input type="number" min="1" max="100" value="12" id="replay-tail">层</label>
-<label>保留<select id="replay-source"><option value="cut">当前化石</option><option value="region">框选的区域</option></select></label>
+<label>保留<select id="replay-source"><option value="cut">当前化石</option><option value="region">框选的区域</option><option value="region-motion">框选区域里的运动</option></select></label>
 </div>
 <div class="row">
 <button id="replay-select">框选保留区域</button><button id="replay-clear-region" hidden>清除选区</button>
@@ -138,6 +155,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 </details>
 <p id="replay-status" role="status" aria-live="polite"></p>
 </section>
-<script src="replay.js?v=7"></script>
+<script src="replay.js?v=8"></script>
 </body>
 </html>
