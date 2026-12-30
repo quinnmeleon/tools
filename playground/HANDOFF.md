@@ -31,6 +31,7 @@ v0.1（2026-12-29）是一张夜色地图加弹窗，素材能在四个工具间
 | `ride.js` | 把工具请进来：递素材进去、截下“下载”、标出下一步按钮 |
 | `pool.js` | IndexedDB 存取、整池打包和恢复 |
 | `mix.js` | 双头虫的搅法，加一种就在 `WAYS` 加一行 |
+| `lang.js` | 中英文：默认中文，`?lang=en` 开英文，选择记在 `quinn-lang`。新写的字都用 `T('中文', 'English')`；`index.html` 用 `data-en` |
 | `scene.js` | 天空、地层、水池、洞、动画节拍、摆位置（电脑 `wide`，手机 `tall`） |
 | `creatures.js` | 每只怪东西的画法 |
 | `art.js` | 色板 `INK`、网点压色、共用的眼睛和嘴 |

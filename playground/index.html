@@ -10,57 +10,57 @@
 <meta property="og:image" content="https://quinnmeleon.github.io/tools/covers/playground.png">
 <link rel="icon" href="assets/icon.png">
 <link rel="preload" href="assets/fonts/fusion-pixel-sc.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="park.css?v=3">
+<link rel="stylesheet" href="park.css?v=4">
 </head>
 <body>
 <main>
 <div class="world" id="world"><canvas id="park" aria-hidden="true"></canvas>
 <div id="layer">
-<button id="pond" aria-label="素材池，打开看全部"><span data-zone="raw">原素材 <i></i></span><span data-zone="process">过程 <i></i></span><span data-zone="work">作品 <i></i></span></button>
+<button id="pond" aria-label="素材池，打开看全部" data-en-label="The pool. Open it to see everything"><span data-zone="raw" data-en="Raw ">原素材 <i></i></span><span data-zone="process" data-en="In progress ">过程 <i></i></span><span data-zone="work" data-en="Finished ">作品 <i></i></span></button>
 <div id="spots"></div><div id="floats"></div>
-<button id="worm" aria-label="桌面上的虫"><canvas></canvas></button><button id="moth" aria-label="飞虫，点它换一条路"><canvas></canvas></button>
+<button id="worm" aria-label="桌面上的虫" data-en-label="The desktop worm"><canvas></canvas></button><button id="moth" aria-label="飞虫，点它换一条路" data-en-label="A moth. Tap it for another idea"><canvas></canvas></button>
 </div></div>
-<header class="top"><h1>怪东西游乐场</h1><nav><button id="open-pool">素材池 <i id="count">0</i></button><button id="open-notes">未完待续</button></nav></header>
+<header class="top"><h1 data-en="Playground for Odd Things">怪东西游乐场</h1><nav><button id="open-pool" data-en="Pool ">素材池 <i id="count">0</i></button><button id="open-notes" data-en="To be continued">未完待续</button><button id="lang" lang="en">EN</button></nav></header>
 </main>
-<section id="hand" class="hand" aria-label="手里的东西"></section>
-<div id="tray" class="tray" aria-label="刚吐出来的" hidden></div>
+<section id="hand" class="hand" aria-label="手里的东西" data-en-label="What you are holding"></section>
+<div id="tray" class="tray" aria-label="刚吐出来的" data-en-label="Just spat out" hidden></div>
 <input id="files" type="file" multiple hidden>
 <p id="say" class="say" role="status" popover="manual"></p>
 <div id="ghost" class="ghost" popover="manual" aria-hidden="true"></div>
 
 <dialog id="ride" class="ride" aria-labelledby="ride-name">
-<header><button id="leave">回园区</button><div class="who"><b id="ride-name"></b><span id="ride-has"></span></div><ol id="ride-steps"></ol><button id="swap">换一份</button></header>
+<header><button id="leave" data-en="Back to the park">回园区</button><div class="who"><b id="ride-name"></b><span id="ride-has"></span></div><ol id="ride-steps"></ol><button id="swap" data-en="Swap">换一份</button></header>
 <p id="ride-dare" hidden></p><div id="stage"></div>
 </dialog>
 
 <dialog id="pool" class="sheet" aria-labelledby="pool-title">
-<header><h2 id="pool-title">素材池</h2><div class="tabs" id="tabs"></div><button data-shut>关上</button></header>
+<header><h2 id="pool-title" data-en="Pool">素材池</h2><div class="tabs" id="tabs"></div><button data-shut data-en="Close">关上</button></header>
 <div class="cols"><ul id="grid" class="grid"></ul><div id="piece" class="piece"></div></div>
-<footer><button id="add" class="main">放东西进来</button><button id="pack">整池带走</button><p id="where"></p></footer>
+<footer><button id="add" class="main" data-en="Put things in">放东西进来</button><button id="pack" data-en="Take the whole pool">整池带走</button><p id="where"></p></footer>
 </dialog>
 
 <dialog id="twin" class="sheet" aria-labelledby="twin-title">
-<header><h2 id="twin-title">双头虫</h2><p>一头吃一份，摆在一起看，或者搅成一样新的。</p><button data-shut>关上</button></header>
-<div class="cols twin"><div class="mix"><canvas id="mix"></canvas><p id="mix-none">两头各选一份图或影片。</p></div>
+<header><h2 id="twin-title" data-en="Two-headed Worm">双头虫</h2><p data-en="One thing for each head. See them side by side, or churned into something new.">一头吃一份，摆在一起看，或者搅成一样新的。</p><button data-shut data-en="Close">关上</button></header>
+<div class="cols twin"><div class="mix"><canvas id="mix"></canvas><p id="mix-none" data-en="Pick an image or a video for each head.">两头各选一份图或影片。</p></div>
 <div class="pick"><div class="heads"><button id="head-0"></button><button id="head-1"></button></div><ul id="feed" class="grid small"></ul>
-<div id="ways" class="chips"></div><label id="much">左 <input type="range" min="0" max="100" value="50" aria-label="两边各占多少"> 右</label>
-<div class="chips"><button id="mix-png" class="main">吐一张图</button><button id="mix-film">吐一段影片</button><button id="mix-flip">左右对调</button></div></div></div>
+<div id="ways" class="chips"></div><label id="much" data-en="Left ">左 <input type="range" min="0" max="100" value="50" aria-label="两边各占多少" data-en-label="How much of each"> <span data-en="Right">右</span></label>
+<div class="chips"><button id="mix-png" class="main" data-en="Spit an image">吐一张图</button><button id="mix-film" data-en="Spit a video">吐一段影片</button><button id="mix-flip" data-en="Swap heads">左右对调</button></div></div></div>
 </dialog>
 
 <dialog id="notes" class="sheet" aria-labelledby="notes-title">
-<header><h2 id="notes-title">未完待续</h2><button data-shut>关上</button></header>
-<div class="cols even"><section><h3>园区长成了什么样</h3><dl id="diary"></dl><h3>还想试</h3><ul id="next"></ul></section><section><h3>我的游玩记录</h3><ul id="log"></ul><button id="save-log">下载这份记录</button></section></div>
-<footer><p class="bye">祝我玩得开心。</p></footer>
+<header><h2 id="notes-title" data-en="To be continued">未完待续</h2><button data-shut data-en="Close">关上</button></header>
+<div class="cols even"><section><h3 data-en="How the park has grown">园区长成了什么样</h3><dl id="diary"></dl><h3 data-en="Still want to try">还想试</h3><ul id="next"></ul></section><section><h3 data-en="My visits">我的游玩记录</h3><ul id="log"></ul><button id="save-log" data-en="Download this log">下载这份记录</button></section></div>
+<footer><p class="bye" data-en="Have fun, me.">祝我玩得开心。</p></footer>
 </dialog>
 
 <dialog id="lot" class="sheet" aria-labelledby="lot-title">
-<header><h2 id="lot-title">空地</h2><p>在这里插一块牌子，就多一个设施。</p><button data-shut>关上</button></header>
-<div class="cols even"><form id="gate"><label>名字<input name="name" maxlength="30" required></label><label>说明<input name="place" maxlength="60"></label><label>网址<input name="url" required placeholder="https://"></label>
-<fieldset><legend>它吃什么</legend><label><input type="checkbox" name="eats" value="image">图</label><label><input type="checkbox" name="eats" value="video">影片</label><label><input type="checkbox" name="eats" value="audio">声音</label></fieldset>
-<label>它吐什么<input name="spits" maxlength="60" placeholder="比如：一张图"></label><button class="main">插上牌子</button><p id="gate-say"></p></form>
-<section><h3>这里已经有的</h3><ul id="gates"></ul></section></div>
+<header><h2 id="lot-title" data-en="Empty Lot">空地</h2><p data-en="Plant a sign here and the park gains a ride.">在这里插一块牌子，就多一个设施。</p><button data-shut data-en="Close">关上</button></header>
+<div class="cols even"><form id="gate"><label data-en="Name">名字<input name="name" maxlength="30" required></label><label data-en="What it is">说明<input name="place" maxlength="60"></label><label data-en="Address">网址<input name="url" required placeholder="https://"></label>
+<fieldset><legend data-en="What it eats">它吃什么</legend><label data-en="image"><input type="checkbox" name="eats" value="image">图</label><label data-en="video"><input type="checkbox" name="eats" value="video">影片</label><label data-en="sound"><input type="checkbox" name="eats" value="audio">声音</label></fieldset>
+<label data-en="What it spits out">它吐什么<input name="spits" maxlength="60" placeholder="比如：一张图" data-en-hint="e.g. an image"></label><button class="main" data-en="Plant the sign">插上牌子</button><p id="gate-say"></p></form>
+<section><h3 data-en="Already here">这里已经有的</h3><ul id="gates"></ul></section></div>
 </dialog>
-<noscript>这座园区要打开 JavaScript 才能玩。</noscript>
-<script src="facilities.js?v=3"></script><script src="pool.js?v=3"></script><script src="art.js?v=3"></script><script src="creatures.js?v=3"></script><script src="scene.js?v=3"></script><script src="../living-brush/film.js"></script><script src="ride.js?v=3"></script><script src="mix.js?v=3"></script><script src="park.js?v=3"></script>
+<noscript>这座园区要打开 JavaScript 才能玩。 This park needs JavaScript.</noscript>
+<script src="lang.js?v=4"></script><script src="facilities.js?v=4"></script><script src="pool.js?v=4"></script><script src="art.js?v=4"></script><script src="creatures.js?v=4"></script><script src="scene.js?v=4"></script><script src="../living-brush/film.js"></script><script src="ride.js?v=4"></script><script src="mix.js?v=4"></script><script src="park.js?v=4"></script>
 </body>
 </html>

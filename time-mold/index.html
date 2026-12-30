@@ -34,25 +34,28 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:130px;height:44p
 input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:22px;margin-top:-11px;background:var(--ink);border:0}input[type=range]::-moz-range-thumb{width:3px;height:22px;background:var(--ink);border:0;border-radius:0}
 input[type=range]:focus-visible{outline:1.5px solid var(--ink)}
-header{display:flex;align-items:center;height:48px;padding:0 6px;flex:none}
+header{display:flex;align-items:center;min-height:48px;padding:0 6px;flex:none}
 #ask{flex:none;opacity:1}#ask b{font-size:22px;line-height:1;font-weight:400;margin-right:6px}
-#say{margin:0;padding:0 8px;line-height:1.35}
+#lang{flex:none;opacity:1}#lang span{opacity:.5}html[lang^=zh] #lang [lang=zh],html[lang=en] #lang [lang=en]{opacity:1;text-decoration:underline;text-underline-offset:5px}
+html[lang^=zh] [data-l=en],html[lang=en] [data-l=zh]{display:none}
+#say{flex:1;margin:0;padding:0 8px;line-height:1.35}
 #how{flex:none;width:330px;overflow:auto;padding:4px 22px 20px 16px}
 #how p,#how ol{margin:0 0 10px}#how ol{padding-left:1.3em}#how li{margin-bottom:6px}#how b{font-weight:600}
 #how summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}#how summary::-webkit-details-marker{display:none}#how summary:focus-visible{outline:1.5px solid var(--ink)}
 .name{flex:none;padding:0 6px 0 9px;font-weight:600}#source{display:flex;align-items:center}
 #back{display:none}.bare{background:#0b0c0e}.bare header,.bare #how,.bare #bar,.bare #tune,.bare nav{display:none}.bare #back{display:flex;position:absolute;right:8px;top:8px;z-index:2;color:#fff;text-shadow:0 0 4px #000;opacity:.45}.bare #back:hover,.bare #back:focus-visible{opacity:1}
 .drop canvas#c{opacity:.4}
-@media(max-width:760px){main{flex-direction:column}#how{width:auto;max-height:45%;padding-bottom:4px}[data-pen]{width:46px}
+@media(max-width:760px){#say{font-size:13px;padding:0 4px}#ask{padding-right:5px}main{flex-direction:column}#how{width:auto;max-height:45%;padding-bottom:4px}[data-pen]{width:46px}
 #bar{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:4px 6px 0}#source{flex-wrap:wrap}#clips{width:100%;padding-left:9px}#source .name{display:none}#fine{padding:0 9px}
 nav{gap:0;padding:0 6px max(4px,env(safe-area-inset-bottom))}nav>div:nth-child(2) button{padding:0 7px}nav>div:last-child{width:100%}#tune{justify-content:space-between;padding:0 15px;gap:0 12px}#tune label,#fine{width:100%;justify-content:space-between}#tune input,#fine input{flex:1;max-width:210px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><button id="ask" aria-expanded="false" aria-controls="how"><b>？</b><span>怎么玩</span></button><p id="say" role="status"></p></header>
+<header><button id="ask" aria-expanded="false" aria-controls="how"><b>？</b><span>怎么玩</span></button><p id="say" role="status"></p><button id="lang" aria-label="切换语言"><span lang="zh">中</span>&nbsp;/&nbsp;<span lang="en">EN</span></button></header>
 <main>
 <div id="how" role="region" aria-label="怎么玩" hidden>
+<div data-l="zh">
 <ol>
 <li><b>点一下画面</b>，那里就开始发霉。霉里面放的是刚才的画面，外面是现在。</li>
 <li><b>挑一种花纹</b>，再点别的地方，又长出一块。</li>
@@ -70,6 +73,26 @@ nav{gap:0;padding:0 6px max(4px,env(safe-area-inset-bottom))}nav>div:nth-child(2
 <p>花纹能选，它怎么过时间你选不了：有的停住，有的倒着走，有的只记得影子。有几条规则没写在这里，它也会记得你以前怎么对它。</p>
 <p>画面只在你的浏览器里处理，不会上传。</p>
 </details>
+</div>
+<div data-l="en">
+<ol>
+<li><b>Tap the picture</b> and mold starts there. Inside the mold you see a moment ago; outside it is now.</li>
+<li><b>Pick a pattern</b>, then tap somewhere else to grow another patch.</li>
+<li><b>Change the picture</b>: try a sample, your own video or photo, or the camera. Brush the mold with your hand and it comes along.</li>
+<li>When it looks good, <b>save an image</b> or <b>record</b> it.</li>
+</ol>
+<details><summary>What each tool does</summary>
+<p><b>Plant</b>: tap, or hold and drag, and the mold follows your hand.</p>
+<p><b>Feed</b>: hold on a patch and it grows faster, and gets bolder about swallowing others.</p>
+<p><b>Cut</b>: draw a line through a patch. The piece you cut off starts living in its own time.</p>
+<p><b>Turn</b>: hold a patch and drag sideways to wind its time back and forth. It keeps spinning a little after you let go.</p>
+<p><b>Pattern</b> only affects new mold; what you’ve planted stays as it is. <b>Pattern size</b> affects all of it. Smaller keeps the original picture clearer.</p>
+<p>Moving things look best. The mold survives when you change the picture, and carries the last one inside it for a while. A photo stays still while the previous video plays inside the mold.</p>
+<p><b>Mold only</b> saves with a transparent background, ready for collage.</p>
+<p>You can choose the pattern, but not how the mold treats time: some of it stops, some runs backwards, some remembers only shadows. A few of its rules aren’t written here, and it remembers how you’ve treated it.</p>
+<p>Everything stays in your browser. Nothing is uploaded.</p>
+</details>
+</div>
 </div>
 <div id="stage">
 <button id="back" aria-label="退出全屏">退出</button>
@@ -93,9 +116,10 @@ nav{gap:0;padding:0 6px max(4px,env(safe-area-inset-bottom))}nav>div:nth-child(2
 <div><button id="save">存图</button><button id="only">只存霉</button><button id="rec">录像</button><button id="spot" hidden>存到哪里</button><button id="wide">全屏</button></div>
 </nav>
 <input id="file" type="file" accept="video/*,image/*" hidden>
-<script src="clips.js?v=7"></script>
-<script src="mold.js?v=7"></script>
-<script src="glass.js?v=7"></script>
-<script src="main.js?v=7"></script>
+<script src="lang.js?v=8"></script>
+<script src="clips.js?v=8"></script>
+<script src="mold.js?v=8"></script>
+<script src="glass.js?v=8"></script>
+<script src="main.js?v=8"></script>
 </body>
 </html>
