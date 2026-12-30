@@ -28,20 +28,24 @@ body{background:#d3dacb;color:#16201f;font:15px/1.75 "Noto Sans SC","PingFang SC
 #petmenu button:hover,#petmenu a:hover,#petmenu :focus-visible{background:#16201f;color:#f2f4ec;outline:0}
 #petmenu p{margin:0;padding:5px 14px;color:#4b5753}
 #petmenu .sizes{display:flex}#petmenu .sizes button{padding:5px 0;text-align:center}#petmenu .on{text-decoration:underline;text-underline-offset:4px}
+.lang{position:absolute;right:12px;top:4px;display:flex;align-items:center;z-index:8}.pet .lang{display:none}.lang span{opacity:.4}.lang button{font:inherit;color:inherit;background:none;border:0;min-width:36px;height:44px;padding:0 6px;opacity:.5;cursor:pointer}.lang button[aria-pressed=true],.lang button:hover{opacity:1}.lang button:focus-visible{outline:2px solid #105c58;outline-offset:-4px}
+:lang(en) body{font-family:"Helvetica Neue",Arial,sans-serif}:lang(en) #petcard h1{font-family:Georgia,"Times New Roman",serif}
 </style>
 </head>
 <body>
 <canvas id="bug" aria-label="一只史前模样的虫，肚子是玻璃的，里面是一个小世界"></canvas>
 <a id="door" target="_blank" rel="noopener" draggable="false" aria-label="打开它的世界" hidden></a>
 <div id="petmenu" role="menu" hidden></div>
+<div class="lang" role="group" aria-label="Language"><button data-lang="zh" lang="zh">中</button><span>/</span><button data-lang="en" lang="en">EN</button></div>
 <div id="petcard">
   <h1>桌面上的虫</h1>
   <p>可以拖它、点它、右键它。双击它，打开它肚子里的世界。</p>
   <button id="go" hidden></button>
   <p id="note"></p>
-  <p><a href="https://quinnmeleon.github.io/life/">人工生命世界</a></p>
+  <p><a id="life" href="https://quinnmeleon.github.io/life/">人工生命世界</a></p>
 </div>
+<script src="lang.js"></script>
 <script src="worm.js"></script>
-<script src="pet.js"></script>
+<script src="pet.js?v=2"></script>
 </body>
 </html>

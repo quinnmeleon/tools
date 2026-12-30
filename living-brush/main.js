@@ -1,7 +1,7 @@
 {
   const $ = s => document.querySelector(s), canvas = $('#c'), body = Body(canvas), film = Film(canvas), will = Will(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
   const say = (t, ms = 5000) => { const p = $('#say'); p.textContent = t; p.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => p.classList.remove('on'), ms); };
-  if (!body) say('这个浏览器画不了。换新版 Chrome、Edge 或 Safari 就行。', 1e9);
+  if (!body) say(T('这个浏览器画不了。换新版 Chrome、Edge 或 Safari 就行。'), 1e9);
   else {
     // 原画放在 stage 上，只有铅笔会改它
     const stage = document.createElement('canvas'), x = stage.getContext('2d'), mouse = { x: -999, y: -999, k: 0 }, pens = new Map();
@@ -106,7 +106,7 @@
     // —— 按钮
     const about = ['画：铅笔。画上去的线会成为它身体的一部分。', '抽：按住一处拖，把笔触拉长。松手后它会慢慢缩回去。', '分：按住一处往外拖，那一块会拉长、收腰，分成两个。', '烂：碰哪里，哪里开始烂，沿着笔触传开，之后会长好。', '刺：沿着边缘刷过去，刺会立起来。大小随时能改。'];
     const tools = [...document.querySelectorAll('[data-pen]')], take = k => { tool = k; tools.forEach(t => t.setAttribute('aria-pressed', +t.dataset.pen === k)); $('#spike').hidden = k !== 4; };
-    tools.forEach(t => t.addEventListener('click', () => { take(+t.dataset.pen); say(about[+t.dataset.pen]); }));
+    tools.forEach(t => t.addEventListener('click', () => { take(+t.dataset.pen); say(T(about[+t.dataset.pen])); }));
     const folds = [...document.querySelectorAll('[data-fold]')], setFold = m => { fold.mode = m; folds.forEach(f => f.setAttribute('aria-pressed', +f.dataset.fold === m)); $('#crease').hidden = !m; where = m === 1 ? 0.92 : 0.02; $('#place').value = where * 100; refold(); };
     folds.forEach(f => f.addEventListener('click', () => setFold(fold.mode === +f.dataset.fold ? 0 : +f.dataset.fold)));
     $('#place').addEventListener('input', e => { where = e.target.value / 100; refold(); });
@@ -121,17 +121,17 @@
     paces.forEach(p => p.addEventListener('click', () => pace(+p.dataset.pace)));
     $('#heal').addEventListener('click', () => { heal(); thorns = []; setFold(0); compose(); });
     $('#undo').addEventListener('click', () => { strokes.pop(); lay(); study(); });
-    $('#blank').addEventListener('click', () => { show(null); take(0); say('画点什么，它会活过来。'); });
+    $('#blank').addEventListener('click', () => { show(null); take(0); say(T('画点什么，它会活过来。')); });
     const open = async src => { const i = new Image(); i.src = src; await i.decode(); return i; };
     // —— 我的库：每个人自己的图，只存在这个浏览器里
     const shelf = Shelf(), lib = $('#lib'), begin = async () => show(await open(START));
-    const pull = async id => { const b = await shelf.get(id); if (!b) return; const url = URL.createObjectURL(b); try { show(await open(url)); if (!speed) pace(1); } catch { say('这张图打不开。'); } URL.revokeObjectURL(url); };
+    const pull = async id => { const b = await shelf.get(id); if (!b) return; const url = URL.createObjectURL(b); try { show(await open(url)); if (!speed) pace(1); } catch { say(T('这张图打不开。')); } URL.revokeObjectURL(url); };
     const tile = (label, act, src) => { const li = document.createElement('li'), b = document.createElement('button'); b.className = 'tile'; b.setAttribute('aria-label', label); if (src) { const i = new Image(); i.alt = ''; i.src = src; if (src.startsWith('blob:')) i.onload = () => URL.revokeObjectURL(src); b.append(i); } else b.textContent = label; b.addEventListener('click', act); li.append(b); return li; };
     const fill = async () => {
-      const list = await shelf.list(), out = [tile('放图进来', () => $('#file').click())];
-      list.forEach((p, i) => { const li = tile(`第 ${i + 1} 张`, () => { shut(); pull(p.id); }, URL.createObjectURL(p.thumb)), x = document.createElement('button'); x.className = 'gone'; x.textContent = '删掉'; x.setAttribute('aria-label', `删掉第 ${i + 1} 张`);
-        x.addEventListener('click', async () => { if (x.textContent !== '确定删') { x.textContent = '确定删'; setTimeout(() => (x.textContent = '删掉'), 2500); return; } await shelf.drop(p.id); fill(); }); li.append(x); out.push(li); });
-      out.push(tile('开始那张', () => { shut(); begin(); }, START)); lib.querySelector('ul').replaceChildren(...out); lib.querySelector('p').textContent = shelf.kept() ? '你的图只存在这台设备的这个浏览器里，别人看不到。' : '这里存不住图，关掉网页就没了。'; };
+      const list = await shelf.list(), out = [tile(T('放图进来'), () => $('#file').click())];
+      list.forEach((p, i) => { const li = tile(T('第 {0} 张', i + 1), () => { shut(); pull(p.id); }, URL.createObjectURL(p.thumb)), x = document.createElement('button'); x.className = 'gone'; x.textContent = T('删掉'); x.setAttribute('aria-label', T('删掉第 {0} 张', i + 1));
+        x.addEventListener('click', async () => { if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = T('确定删'); setTimeout(() => { delete x.dataset.sure; x.textContent = T('删掉'); }, 2500); return; } await shelf.drop(p.id); fill(); }); li.append(x); out.push(li); });
+      out.push(tile(T('开始那张'), () => { shut(); begin(); }, START)); lib.querySelector('ul').replaceChildren(...out); lib.querySelector('p').textContent = shelf.kept() ? T('你的图只存在这台设备的这个浏览器里，别人看不到。') : T('这里存不住图，关掉网页就没了。'); };
     const shut = () => { lib.hidden = true; $('#other').setAttribute('aria-expanded', false); };
     $('#other').addEventListener('click', async () => { if (!lib.hidden) return shut(); await fill(); lib.hidden = false; $('#other').setAttribute('aria-expanded', true); });
     $('#shut').addEventListener('click', () => { shut(); $('#other').focus(); }); canvas.addEventListener('pointerdown', shut); addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
@@ -141,8 +141,8 @@
       if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); pace(speed ? 0 : 1); }
     });
     const load = async files => { // 放进来的图先收进库，再打开最后一张
-      const all = [...files], good = all.filter(f => f.type.startsWith('image/')); if (!all.length) return; if (!good.length) return say('这不是图片。');
-      let id = null, bad = 0; for (const f of good) { try { id = await shelf.add(f); } catch { bad++; } } if (bad) say(`有 ${bad} 张打不开。换成 JPG 或 PNG 再试。`); if (id !== null) { shut(); await pull(id); }
+      const all = [...files], good = all.filter(f => f.type.startsWith('image/')); if (!all.length) return; if (!good.length) return say(T('这不是图片。'));
+      let id = null, bad = 0; for (const f of good) { try { id = await shelf.add(f); } catch { bad++; } } if (bad) say(T('有 {0} 张打不开。换成 JPG 或 PNG 再试。', bad)); if (id !== null) { shut(); await pull(id); }
     };
     $('#file').addEventListener('change', async e => { const l = [...e.target.files]; e.target.value = ''; await load(l); });
     addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
@@ -153,20 +153,21 @@
     if (window.claude?.use) window.claude.use('downloads').then(d => { if (d) { dl = d; save.hidden = false; } }); else save.hidden = false;
     // —— 选过文件夹，以后就直接存进去，不再弹下载。只有 Chrome 和 Edge 能这样
     const spot = $('#spot'); let folder = null;
-    const named = () => { spot.textContent = folder ? `存到：${folder.name}` : '存到哪里'; };
+    const named = () => { spot.textContent = folder ? T('存到：{0}', folder.name) : T('存到哪里'); };
     if (window.showDirectoryPicker && !window.claude?.use) { spot.hidden = false; shelf.note('folder').then(f => { if (f && !folder) { folder = f; named(); } }); }
     const allowed = async () => { if (!folder) return false; const o = { mode: 'readwrite' }; try { return (await folder.queryPermission(o)) === 'granted' || (await folder.requestPermission(o)) === 'granted'; } catch { return false; } };
-    spot.addEventListener('click', async () => { try { folder = await showDirectoryPicker({ id: 'living-brush', mode: 'readwrite', startIn: 'pictures' }); await shelf.note('folder', folder); named(); say(`以后图和视频都直接存进“${folder.name}”。`); } catch (e) { if (e?.name !== 'AbortError') say('这个文件夹用不了，换一个试试。'); } });
+    spot.addEventListener('click', async () => { try { folder = await showDirectoryPicker({ id: 'living-brush', mode: 'readwrite', startIn: 'pictures' }); await shelf.note('folder', folder); named(); say(T('以后图和视频都直接存进“{0}”。', folder.name)); } catch (e) { if (e?.name !== 'AbortError') say(T('这个文件夹用不了，换一个试试。')); } });
     const keep = async (blob, ext) => { // 真的存下来了才算
       const filename = `living-brush-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.${ext}`;
-      if (dl) { try { await dl.save({ filename, data: blob }); return true; } catch (e) { if (e?.code !== 'declined') say('没有存下来，再点一次试试。'); return false; } }
-      if (await allowed()) try { const w = await (await folder.getFileHandle(filename, { create: true })).createWritable(); await w.write(blob); await w.close(); say(`存好了：${folder.name} / ${filename}`); return true; } catch (e) { console.warn(e); say(`没能存进“${folder.name}”，这次改成下载。`); }
+      if (dl) { try { await dl.save({ filename, data: blob }); return true; } catch (e) { if (e?.code !== 'declined') say(T('没有存下来，再点一次试试。')); return false; } }
+      if (await allowed()) try { const w = await (await folder.getFileHandle(filename, { create: true })).createWritable(); await w.write(blob); await w.close(); say(T('存好了：{0} / {1}', folder.name, filename)); return true; } catch (e) { console.warn(e); say(T('没能存进“{0}”，这次改成下载。', folder.name)); }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); return true;
     };
     // —— 存完图，问要不要视频。选完，暂存的过程就清掉
     const drop = () => { if (making) return; clearInterval(play); reel = null; $('#reel').hidden = true; const c = $('#reel canvas'); c.width = c.height = 1; };
+    const asking = () => T('变化的过程也存成视频吗？{0} 秒', Math.round(reel.pics.length / film.FPS) + 1);
     const offer = () => {
-      const c = $('#reel canvas'), q = c.getContext('2d'), end = reel.pics.at(-1), k = 440 / Math.max(end.w, end.h); let i = 0, busy = false; c.width = end.w * k; c.height = end.h * k; $('#reel p').textContent = `变化的过程也存成视频吗？${Math.round(reel.pics.length / film.FPS) + 1} 秒`; $('#reel').hidden = false; clearInterval(play);
+      const c = $('#reel canvas'), q = c.getContext('2d'), end = reel.pics.at(-1), k = 440 / Math.max(end.w, end.h); let i = 0, busy = false; c.width = end.w * k; c.height = end.h * k; $('#reel p').textContent = asking(); $('#reel').hidden = false; clearInterval(play);
       play = setInterval(async () => { if (busy || !reel || making) return; busy = true; const p = reel.pics[(i += 2) % reel.pics.length]; if (p?.b) { const m = await createImageBitmap(p.b); q.drawImage(m, 0, 0, c.width, c.height); m.close(); } busy = false; }, 2000 / film.FPS); };
     save.addEventListener('click', async () => {
       if (making) return; await allowed(); body.draw(clock, [0, 0, 0], will.buds, calm, box, will.eyes, fold); film.snap(0, true); const blob = await new Promise(r => canvas.toBlob(r));
@@ -174,11 +175,12 @@
     });
     $('#film').addEventListener('click', async () => {
       if (making || !reel) return; making = true; const p = $('#reel p'), b = $('#film'), n = $('#nofilm'); b.disabled = n.disabled = true; let ok = false;
-      try { const v = await film.make(reel, f => (p.textContent = `正在做视频 ${Math.round(f * 100)}%`)); p.textContent = '做好了'; ok = await keep(v.blob, v.ext); } catch (e) { console.warn(e); say('这个浏览器做不了视频。换新版 Chrome 或 Edge 试试。', 8000); }
+      try { const v = await film.make(reel, f => (p.textContent = T('正在做视频 {0}%', Math.round(f * 100)))); p.textContent = T('做好了'); ok = await keep(v.blob, v.ext); } catch (e) { console.warn(e); say(T('这个浏览器做不了视频。换新版 Chrome 或 Edge 试试。'), 8000); }
       making = false; b.disabled = n.disabled = false; if (ok) drop(); else offer();
     });
     $('#nofilm').addEventListener('click', drop);
 
+    Lang.on(() => { $('#say').classList.remove('on'); named(); if (!lib.hidden) fill(); if (reel && !making) $('#reel p').textContent = asking(); fit(); });
     addEventListener('resize', fit); fit(); take(1); begin();
     window.__t = { film, shelf, get reel() { return reel; }, setFold, bristle, compose, get thorns() { return thorns; }, set size(v) { size = v; }, set where(v) { where = v; refold(); }, will, body, frame, advance, show, open, fast(s) { for (let i = 0; i < s * 40; i++) advance(1 / 40); } };
     if (!location.hash.includes('test')) requestAnimationFrame(frame);

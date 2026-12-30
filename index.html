@@ -10,7 +10,9 @@
 :root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Instrument Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
-h1{font:inherit;margin:0;padding:18px 20px 14px}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px 4px 20px}h1{font:inherit;margin:0}
+header div{display:flex;align-items:center}header span{opacity:.4}button{all:unset;box-sizing:border-box;cursor:pointer;min-width:36px;height:44px;text-align:center;opacity:.5}button:hover,button[aria-pressed=true]{opacity:1}button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+:lang(en) body{font-family:"Instrument Sans","Helvetica Neue",Arial,sans-serif}
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:32px 12px;padding:0 20px 48px}
 a{color:inherit;text-decoration:none;display:block}
 .pic{overflow:hidden;aspect-ratio:8/5;background:#dcdcdc}
@@ -24,15 +26,30 @@ small{display:block;font-size:inherit;opacity:.66}
 </style>
 </head>
 <body>
-<h1>Quinn 的工具</h1>
+<header><h1>Quinn 的工具</h1><div role="group" aria-label="Language"><button data-lang="zh" lang="zh">中</button><span>/</span><button data-lang="en" lang="en">EN</button></div></header>
 <main></main>
-<script src="tools.js?v=20261229-playground"></script>
+<script src="tools.js?v=20261230-en"></script>
 <script>
-for (const t of TOOLS) {
+// 默认中文；网址加 ?lang=en 直接打开英文；手动选过就记在 quinn-lang 里，网址优先。点进工具时把语言带过去。
+const asked = new URLSearchParams(location.search).get("lang"); let kept = null; try { kept = localStorage.getItem("quinn-lang"); } catch {}
+let lang = [asked, kept].find(l => l === "zh" || l === "en") || "zh";
+const cards = TOOLS.map(t => {
   const a = document.createElement("a"), pic = document.createElement("div"), img = new Image(), b = document.createElement("b"), s = document.createElement("small");
-  a.href = t.open; pic.className = "pic"; img.src = t.cover; img.alt = ""; b.textContent = t.name; s.textContent = t.what;
+  pic.className = "pic"; img.src = t.cover; img.alt = "";
   pic.append(img); a.append(pic, b, s); document.querySelector("main").append(a);
-}
+  return () => { a.href = t.open + (t.open.includes("?") ? "&" : "?") + "lang=" + lang; [b.textContent, s.textContent] = lang === "en" ? t.en || [t.name, t.what] : [t.name, t.what]; };
+});
+const paint = () => {
+  document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+  document.title = document.querySelector("h1").textContent = lang === "en" ? "Quinn’s tools" : "Quinn 的工具";
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang)); cards.forEach(f => f());
+};
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.lang; try { localStorage.setItem("quinn-lang", lang); } catch {}
+  try { const u = new URL(location.href); if (lang === "en") u.searchParams.set("lang", "en"); else u.searchParams.delete("lang"); history.replaceState(null, "", u); } catch {}
+  paint();
+}));
+paint();
 </script>
 </body>
 </html>

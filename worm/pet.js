@@ -100,13 +100,13 @@ function drop() {
 cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
 // 双击：点第一下以后，虫身上盖一层看不见的真链接，第二下点到的就是它，浏览器打开世界
 let shutAt = 0; const shut = () => { door.hidden = true; }; function ajar() { const [w, h] = box(); door.style.cssText = `width:${w}px;height:${h}px;transform:${cv.style.transform || 'none'}`; door.hidden = false; clearTimeout(shutAt); shutAt = setTimeout(shut, 520); }
-door.href = SITE; door.addEventListener('pointerdown', () => clearTimeout(shutAt)); door.addEventListener('pointerup', () => { shutAt = setTimeout(shut, 80); }); door.addEventListener('click', () => { clearTimeout(shutAt); setTimeout(shut, 50); poke('jump'); wake(); });
+const links = () => { door.href = $('life').href = Lang.to(SITE); }; links(); Lang.on(() => { links(); closeMenu(); }); door.addEventListener('pointerdown', () => clearTimeout(shutAt)); door.addEventListener('pointerup', () => { shutAt = setTimeout(shut, 80); }); door.addEventListener('click', () => { clearTimeout(shutAt); setTimeout(shut, 50); poke('jump'); wake(); });
 function resize(k) { mem.set('pet-size2', want = k); const [w, h] = box(); size = k; const [w2, h2] = box(); x += (w - w2) / 2; y += h * MID - h2 * MID; if (area) { const l = lim(); x = clamp(x, l[0], l[2]); y = clamp(y, l[1], l[3]); } fit(); if (api) api.size(); place(x, y); wake(); }
 function hide() { hidden = !hidden; if (hidden) { clearTimeout(timer); cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); over = false; api.ignore(true); } else { wake(); api.watch(); } api.tray(); }
 const items = () => [
-  { label: '打开它的世界（双击也行）', href: SITE }, { type: 'separator' },
-  { label: '喂它', click: feed }, { label: sleep ? '叫醒它' : '哄它睡觉', click: () => { sleep = sleep ? 0 : 600; goal = null; } }, { label: '叫它过来', click: () => { sleep = 0; come = 12; } }, { label: stay ? '继续走' : '停下来', click: () => { stay = !stay; goal = null; rest = .5; mem.set('pet-still', stay); if (api) api.tray(); } },
-  { label: '大小', submenu: SIZES.map(([l, k]) => ({ label: l, type: 'radio', checked: Math.abs(k - want) < .01, click: () => resize(k) })) },
+  { label: T('打开它的世界（双击也行）'), href: Lang.to(SITE) }, { type: 'separator' },
+  { label: T('喂它'), click: feed }, { label: sleep ? T('叫醒它') : T('哄它睡觉'), click: () => { sleep = sleep ? 0 : 600; goal = null; } }, { label: T('叫它过来'), click: () => { sleep = 0; come = 12; } }, { label: stay ? T('继续走') : T('停下来'), click: () => { stay = !stay; goal = null; rest = .5; mem.set('pet-still', stay); if (api) api.tray(); } },
+  { label: T('大小'), submenu: SIZES.map(([l, k]) => ({ label: T(l), type: 'radio', checked: Math.abs(k - want) < .01, click: () => resize(k) })) },
   ...(api ? [{ type: 'separator' }, { label: hidden ? '出来' : '藏起来', click: hide }] : [])];
 const petItems = () => [...items(), ...(api ? [{ label: '关掉它：右下角小图标右键，点 Exit', enabled: false }] : [])];
 const wakeAfter = l => l.map(i => i.click ? { ...i, click: () => { i.click(); if (!hidden) wake(); } } : i);
@@ -125,7 +125,7 @@ function icon(n) { const c = mk(n, n), q = c.getContext('2d'), k = n / 256; q.fi
 /* ---------- 网页里的样子，和装进桌面以后 ---------- */
 if (mem.get('pet-out', 0)) root.classList.add('pet');
 const showCard = () => root.classList.remove('pet'), go = $('go'), note = $('note'), button = (t, f) => { go.hidden = false; go.textContent = t; go.onclick = f; };
-try { [belly, plants] = await Promise.all([pic('belly.jpg'), pic('food.png'), Worm.load()]); } catch { showCard(); note.textContent = '图片没载到，刷新再试。'; return; }
+try { [belly, plants] = await Promise.all([pic('belly.jpg'), pic('food.png'), Worm.load()]); } catch { showCard(); note.textContent = T('图片没载到，刷新再试。'); return; }
 if (!root.classList.contains('pet') && !mem.get('pet-size2', 0)) size = innerWidth > 500 ? 1.4 : .9;
 begin({ l: 0, t: 0, w: innerWidth, h: innerHeight }, (px, py) => { cv.style.transform = `translate(${px}px,${py}px)`; }, Math.max(0, innerWidth * .5 - box()[0] / 2), Math.max(0, innerHeight * .4 - box()[1] / 2));
 addEventListener('resize', () => { if (area && !api) { area = { l: 0, t: 0, w: innerWidth, h: innerHeight }; const l = lim(); x = clamp(x, l[0], l[2]); y = clamp(y, l[1], l[3]); place(x, y); } });
