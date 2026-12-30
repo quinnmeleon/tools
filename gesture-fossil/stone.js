@@ -89,6 +89,9 @@ const Stone = (take, opt, ground = {}) => {
   const opal = (x, y, z) => Math.max(0, Math.min(1, (Noise(x * 2.1 + off, y * 2.1, z * 2.6) - 0.52 + warm(x, y) * 0.24) * 5)); // 做过很多次的地方，里面变成欧泊
 
   const F = new Float32Array(A), G = new Float32Array(A);
+  // 手挖的沟：每个点最高还剩到哪（0 到 1）。q = {x,y,z:沟底,r,s:1}
+  const left = new Float32Array(A).fill(9), bowl = (q, d) => q.z + (1.03 - q.z) * d ** 3; let dug = false;
+  const etch = q => { dug = true; const R = q.r / box.s, X = q.x / box.s + box.x, Y = q.y / box.s + box.y, a = Math.max(0, Math.floor(X - R)), b = Math.min(w - 1, Math.ceil(X + R)), c = Math.max(0, Math.floor(Y - R)), d = Math.min(h - 1, Math.ceil(Y + R)); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const u = Math.hypot(i - X, j - Y) / R; if (u < 1) left[j * w + i] = Math.min(left[j * w + i], bowl(q, u)); } return [a, b, c, d]; };
   const field = (k, broken) => { const l = L[k], m = l.m, fast = l.base ? 0.5 : 0.75 + l.v * 0.5, e = l.base ? 0.45 : crumble;
     for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p++) { if (!m[p] || !i || !j || i === w - 1 || j === h - 1) { F[p] = 0; continue; } const x = (i - box.x) * box.s, y = (j - box.y) * box.s; let f = m[p];
       const a = Noise(x * 2.8 + off, y * 2.8, l.z * 4.2 + 7), g = Noise(x * 13, y * 13 + off, l.z * 23); f -= 900 * e * fast * Math.max(0, a + warm(x, y) * 0.22 - 0.74 + (0.5 - e) * 0.1) + 95 * e * g; F[p] = f; }
@@ -97,6 +100,7 @@ const Stone = (take, opt, ground = {}) => {
       const R = 1.05, lo = 1.02 - sl.a * 1.05, zz = l.z / L[N - 1].z; for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p++) if (F[p] > 0) { const x = (i - box.x) * box.s, y = (j - box.y) * box.s, u = (x * sl.x + y * sl.y + R) / (2 * R); let top = 1.02 + (lo - 1.02) * u * 1.25; if (crumble > 0.04) top += (Noise(x * 2.4 + off, y * 2.4, 4) - 0.5) * 0.5 * crumble; F[p] = Math.min(F[p], 128 + (top - zz) * 1400); } }
     if (opt.wave > 0) { // 波纹：像石头扔进水里，一圈圈高低不同，每一圈是不同的时候
       const zz = l.z / L[N - 1].z, cx = Math.cos(off) * 0.3, cy = Math.sin(off) * 0.25; for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p++) if (F[p] > 0) { const x = (i - box.x) * box.s, y = (j - box.y) * box.s, r = Math.hypot(x - cx, y - cy) + 0.07 * Noise(x * 2.5 + off, y * 2.5, 8); F[p] = Math.min(F[p], 128 + (1.02 - opt.wave * 0.72 * (0.5 - 0.5 * Math.cos(r * 21)) * Math.exp(-r * 0.55) - zz) * 1400); } }
+    if (dug) { const zz = l.z / L[N - 1].z; for (let p = 0; p < A; p++) if (F[p] > 0 && left[p] < 2) F[p] = Math.min(F[p], 128 + (left[p] - zz) * 1400); }
     if (broken) for (const c of chips) { if (Math.abs(l.z - c.z) > c.r * 1.3) continue; for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p++) if (F[p] > 0) F[p] = Math.min(F[p], 128 + (chipAt(c, (i - box.x) * box.s, (j - box.y) * box.s, l.z) / box.s) * 70); } };
 
   const parts = (k, src) => { // 一层 → 被断层切开的几片，每片带着自己挪了多远
@@ -116,11 +120,14 @@ const Stone = (take, opt, ground = {}) => {
   // 敲：knocks 里每一下记着 {x,y,z(占总高的几分之几),r,seed}
   const TOP = L[N - 1].z, near = c => (_, k) => Math.abs(L[k].z - c.z) < c.r * 1.3;
   const plant = q => { const g = dice(q.seed), c = { x: q.x, y: q.y, z: q.z * TOP, r: q.r, n: g() * 50 }; chips.push(c); if (g() < 0.22 && crumble > 0.04 && faults.length < 5) { const k = L.findIndex(l => l.z >= c.z); crack(k < 0 ? N - 1 : k, c.x, c.y, g() * 6.3, 0.05 + g() * 0.12, 0.03 + g() * 0.06); c.split = 1; } return c; };
-  (opt.knocks || []).forEach(plant); for (let k = 0; k < N; k++) cut(k);
+  (opt.knocks || []).forEach(q => (q.s ? etch(q) : plant(q))); for (let k = 0; k < N; k++) cut(k);
 
   let wide = 0.9; for (const l of L) { for (const r of l.rings) for (let i = 0; i < r.p.length; i += 9) wide = Math.max(wide, Math.hypot(r.p[i], r.p[i + 1])); for (const c of l.cuts || []) wide = Math.max(wide, c.far); }
 
   return { layers: L, laws, film, box, w, h, take, base: B, height: TOP, wide, n,
+    scrape(q) { // 手指划过去，当场挖掉
+      const [a, b, c, d] = etch(q); for (let k = N - 1; k >= 0; k--) { const zz = L[k].z / L[N - 1].z; if (zz <= q.z) break; const R = q.r * Math.cbrt(Math.min(1, (zz - q.z) / (1.03 - q.z)));
+        for (const o of L[k].cuts) { const g = o.cv.getContext('2d'); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc((q.x - (o.x - o.ox)) / o.s, (q.y - (o.y - o.oy)) / o.s, R / o.s, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) if (left[j * w + i] < zz) o.F[j * w + i] = 0; } } },
     knock(q) { // 敲掉一块，返回掉下来的那块
       const c = { x: q.x, y: q.y, z: q.z * TOP, r: q.r, n: dice(q.seed)() * 50 }, hit = [...L.keys()].filter(k => near(c)(0, k)), bit = [];
       for (const k of hit) { field(k, true); for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p++) if (F[p] > 0) F[p] = Math.min(F[p], 128 - (chipAt(c, (i - box.x) * box.s, (j - box.y) * box.s, L[k].z) / box.s) * 70); bit.push({ ...L[k], ...shape(k, F, false) }); }

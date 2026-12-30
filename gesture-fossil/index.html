@@ -4,88 +4,136 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>动作化石</title>
-<meta name="claude:search" content="动作化石 Gesture Fossil：放一段影片或用摄像头录几秒，每一格画面叠成一块立体的石头，最上面是结尾，往下挖能看到更早的画面。可以只留在动的东西，转着看，拉长、弄乱，存成大图、透明底图、线稿或视频。浅灰底，中间一块由影像叠成的石头。video cube, slit-scan sculpture, space-time block toy.">
+<meta name="claude:search" content="动作化石 Gesture Fossil：放一段影片或用摄像头录几秒，每一格画面叠成一块立体的石头，最上面是结尾，按住拖动就能挖开，挖出来的是更早的画面。可以只留在动的东西，转着看，拉长、弄乱，存成大图、透明底图、线稿或视频。浅灰底，中间一块由影像叠成的石头。video cube, slit-scan sculpture, space-time block toy.">
 <style>
-:root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9}
+html:lang(en) #tools button{font-size:12px}
+:root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9;--milk:linear-gradient(100deg,#c3e6d8,#cfd3f2 48%,#efcfe2)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:14px/1.6 "Instrument Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none}
-#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#c.on{cursor:grabbing}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:14px/1.6 "Instrument Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#c.on{cursor:grabbing}#c.dig{cursor:none}
 .drop #c{opacity:.4}
-button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;opacity:.62;white-space:nowrap;transition:opacity .2s}
+#ring{position:fixed;left:0;top:0;border:1.5px solid #fff;border-radius:50%;pointer-events:none;mix-blend-mode:difference;opacity:0;transition:opacity .2s}#ring.on{opacity:1}
+button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;opacity:.72;white-space:nowrap;transition:opacity .2s}
 button:disabled{opacity:.25;cursor:default}
 button:not(:disabled):hover,button[aria-pressed=true],button[aria-expanded=true]{opacity:1}
 button[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
-button:focus-visible,input:focus-visible{outline:1.5px solid var(--ink);outline-offset:-4px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 26px;padding:0 11px max(8px,env(safe-area-inset-bottom));pointer-events:none}
-nav>div{display:flex;pointer-events:auto}nav>div:nth-child(2){margin-right:auto}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:1.5px solid var(--ink);outline-offset:-3px}
+button.main{background:var(--ink);color:#fff;padding:0 20px;opacity:1}button.main.go{background:var(--milk);color:var(--ink)}button.main:disabled{opacity:.3}
+/* 上面：一句话 */
 #why{position:fixed;left:11px;top:8px;font-size:22px;opacity:1}
-#knobs{position:fixed;left:20px;bottom:calc(var(--nav,60px) + 2px);display:grid;grid-template-columns:auto 128px;gap:0 12px;align-items:center}
+#say{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 480px));margin:0;text-align:center;font-size:19px;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .35s}#say.on{opacity:1}
+#lang{position:fixed;left:52px;top:8px;font-size:13px;opacity:1}#lang span{opacity:.45}#lang span.on{opacity:1}
+/* 右上：原来那段影片 */
+#mini{position:fixed;right:20px;top:20px;width:196px;margin:0;z-index:1}#mini div{position:relative}#mini canvas{display:block;width:100%;height:auto;background:#d9d9d9}
+#mini i{position:absolute;width:22px;height:22px;margin:-11px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #15161a;opacity:0}#mini i.on{opacity:1}
+#mini b{display:block;height:3px;background:#15161a26}#mini b::before{content:"";display:block;height:3px;width:calc(var(--at,0)*100%);background:var(--ink)}
+#mini figcaption{font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}
+/* 下面：两排 */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 12px max(14px,env(safe-area-inset-bottom));pointer-events:none}
+nav>div{display:flex;pointer-events:auto;align-items:center}
+#tools button{flex-direction:column;height:60px;min-width:66px;padding:2px 6px;font-size:13px;line-height:1.3;gap:3px;text-decoration:none}#tools svg{width:30px;height:28px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round;overflow:visible}
+#tools button[aria-pressed=true]{background:#fff}#tools button[aria-pressed=true] .k{fill:#c9c4ee;stroke:var(--ink)}
+#tools span{width:1px;height:34px;background:#15161a30;margin:0 8px}
+#acts{gap:6px}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:none;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:20px;margin-top:-10px;background:var(--ink)}input[type=range]::-moz-range-thumb{width:3px;height:20px;background:var(--ink);border:0;border-radius:0}
-#tightbox{display:contents}#say{position:fixed;left:64px;right:64px;top:19px;margin:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}#say.on{opacity:1}
-.box{position:fixed;background:var(--paper);border:1px solid var(--ink);z-index:3;padding:14px 16px 4px}.box p{margin:0 0 8px}.box .row{display:flex;margin:0 -9px;justify-content:space-between}
-#help{left:20px;top:56px;width:min(400px,calc(100vw - 40px));max-height:calc(100% - 76px);overflow:auto}
-#help dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 14px}#help dt{white-space:nowrap;font-weight:600}#help dd{margin:0}
-#clip{right:20px;top:20px;width:min(340px,calc(100vw - 40px))}#clip video{display:block;width:100%;max-height:min(300px,36vh);background:#d9d9d9;margin-bottom:8px}#clip label{display:grid;grid-template-columns:5.500em 1fr 3.500em;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.box{position:fixed;background:#f3f3f3;border:1px solid var(--ink);z-index:3;padding:14px 16px 4px}.box p{margin:0 0 8px}.box .row{display:flex;margin:0 -9px;justify-content:space-between}
+#help{left:20px;top:56px;width:min(360px,calc(100vw - 40px));max-height:calc(100% - 76px);overflow:auto;user-select:text}
+#help details{border-top:1px solid #15161a26}#help details:last-of-type{border-bottom:1px solid #15161a26}#help summary{cursor:pointer;list-style:none;padding:9px 0;display:flex;justify-content:space-between}#help summary::-webkit-details-marker{display:none}#help summary::after{content:"";width:7px;height:7px;border:solid var(--ink);border-width:0 1.3px 1.3px 0;transform:rotate(45deg);margin:5px 5px 0 0;transition:transform .2s}#help details[open] summary::after{transform:rotate(225deg);margin-top:9px}#help details p{margin:0 0 11px;opacity:.8}
+#drawer{left:20px;bottom:20px;width:264px;max-height:calc(100% - 90px);overflow:auto;padding:6px 16px 8px}#drawer h2{font-size:12px;font-weight:400;opacity:.6;margin:10px 0 0}#drawer .row{justify-content:flex-start;flex-wrap:wrap}
+#knobs{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center}#tightbox{display:contents}
+#clip{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));padding:16px 16px 12px}#clip video{display:block;width:100%;max-height:min(340px,42vh);background:#d9d9d9;margin-bottom:8px}#clip label{display:grid;grid-template-columns:5.5em 1fr 4em;align-items:center;gap:8px;font-variant-numeric:tabular-nums}#clip .row{margin:8px 0 0}#clip select{grid-column:2/4;font:inherit;height:32px;background:none;border:1px solid #15161a55;color:inherit}
+#clip.work{top:20px;left:auto;right:20px;transform:none;width:228px;padding:10px 10px 4px}#clip.work video{margin-bottom:4px}
 #pad{right:20px;bottom:calc(var(--nav,60px) + 8px);width:min(340px,calc(100vw - 40px))}#pad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border-bottom:1px solid #15161a55;margin-bottom:6px}#pad label{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
-#out{right:20px;bottom:calc(var(--nav,60px) + 8px);padding:4px 8px}#out button{justify-content:flex-start;width:100%}
+#out{left:50%;transform:translateX(-50%);bottom:calc(var(--nav,60px) - 62px);padding:4px 8px;width:290px}#out button{justify-content:space-between;width:100%}#out small{opacity:.6;font-size:12px}
 #lib{left:0;right:0;bottom:var(--nav,60px);border-width:1px 0;padding:14px 20px 0}#lib ul{list-style:none;margin:0;padding:0 0 4px;display:flex;gap:10px;overflow-x:auto}#lib li{flex:none;width:128px}#lib .tile{width:128px;height:112px;padding:0;opacity:1}#lib img{width:100%;height:100%;object-fit:contain}#lib .row{align-items:center;margin:0 -9px 0 0}#lib p{margin:0}
-@media(max-width:760px){nav{gap:0;padding:0 7px max(4px,env(safe-area-inset-bottom))}nav{justify-content:space-between}nav>div:nth-child(2){margin:0;order:2}nav>div:nth-child(3){order:3}nav button{padding:0 5px;min-width:36px}#clip video{max-height:20vh}#knobs{left:16px;grid-template-columns:auto 84px;gap:0 8px}input[type=range]{height:30px}#say{text-align:left;top:9px;left:56px;right:16px;line-height:1.4}}
+.still #mini,.still #tools{display:none}
+@media(max-width:760px){
+#say{left:16px;right:140px;top:60px;transform:none;width:auto;max-width:none;text-align:left;font-size:17px}
+#mini{right:14px;top:14px;width:112px}#mini figcaption{font-size:12px}
+nav{padding:0 8px max(10px,env(safe-area-inset-bottom));gap:6px}
+#tools{width:100%;justify-content:space-between}#tools button{min-width:0;flex:1;padding:2px 0;font-size:12px}#tools span{margin:0 3px}
+#acts{width:100%;gap:2px}#acts .main{flex:1;padding:0 8px}#acts button:not(.main){padding:0 8px}
+#drawer{left:0;right:0;bottom:0;width:auto;max-height:46vh;border-width:1px 0 0;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#clip.work{width:150px;top:12px;right:12px}
+input[type=range]{height:32px}}
+@media(max-height:620px){#tools button{height:48px}#tools svg{height:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="化石，拖着转，点一下敲开"></canvas>
+<canvas id="c" aria-label="影片叠成的一块，按住拖动就能挖开"></canvas>
+<div id="ring" aria-hidden="true"></div>
 <p id="say" role="status"></p>
-<button id="why" aria-label="怎么玩" aria-expanded="false" aria-controls="help">?</button>
-<div id="help" class="box" role="dialog" aria-label="怎么玩" hidden>
-<p><b>把一段影片压成一块石头。</b>影片的每一格画面是一张薄片，一张压一张叠起来：最底下是开头，最上面是结尾，侧面就是中间过去的时间。</p>
-<p>所以往下挖，就是挖回更早的时候。</p>
-<dl>
-<dt>1 放影片</dt><dd>挑几秒，按“压成石头”。也可以用摄像头现场录 10 秒。</dd>
-<dt>2 点一下石头</dt><dd>挖掉一块，里面露出的是更早的画面。拖着可以转，滚轮放大。</dd>
-<dt>3 斜着切</dt><dd>朝着你的这边切下去一刀，切面上一头是现在，一头是过去。转个方向再切，画面就不一样。“波纹”是一圈现在、一圈过去。</dd>
-<dt>4 只留动的</dt><dd>不动的背景剪掉，只剩在动的东西，它走过的路变成它的身体。镜头不晃的影片剪得最干净。</dd>
-<dt>5 存</dt><dd>存成图，透明底可以拿去做拼贴；“摊平”是从正上方看，一张照片里同时有好几个时候；也能存成视频，看它一层层长出来。</dd>
-</dl>
-<p style="margin-top:12px">“时间”拉回去，看它压到一半的样子。“弄乱”会让石头断开、错位，混进上一块的画面。影片只在你的电脑里处理，不上传。</p><p>试压实示例后，切到「切面」拖动压力。重复的位置会收成薄缝，移动的痕迹还留着厚度。</p>
-<div class="row"><button data-shut>知道了</button></div>
-</div>
-<div id="knobs">
-<label for="open">时间</label><input id="open" type="range" min="1" max="100" step="0.5" value="100">
-<label for="high">拉长</label><input id="high" type="range" min="25" max="220" value="75">
-<label for="slope">斜着切</label><input id="slope" type="range" min="0" max="100" value="0">
-<label for="wave">波纹</label><input id="wave" type="range" min="0" max="100" value="0">
-<label for="crumble">弄乱</label><input id="crumble" type="range" min="0" max="100" value="0">
-<div id="tightbox" hidden><label for="tight">多留点</label><input id="tight" type="range" min="10" max="90" value="50"></div>
+<button id="why" aria-label="说明" aria-expanded="false" aria-controls="help">?</button>
+<button id="lang"><span data-l="zh" class="on">中</span>&nbsp;/&nbsp;<span data-l="en">EN</span></button>
+<figure id="mini" hidden><div><canvas aria-label="原来的影片"></canvas><i></i></div><b></b><figcaption>原来的影片</figcaption></figure>
+<div id="help" class="box" role="dialog" aria-label="说明" hidden>
+<p>影片的每一格画面是一张薄片，一张压一张叠起来。最底下是开头，最上面是结尾。</p>
+<details open><summary>挖</summary><p>按住拖动，挖出来的是更早的画面。右上角会告诉你挖到了第几秒。在同一处再挖一次，就更深。点一下会掉下一整块。</p></details>
+<details><summary>转着看</summary><p>点“转”再拖，或者直接拖旁边的空白。滚轮或两指放大。</p></details>
+<details><summary>斜切、波纹、只留动的</summary><p>斜切：一头是结尾，另一头是开头。先转个方向再切，结果不一样。波纹：一圈早，一圈晚。只留动的：不动的背景拿掉，动过的东西连成一条。镜头不晃的影片最干净。</p></details>
+<details><summary>活起来</summary><p>让里面的时间一直往上流。整块的时候，切面和坑里的画面会自己动；“只留动的”时候，那条东西会自己爬。活着的时候也能挖、能转。</p></details>
+<details><summary>存</summary><p>可以存成图、透明底的图、从正上方看的照片、线稿，或者一段转着长出来的视频。</p></details>
+<details><summary>更多里有什么</summary><p>拉长、弄乱、换成白石头或线条，翻出以前压过的。“化石成片”把它放回成影片，每一格都带着前面留下的痕迹；“压实”会把重复的画面压薄，只有动过的地方还厚着。</p></details>
+<p style="margin-top:11px">影片只在你自己的设备里处理，不上传。</p>
+<div class="row"><button data-shut>收起</button></div>
 </div>
 <div id="clip" class="box" role="dialog" aria-label="挑一段" hidden>
 <video muted playsinline></video><p></p>
-<div id="range"><label for="from">从哪开始<input id="from" type="range" min="0" max="100" step="0.1" value="0"><span></span></label><label for="len">压多长<input id="len" type="range" min="2" max="60" step="0.5" value="8"><span></span></label><label>取层密度<select id="detail"><option value="normal">标准 · 最多 100 层</option><option value="fine">细叠 · 最多 180 层</option></select></label></div>
-<div class="row"><button id="press">压成石头</button><button id="flip" hidden>换镜头</button><button id="stop">算了</button></div>
+<div id="range"><label for="from">从哪开始<input id="from" type="range" min="0" max="100" step="0.1" value="0"><span></span></label><label for="len">压多长<input id="len" type="range" min="2" max="60" step="0.5" value="8"><span></span></label><label>层数<select id="detail"><option value="normal">标准，最多 100 层</option><option value="fine">细一点，最多 180 层</option></select></label></div>
+<div class="row"><button id="stop">算了</button><button id="flip" hidden>换镜头</button><button id="press" class="main">压成石头</button></div>
 </div>
 <div id="pad" class="box" role="dialog" aria-label="自己的线" hidden>
 <p>从左往右画一段</p><canvas></canvas><label for="unit">大小<input id="unit" type="range" min="6" max="60" value="20"></label>
 <div class="row"><button id="plain">不用线了</button><button data-shut>收起</button></div>
 </div>
-<div id="out" class="box" role="dialog" aria-label="存" hidden><button data-out="png">图，灰底</button><button data-out="clear">图，透明底</button><button data-out="flat">摊平成一张照片</button><button data-out="svg">线稿 SVG</button><button data-out="film">边长边转的视频</button></div>
+<div id="out" class="box" role="dialog" aria-label="存" hidden><button data-out="png">现在这个样子<small>图</small></button><button data-out="clear">现在这个样子<small>图，透明底</small></button><button data-out="flat">从正上方看<small>一张平的照片</small></button><button data-out="film">转着长出来<small>视频</small></button><button data-out="live">活着的样子<small>视频，可以循环</small></button><button data-out="svg">线稿<small>SVG</small></button><button data-shut>收起</button></div>
 <div id="lib" class="box" role="dialog" aria-label="以前的" hidden><ul></ul><div class="row"><p></p><button data-shut>收起</button></div></div>
+<div id="drawer" class="box" role="dialog" aria-label="更多" hidden>
+<div class="row" style="justify-content:space-between;align-items:center"><span style="padding-left:9px">更多</span><button data-shut>收起</button></div>
+<div id="knobs">
+<label for="open">叠到哪</label><input id="open" type="range" min="1" max="100" step="0.5" value="100">
+<label for="high">拉长</label><input id="high" type="range" min="25" max="220" value="75">
+<label for="slope">斜切</label><input id="slope" type="range" min="0" max="100" value="0">
+<label for="wave">波纹</label><input id="wave" type="range" min="0" max="100" value="0">
+<label for="crumble">弄乱</label><input id="crumble" type="range" min="0" max="100" value="0">
+<div id="tightbox" hidden><label for="tight">多留点</label><input id="tight" type="range" min="10" max="90" value="50"></div>
+</div>
+<div class="row"><button id="play">重新叠一遍</button><button id="reroll" hidden>再乱一次</button><button id="plate" hidden>垫照片</button></div>
+<h2>样子</h2>
+<div class="row"><button data-look="film" aria-pressed="true">影像</button><button data-look="stone">白石头</button><button data-look="line">只有线</button><button id="line" aria-expanded="false" aria-controls="pad" hidden>自己的线</button></div>
+<h2>放回成影片</h2>
+<div class="row"><button id="open-replay" aria-expanded="false" aria-controls="replay">化石成片</button><button id="try-strata">压实示例</button></div>
+<h2>别的石头</h2>
+<div class="row"><button id="buried" aria-expanded="false" aria-controls="lib">以前压过的</button><button id="any">随便来一个</button></div>
+</div>
 <nav>
-<div><button id="file">放影片</button><button id="cam">摄像头</button><button id="try-strata">试压实示例</button><button id="any" class="optional">随便来一个</button></div>
-<div><button id="play">放一遍</button><button id="open-replay" aria-expanded="false" aria-controls="replay">化石成片</button><button data-cut="whole" aria-pressed="true">整块</button><button data-cut="move">只留动的</button><button id="plate" hidden>垫照片</button><button id="reroll" hidden>再乱一次</button><button id="line" aria-expanded="false" aria-controls="pad" hidden>自己的线</button><button id="mend" hidden>补回去</button></div>
-<div><button data-look="film" aria-pressed="true">影像</button><button data-look="stone">白石头</button><button data-look="line">只有线</button></div>
-<div><button id="buried" aria-expanded="false" aria-controls="lib">以前的</button><button id="save" aria-expanded="false" aria-controls="out" hidden>存</button></div>
+<div id="tools">
+<button id="dig" aria-pressed="true"><svg viewBox="0 0 30 28"><path class="k" d="M3 9 15 3l12 6v11l-12 6-12-6z"/><path d="M3 9l5 2.500c2 5 6 6 8 2.500l11-5M15 26V16"/></svg>挖</button>
+<button id="turn" aria-pressed="false"><svg viewBox="0 0 30 28"><path class="k" d="M8 9l7-3.500L22 9v8l-7 3.500L8 17z"/><path d="M8 9l7 3.500L22 9M15 12.500v8M3 17c1 5 6 8 12 8s10-2 12-6m0 0-4 .5M27 19l1 4"/></svg>转</button>
+<span></span>
+<button data-shape="whole" data-cut="whole" aria-pressed="true"><svg viewBox="0 0 30 28"><path class="k" d="M3 9 15 3l12 6v11l-12 6-12-6z"/><path d="M3 9l12 6 12-6M15 15v11"/></svg>整块</button>
+<button data-shape="slope"><svg viewBox="0 0 30 28"><path class="k" d="M3 18 15 3l12 6v11l-12 6-12-6z"/><path d="M3 18l12 5L27 9M15 23v3"/></svg>斜切</button>
+<button data-shape="wave"><svg viewBox="0 0 30 28"><path class="k" d="M3 9c3-5 5 1 8-3s5-3 8 0 5 0 8 3v11l-12 6-12-6z"/><path d="M3 9c3-1 4 5 7 3s3 5 5 3 4 0 6-3 4 0 6-3M15 15v11"/></svg>波纹</button>
+<button data-shape="move" data-cut="move"><svg viewBox="0 0 30 28"><path d="M3 20l12 6 12-6-12-6z" stroke-dasharray="1.500 2.500"/><path class="k" d="M8 19C3 13 22 14 19 8c-1-3-6-3-7-6 5-2 12 0 13 5 2 8-12 7-11 13z"/></svg>只留动的</button>
+<span></span>
+<button id="alive" aria-pressed="false"><svg viewBox="0 0 30 28"><path class="k" d="M3 14C8 4 22 4 27 14 22 24 8 24 3 14z"/><circle cx="15" cy="14" r="4.500"/><path d="M8 7 6 3M15 5.500V1M22 7l2-4"/></svg>活起来</button>
+</div>
+<div id="acts"><button id="mend" hidden>退一步</button><button id="file" class="main">放一段自己的影片</button><button id="cam">用摄像头录</button><button id="save" aria-expanded="false" aria-controls="out" hidden>存</button><button id="more" aria-expanded="false" aria-controls="drawer">更多</button></div>
 </nav>
 <input id="pick" type="file" accept="video/*" hidden>
-<script src="stone.js?v=6"></script>
+<script src="stone.js?v=9"></script>
 <script src="ghost.js?v=6"></script>
 <script src="eye.js?v=8"></script>
-<script src="draw.js?v=6"></script>
+<script src="pond.js?v=1"></script>
+<script src="draw.js?v=9"></script>
 <script src="shelf.js?v=6"></script>
 <script src="film.js?v=6"></script>
-<script src="main.js?v=7"></script>
+<script src="lang.js?v=1"></script>
+<script src="main.js?v=9"></script>
 <script src="strata.js?v=1"></script>
 <script src="strata-view.js?v=1"></script>
 
@@ -113,6 +161,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 @media(max-width:520px){#replay{padding:9px 10px 3px}#replay .row{margin:0 -5px}#replay button{padding:0 5px}nav>div{flex-wrap:wrap;max-width:100%}}
 </style>
 <section class="box" id="replay" aria-label="化石成片" hidden>
+<p>把石头放回成影片，每一格都带着前面留下的痕迹。</p>
 <canvas aria-label="调整后的影片预览"></canvas>
 <label class="seek">进度<input id="replay-position" type="range" min="0" value="0"><output for="replay-position"></output></label><div id="replay-segments" aria-hidden="true"></div>
 <div class="row">
@@ -134,7 +183,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <label>调整<select id="replay-scope"><option value="all">整段</option><option value="part">局部或单层</option></select></label>
 </div>
 <div id="replay-bounds" hidden>
-<label>第<input type="number" min="1" id="replay-from" value="1">层</label><label>到第<input type="number" min="1" id="replay-to" value="1">层</label>
+<label>第 <input type="number" min="1" id="replay-from" value="1">层</label><label>到第<input type="number" min="1" id="replay-to" value="1">层</label>
 <button id="replay-at" type="button">选当前层</button>
 </div>
 <div>
