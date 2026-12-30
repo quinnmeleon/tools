@@ -19,9 +19,9 @@ const KINDS = { image: T('图', 'images'), video: T('影片', 'videos'), audio: 
 const FACILITIES = [
   { id: 'haunted-house', name: T('鬼屋', 'Haunted House'), place: T('Quinn 的个人网站', 'Quinn\'s website'), kind: 'door', url: LANG === 'en' ? 'https://quinnmeleon.github.io/' : 'https://quinnmeleon.github.io/zh/', look: 'house', wide: [216, 0], tall: [-48, 0] },
   { id: 'gesture-fossil', name: T('动作化石', 'Gesture Fossil'), place: T('过山车', 'roller coaster'), kind: 'ride', url: '../gesture-fossil/', look: 'fossil', wide: [-134, 0], tall: [4, 214],
-    eats: ['video'], spits: T('压过的影片、拓印、切面、石头的图', 'pressed films, rubbings, sections, pictures of the stone'), mark: T('化石', 'fossil'), own: '#any, #try-strata, #cam, #buried',
-    steps: [['#press', T('压成石头', 'Press it into stone')], ['#open-replay', T('打开化石成片', 'Open the fossil film')], ['#replay summary', T('翻开叠层设置', 'Unfold the layer settings')], ['#replay-ink', T('勾上叠加线描', 'Turn on line drawing')], ['#replay-export', T('导出平面影片', 'Export the flat film')]],
-    dares: [T('只留动的那部分，别的都不要。', 'Keep only what moves. Drop the rest.'), T('叠法改成淡出，残影留长一点。', 'Set the layers to fade, and let the ghosts linger.'), T('把影像关掉，只剩线描。', 'Turn the picture off. Lines only.')] },
+    eats: ['video'], spits: T('活过来的影片、压平的影片、石头的图', 'living films, flat films, pictures of the stone'), mark: T('化石', 'fossil'), own: '#any, #try-strata, #cam, #buried',
+    steps: [['#press', T('压成石头', 'Press it into stone')], ['#c', T('按住拖动，挖开它', 'Hold and drag to dig in')], ['#alive', T('让它活起来', 'Bring it to life')], ['#save', T('点存', 'Press save')], ['[data-out="live"]', T('挑「活着的样子」，会吐影片', 'Pick “Awake” to get a video')]],
+    dares: [T('只留动的那部分，别的都不要。', 'Keep only what moves. Drop the rest.'), T('只挖一个洞，一直挖到最早那一刻。', 'Dig one hole, all the way down to the first moment.'), T('斜着切开，再让它活起来。', 'Cut it on a slope, then wake it up.')] },
   { id: 'time-mold', name: T('时间霉菌', 'Time Mold'), place: T('菌子洞', 'mushroom cave'), kind: 'ride', url: '../time-mold/', look: 'mold', wide: [-180, 94], tall: [0, 306],
     eats: ['video', 'image'], spits: T('长了霉的图、只有霉的透明图、录像', 'mouldy pictures, mould on its own, recordings'), mark: T('霉', 'mold'), own: '#clips button, #cam',
     steps: [['#c', T('在画面上点几处，种霉', 'Tap a few spots to plant mould')], ['', T('等它长开', 'Let it spread')], ['#save', T('存图，或者录像', 'Save an image, or record')]],
