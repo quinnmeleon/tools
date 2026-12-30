@@ -14,7 +14,7 @@ const Steady = () => {
   const mean = a => { let s = 0; for (const v of a) s += v; return s / a.length; };
   let rgb = null;
   const look = (video, dt) => { // 返回 {off 镜头挪到哪, gain 明暗补偿, speed, cut 换了场景}
-    const h = Math.max(24, Math.min(140, Math.round((W * video.videoHeight) / video.videoWidth)));
+    const h = Math.max(24, Math.min(140, Math.round((W * (video.videoHeight || video.height)) / (video.videoWidth || video.width))));
     if (h !== H || !small) { H = h; [big, bx] = mk(W * 4, H * 4); [small, sx] = mk(W, H); ref = null; }
     bx.drawImage(video, 0, 0, W * 4, H * 4); sx.imageSmoothingQuality = 'high'; sx.drawImage(big, 0, 0, W, H); rgb = sx.getImageData(0, 0, W, H).data;
     const C = new Float32Array(W * H); for (let i = 0, k = 0; i < C.length; i++, k += 4) C[i] = (rgb[k] * 0.3 + rgb[k + 1] * 0.59 + rgb[k + 2] * 0.11) / 255;
@@ -48,5 +48,5 @@ const Steady = () => {
       let m = -1, best = 0; q.forEach((v, i) => { const x = ((i % bw) + 0.5) * B / W, y = (((i / bw) | 0) + 0.5) * B / H, k = v * (1 + 1.2 * Math.exp(-((x - prey[0]) ** 2 + (y - prey[1]) ** 2) * 60)) * (1 - 0.5 * Math.hypot(x - 0.5, y - 0.5)); if (k > best) { best = k; m = i; } });
       if (m >= 0 && best > 0.8) { let X = ((m % bw) + 0.5) * B, Y = (((m / bw) | 0) + 0.5) * B; for (let it = 0; it < 4; it++) { let a = 0, b = 0, c = 0; for (let y = Math.max(0, (Y - 9) | 0); y < Math.min(H, Y + 9); y++) for (let x = Math.max(0, (X - 9) | 0); x < Math.min(W, X + 9); x++) { const v = Math.max(0, raw[y * W + x] / 255 - hi); a += v; b += v * x; c += v * y; } if (a > 0) { X = b / a; Y = c / a; } } const jump = Math.hypot(X / W - prey[0], Y / H - prey[1]) > 0.2, k = jump ? 1 : Math.min(1, dt * 9); if (jump && ++miss < 12 && bred) ; else { miss = 0; prey[0] += (X / W - prey[0]) * k; prey[1] += (Y / H - prey[1]) * k; } bred += dt; } }
     saved += dt; if (own && saved > 6) { saved = 0; keep(); } };
-  return { look, learn, source, forget, tex, N, get edge() { return [lo, hi]; }, prey, get bred() { return bred; }, get bored() { return bored; } };
+  return { look, learn, source, forget, tex, N, get grid() { return rgb && { data: rgb, w: W, h: H }; }, get edge() { return [lo, hi]; }, prey, get bred() { return bred; }, get bored() { return bored; } };
 };

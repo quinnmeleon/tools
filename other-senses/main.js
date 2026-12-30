@@ -1,71 +1,40 @@
 {
   const $ = id => document.getElementById(id);
-  const canvas = $('c'), eye = Sense(canvas), touch = matchMedia('(pointer:coarse)').matches;
-  const video = document.createElement('video'), hand = document.createElement('canvas');
-  hand.width = 480; hand.height = 270;
-  video.className = 'src'; video.muted = video.playsInline = video.loop = true; document.body.append(video);
-  const S = {effects:new Set([2]), amount:Array(8).fill(1), plain:false, mirror:false};
-  const NAMES = ['失明', '缺席', '变化', '迟到', '复眼', '软', '繁殖', '变色'];
-  const TIPS = ['把手停住，等它慢慢消失。', '把手停一会儿，再移开看留下的影子。', '动一下再停住，只看正在变的地方。', '挥手，看看颜色怎么追上它。', '手拿走后，找找哪只眼还看得见。', '挥手拖弯身边的画面。', '把一件有颜色的东西移进来，看它在周围复制。', '对着一处多看一会儿，等颜色从那里变起。'];
-  const KNOBS = ['忘记速度', '影子时长', '动作灵敏度', '颜色时差', '各眼时差', '拉扯力度', '复制数量', '变色速度'];
-  const PRESETS = {absence:[1,2], eyes:[4,5], echo:[1,3]};
+  const canvas = $('c'), touch = matchMedia('(pointer:coarse)').matches;
+  let eye = null; try { eye = Engine(canvas); } catch (e) { console.warn(e); } eye ||= Plain(canvas); // 浏览器不支持 WebGL2 时用 plain.js 的简单画法
+  const video = document.createElement('video'), still = document.createElement('canvas'), inset = $('human').getContext('2d');
+  video.className = 'src'; video.muted = video.playsInline = video.loop = true; video.setAttribute('playsinline', ''); video.setAttribute('muted', ''); document.body.append(video);
+  const S = { being: 2, veil: -1, form: -1, plain: false, mirror: false };
+  // 名字，它和人差在哪，怎么玩
+  const BEINGS = [null,
+    ['缝', '它只有一条缝，没有左右，只有先后。', '中间是现在，往两边是过去。不动的被拉成条纹，经过的才有形状。'],
+    ['翻', '它看见的里外是反的。', '画面中间那个东西变成天，把整个世界包在里面。'],
+    ['千眼', '它有几十只眼，每只活在不同的时刻。', '同一个东西，有的眼里还没来，有的眼里已经走了。'],
+    ['钉', '它不知道自己会动，以为是世界在动。', '动的东西钉在正中间，世界绕着它转。离它越远，看到的越旧。'],
+    ['空', '在场的，它看不见。只看得见已经走了的。', '等东西离开，或者把它拿走，影子才浮出来。'],
+    ['反', '它觉得不动的才是活的，会动的都是石头。', '墙和地在蠕动，走过的东西一格一格冻成灰的。'],
+    ['多', '它越在意什么，那东西就越多。', '找出画面里最少见的，让它长满。多看一会儿。'],
+    ['堆', '它不知道东西在哪里，只知道有多少。', '世界碎成一粒粒，按颜色排队：最少的在中心，最多的在外圈。']];
+  const LAYERS = [['veil', 0, '失明', '看得越多的颜色，越快消失。'], ['veil', 2, '变化', '只剩正在变的地方。'], ['form', 3, '迟到', '红的先到，蓝的最晚。'], ['form', 5, '软', '动的东西拖着周围走，看久了往下淌。'], ['form', 7, '变色', '看久了的地方长出另一层皮。']];
   let peek = false, compare = false, stream = null, facing = 'environment', url = '', last = 0, seenAt = -1;
-  let kind = 'hand', slow = 0, demoTime = 0, frozen = false, sourceRequest = 0;
+  let kind = 'collection', slow = 0, frozen = false, sourceRequest = 0;
   let rec = null, sayT = 0, raf = 0;
-  const say = (text, ms = 4200) => {
-    $('say').textContent = text; $('say').classList.add('on'); clearTimeout(sayT);
+  const t = Lang.t, say = (text, ms = 4200) => {
+    $('say').textContent = t(text); $('say').classList.add('on'); clearTimeout(sayT);
     if (ms) sayT = setTimeout(() => $('say').classList.remove('on'), ms);
   };
   const paint = () => { if (eye?.ready) eye.draw(S, canvas.width, canvas.height); };
-  const tell = () => {
-    const last = [...S.effects].at(-1);
-    say(last == null ? '现在是原片。' : TIPS[last]);
-  };
   const mark = () => {
-    document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', S.effects.has(+b.dataset.s)));
-    $('active-summary').textContent = S.effects.size ? '已启用 · ' + [...S.effects].map(i => NAMES[i]).join('＋') : '感官组合';
-    $('active-select').replaceChildren();
-    for (const i of S.effects) {
-      const row = document.createElement('label'), span = document.createElement('span'), slider = document.createElement('input'), remove = document.createElement('button');
-      span.textContent = NAMES[i] + ' · ' + KNOBS[i];
-      slider.type = 'range'; slider.min = .45; slider.max = 2; slider.step = .05; slider.value = S.amount[i];
-      slider.setAttribute('aria-label', NAMES[i] + ' ' + KNOBS[i]);
-      slider.oninput = () => { S.amount[i] = +slider.value; request(); };
-      remove.textContent = '关掉'; remove.setAttribute('aria-label','关掉' + NAMES[i]);
-      remove.onclick = () => { choose(i); document.querySelector(`[data-s="${i}"]`).focus({preventScroll:true}); };
-      row.append(span, slider); const controls = document.createElement('div');
-      controls.className = 'sense-control'; controls.append(row, remove); $('active-select').append(controls);
-    }
-    if (S.effects.size) {
-      const clear = document.createElement('button'); clear.textContent = '清空效果';
-      clear.onclick = () => { S.effects.clear(); $('sense-preset').value = ''; mark(); tell(); };
-      $('active-select').append(clear);
-    }
-    try { localStorage.setItem('other-senses-stack', JSON.stringify({effects:[...S.effects], amount:S.amount})); } catch {}
-    request();
+    document.querySelectorAll('[data-b]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.b === S.being));
+    document.querySelectorAll('[data-l]').forEach(b => { const [k, v] = LAYERS[b.dataset.l]; b.setAttribute('aria-pressed', S[k] === v); });
+    const [, big, small] = BEINGS[S.being]; $('what').replaceChildren(Object.assign(document.createElement('b'), { textContent: t(big) }), Object.assign(document.createElement('span'), { textContent: t(small) }));
+    try { localStorage.setItem('other-senses-v4', JSON.stringify([S.being, S.veil, S.form])); } catch {}
+    fit(); request();
   };
-  const choose = i => {
-    const off = S.effects.delete(i);
-    if (!off) S.effects.add(i);
-    $('sense-preset').value = ''; mark();
-    say(off ? NAMES[i] + '已关。' : TIPS[i]);
-  };
-  for (const button of document.querySelectorAll('[data-s]')) button.onclick = () => choose(+button.dataset.s);
-  $('sense-preset').onchange = () => {
-    const preset = PRESETS[$('sense-preset').value];
-    if (preset) { S.effects = new Set(preset); mark(); tell(); }
-  };
-  $('dice').onclick = () => {
-    const order = [...Object.values(PRESETS)];
-    S.effects = new Set(order[Math.floor(Math.random() * order.length)]);
-    $('sense-preset').value = ''; mark(); tell();
-  };
-  $('compare').onclick = () => {
-    compare = !compare;
-    $('compare').setAttribute('aria-pressed', compare);
-    $('compare').textContent = compare ? '回到效果' : '看原片';
-    S.plain = compare || peek; paint();
-  };
+  document.querySelectorAll('[data-b]').forEach(b => (b.onclick = () => { S.being = +b.dataset.b; mark(); }));
+  document.querySelectorAll('[data-l]').forEach(b => (b.onclick = () => { const [k, v, , t] = LAYERS[b.dataset.l], on = S[k] !== v; S[k] = on ? v : -1; mark(); say(on ? t : '这一层拿掉了。'); }));
+  $('dice').onclick = () => { let b; do b = 1 + Math.floor(Math.random() * 8); while (b === S.being); S.being = b; S.veil = S.form = -1; if (eye.rich && Math.random() < 0.6) { const [k, v] = LAYERS[Math.floor(Math.random() * LAYERS.length)]; S[k] = v; } mark(); };
+  $('human').onclick = () => { compare = !compare; $('human').setAttribute('aria-pressed', compare); S.plain = compare || peek; paint(); say(compare ? '这是人看到的。再点小图回去。' : '回到它的眼睛里。'); };
 
   const fit = () => {
     if (rec) return;
@@ -77,6 +46,7 @@
   function request() {
     if (!raf && !document.hidden) raf = requestAnimationFrame(step);
   }
+  const show = src => { const W = src.videoWidth || src.width, H = src.videoHeight || src.height, c = $('human'), k = Math.min(1, 240 / Math.max(W, H)), a = Math.round(W * k), b = Math.round(H * k); if (c.width !== a || c.height !== b) { c.width = a; c.height = b; } inset.setTransform(S.mirror ? -1 : 1, 0, 0, 1, S.mirror ? a : 0, 0); inset.drawImage(src, 0, 0, a, b); };
   function step(now) {
     raf = 0;
     if (document.hidden || frozen) return;
@@ -85,19 +55,17 @@
     if (gap < 1 / 25) return;
     const dt = Math.min(.12, gap); last = now;
     const t0 = performance.now();
-    if (kind === 'hand') {
-      demoTime += dt;
-      if (demoTime > 6.5) { demoTime = 0; eye.wipe(); }
-      drawSenseDemo(hand, demoTime); eye.feed(hand, dt);
-    } else if (video.readyState >= 2 && video.videoWidth && video.currentTime !== seenAt) {
-      if (seenAt >= 0 && (video.currentTime + .04 < seenAt || video.currentTime - seenAt > .8)) eye.wipe();
-      seenAt = video.currentTime; eye.feed(video, dt);
-    } else return;
+    if (kind === 'still') { eye.feed(still, dt, S); show(still); }
+    else if (video.readyState >= 2 && video.videoWidth && video.currentTime !== seenAt) { seenAt = video.currentTime; eye.feed(video, dt, S); show(video); }
+    else return;
     S.plain = compare || peek;
     paint();
     slow = slow * .92 + (performance.now() - t0 > 29 ? .08 : 0);
     if (slow > .38) { slow = 0; eye.shrink(); }
   }
+
+  const words = () => { $('cam').textContent = t(kind === 'camera' ? '关掉摄像头' : '打开摄像头'); if (got) $('save').textContent = t(got.clear ? '存图' : '存影片'); };
+  $('lang').onclick = () => { Lang.flip(); words(); mark(); $('say').classList.remove('on'); };
 
   const stop = () => {
     stream?.getTracks().forEach(t => t.stop()); stream = null;
@@ -105,15 +73,18 @@
     if (url) URL.revokeObjectURL(url); url = '';
   };
   const begin = what => {
-    kind = what; seenAt = -1; last = 0; eye.wipe();
+    kind = what; seenAt = -1; last = 0; eye.source(what !== 'collection');
     S.mirror = what === 'camera' && facing === 'user';
     $('turn').hidden = what !== 'camera' || !touch;
-    $('cam').textContent = what === 'camera' ? '关掉摄像头' : '打开摄像头';
+    words();
     request();
   };
-  const demo = () => {
-    sourceRequest++; stop(); demoTime = 0; begin('hand');
-    drawSenseDemo(hand, 0); eye.feed(hand, 0); paint(); tell();
+  const demo = async () => {
+    try {
+      const id = sourceRequest, response = window.DEMO ? null : await fetch('demo.mp4');
+      if (response && !response.ok) throw Error('Example unavailable'); const blob = response ? await response.blob() : new Blob([Uint8Array.from(atob(window.DEMO), c => c.charCodeAt(0))], { type: 'video/mp4' });
+      if (id === sourceRequest) await loadBlob(blob, 'collection');
+    } catch (e) { console.warn(e); say('示例打不开。放一段影片、一张图，或者打开摄像头。', 0); }
   };
   const loadVideo = () => new Promise((resolve, reject) => {
     const clear = () => { clearTimeout(timer); video.removeEventListener('loadeddata', loaded); video.removeEventListener('error', failed); };
@@ -130,10 +101,10 @@
     catch (error) { if (id !== sourceRequest) return; throw error; }
     if (id !== sourceRequest) return;
     await video.play().catch(() => {}); if (id !== sourceRequest) return;
-    begin(kind); tell();
+    begin(kind);
   };
   const camera = async () => {
-    if (!navigator.mediaDevices?.getUserMedia) return say('这里开不了摄像头，可以用「放影片」。');
+    if (!navigator.mediaDevices?.getUserMedia) return say('这里开不了摄像头，可以用「放影片或图」。');
     const id = ++sourceRequest;
     try {
       stream?.getTracks().forEach(t => t.stop());
@@ -143,15 +114,17 @@
       const ready = loadVideo(); video.play().catch(() => {}); await ready;
       if (id !== sourceRequest) return;
       got.getVideoTracks()[0].onended = () => { if (stream === got) demo(); };
-      begin('camera'); tell();
+      begin('camera'); say('对着一个会动的东西，等几秒。');
     } catch (error) {
       if (id !== sourceRequest) return;
       demo();
-      say(error?.name === 'NotFoundError' ? '没有找到摄像头，可以用「放影片」。' : '摄像头未能打开。可以检查权限，或用「放影片」。', 8000);
+      say(error?.name === 'NotFoundError' ? '没有找到摄像头，可以用「放影片或图」。' : '摄像头未能打开。可以检查权限，或用「放影片或图」。', 8000);
     }
   };
+  const picture = async file => { const id = ++sourceRequest, u = URL.createObjectURL(file); try { const i = new Image(); i.src = u; await i.decode(); if (id !== sourceRequest) return; stop(); const k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)); still.width = Math.max(2, Math.round(i.naturalWidth * k)); still.height = Math.max(2, Math.round(i.naturalHeight * k)); still.getContext('2d').drawImage(i, 0, 0, still.width, still.height); begin('still'); if ([1, 5].includes(S.being)) say('「缝」和「空」要会动的画面，图片换别的种类看。', 7000); } finally { URL.revokeObjectURL(u); } };
   const put = file => {
-    if (file) loadBlob(file, 'film').catch(() => { demo(); say('打不开这段影片，试一段 MP4。'); });
+    if (!file) return; const pic = file.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic)$/i.test(file.name);
+    (pic ? picture(file) : loadBlob(file, 'film')).catch(() => { say(pic ? '打不开这张图，试 JPG 或 PNG。' : '打不开这段影片，试一段 MP4。', 7000); if (!url && !stream) demo(); });
   };
   $('demo').onclick = demo;
   $('cam').onclick = () => kind === 'camera' ? demo() : camera();
@@ -161,7 +134,7 @@
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); }
   };
   addEventListener('dragover', e => e.preventDefault());
-  addEventListener('drop', e => { e.preventDefault(); put([...e.dataTransfer.files].find(f => f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name))); });
+  addEventListener('drop', e => { e.preventDefault(); put([...e.dataTransfer.files].find(f => /^(video|image)\//.test(f.type) || /\.(mp4|mov|webm|m4v|jpe?g|png|webp)$/i.test(f.name))); });
   canvas.onpointerdown = e => { peek = true; S.plain = true; canvas.setPointerCapture(e.pointerId); paint(); };
   canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = () => { peek = false; S.plain = compare; paint(); };
   canvas.oncontextmenu = e => e.preventDefault();
@@ -171,50 +144,36 @@
     else $('ask').focus({preventScroll:true});
   };
   $('ask').onclick = () => how(true); $('how').querySelector('.x').onclick = () => how(false);
-  $('forget').onclick = () => { eye.wipe(); how(false); say('记忆已清空。'); request(); };
-  $('collection').onclick = async () => {
-    how(false);
-    try {
-      const response = window.DEMO ? null : await fetch('demo.mp4');
-      if (response && !response.ok) throw Error('Example unavailable');
-      await loadBlob(response ? await response.blob() : new Blob([Uint8Array.from(atob(window.DEMO), c => c.charCodeAt(0))], {type:'video/mp4'}), 'collection');
-    } catch { say('藏品示例暂时打不开，可以试手势。'); }
-  };
+  $('forget').onclick = () => { eye.forget(); how(false); say('都忘了，从头看起。'); request(); };
   addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('how').hidden) how(false); else if (!$('out').hidden) shut(); } });
 
   // —— 拍照、录影
   let dl = null, got = null, tick = 0; const inClaude = !!window.claude?.use; if (inClaude) window.claude.use('downloads').then(d => (dl = d));
-  const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${[...S.effects].map(i => NAMES[i]).join('') || '普通'}_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; };
+  const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${[BEINGS[S.being][0], ...LAYERS.filter(([k, v]) => S[k] === v).map(l => l[2])].map(t).join(Lang.en ? '-' : '').replace(/ /g, '-')}_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; };
   const give = async (blob, name) => {
     if (inClaude) { if (!dl) return say('这里存不了。截个屏，或者换到浏览器里打开。', 6000); try { await dl.save({ filename: name, data: blob }); return true; } catch (e) { if (e?.code !== 'declined') say('没有存下来，再点一次试试。'); return false; } }
     const f = new File([blob], name, { type: blob.type }); if (touch && navigator.canShare?.({ files: [f] })) try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true; };
-  const view = (el, G) => { got = G; const s = document.querySelector('.see'); s.replaceChildren(el); $('clear').hidden = !G.clear; $('save').textContent = G.clear ? '存图' : '存影片'; $('out').hidden = false; $('save').focus({ preventScroll: true }); };
+  const view = (el, G) => { got = G; const s = document.querySelector('.see'); s.replaceChildren(el); $('clear').hidden = !G.clear; $('save').textContent = t(G.clear ? '存图' : '存影片'); $('out').hidden = false; $('save').focus({ preventScroll: true }); };
   const shut = () => { $('out').hidden = true; const el = document.querySelector('.see').firstChild; if (el?.src) URL.revokeObjectURL(el.src); document.querySelector('.see').replaceChildren(); got = null; frozen = false; request(); };
   const png = (c, t = 'image/png', q) => new Promise(r => c.toBlob(r, t, q));
-  $('shot').onclick = async () => { if (!eye.ready || rec) return; frozen = true; const name = stamp(), P = { ...S, plain: compare || peek }, full = eye.shot(P, canvas.width, canvas.height, false), cut = eye.shot(P, canvas.width, canvas.height, true); const [a, b] = await Promise.all([png(full, 'image/jpeg', 0.94), png(cut)]); if (!a) { frozen = false; request(); return; } const i = new Image(); i.src = URL.createObjectURL(a); i.alt = '拍到的画面'; view(i, { full: [a, name + '.jpg'], clear: [b, name + '_透明底.png'] }); };
+  $('shot').onclick = async () => { if (!eye.ready || rec) return; frozen = true; const name = stamp(), P = { ...S, plain: compare || peek }, full = eye.shot(P, canvas.width, canvas.height, false), cut = eye.shot(P, canvas.width, canvas.height, true); const [a, b] = await Promise.all([png(full, 'image/jpeg', 0.94), png(cut)]); if (!a) { frozen = false; request(); return; } const i = new Image(); i.src = URL.createObjectURL(a); i.alt = t('拍到的画面'); view(i, { full: [a, name + '.jpg'], clear: [b, name + `_${t('透明底')}.png`] }); };
   $('save').onclick = async () => { if (got && (await give(...got.full))) say('存好了。'); }; $('clear').onclick = async () => { if (got && (await give(...got.clear))) say('存好了。'); }; $('drop').onclick = shut;
   const type = window.MediaRecorder && canvas.captureStream && ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!type) $('rec').hidden = true;
   $('rec').onclick = () => {
     if (rec) return rec.stop(); if (!eye.ready) return; const name = stamp(), bits = [], cs = canvas.captureStream(24); let t0 = performance.now(); try { rec = new MediaRecorder(cs, { mimeType: type, videoBitsPerSecond: 9e6 }); } catch { cs.getTracks().forEach(track => track.stop()); rec = null; return say('这个浏览器录不了影。'); }
-    const show = () => { const s = Math.floor((performance.now() - t0) / 1000); $('rec').textContent = `停 ${s}`; if (s >= 30) rec?.stop(); }; rec.ondataavailable = e => e.data.size && bits.push(e.data);
-    rec.onstop = () => { clearInterval(tick); rec = null; cs.getTracks().forEach(t => t.stop()); $('rec').textContent = '录影'; fit(); const b = new Blob(bits, { type: type.split(';')[0] }); if (!b.size) return say('没有录到，再试一次。'); const v = document.createElement('video'); v.src = URL.createObjectURL(b); v.controls = v.loop = v.muted = v.playsInline = v.autoplay = true; view(v, { full: [b, name + (b.type.includes('mp4') ? '.mp4' : '.webm')] }); };
+    const show = () => { const s = Math.floor((performance.now() - t0) / 1000); $('rec').textContent = `${t('停')} ${s}`; if (s >= 30) rec?.stop(); }; rec.ondataavailable = e => e.data.size && bits.push(e.data);
+    rec.onstop = () => { clearInterval(tick); rec = null; cs.getTracks().forEach(t => t.stop()); $('rec').textContent = t('录影'); fit(); const b = new Blob(bits, { type: type.split(';')[0] }); if (!b.size) return say('没有录到，再试一次。'); const v = document.createElement('video'); v.src = URL.createObjectURL(b); v.controls = v.loop = v.muted = v.playsInline = v.autoplay = true; view(v, { full: [b, name + (b.type.includes('mp4') ? '.mp4' : '.webm')] }); };
     rec.start(500); show(); tick = setInterval(show, 250); };
 
 
   if (!eye) { say('浏览器未能创建画布。请重新打开这个页面。', 0); }
   else {
-    addEventListener('resize', fit); fit();
-    try {
-      const saved = JSON.parse(localStorage.getItem('other-senses-stack'));
-      const previous = JSON.parse(localStorage.getItem('other-senses-pair'));
-      const enabled = saved?.effects || previous;
-      if (Array.isArray(enabled)) S.effects = new Set(enabled.filter(i => Number.isInteger(i) && i >= 0 && i < NAMES.length));
-      if (Array.isArray(saved?.amount)) S.amount = S.amount.map((v, i) => Math.max(.45, Math.min(2, Number(saved.amount[i]) || v)));
-    } catch {}
+    addEventListener('resize', fit); document.body.classList.toggle('plain', !eye.rich);
+    try { const l = JSON.parse(localStorage.getItem('other-senses-v4')); if (BEINGS[l?.[0]]) [S.being, S.veil, S.form] = l; } catch {}
     mark(); demo();
-    document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) { if (kind !== 'hand') video.play().catch(() => {}); request(); } });
-    document.addEventListener('pointerdown', () => { if (kind !== 'hand' && video.paused) video.play().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) { if (kind !== 'still') video.play().catch(() => {}); request(); } });
+    document.addEventListener('pointerdown', () => { if (url + stream && video.paused) video.play().catch(() => {}); });
   }
-  window.__cam = {S, eye, video};
+  window.__cam = {S, eye, video, show};
 }
