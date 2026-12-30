@@ -1,0 +1,41 @@
+// 中英两套字。页面里写的是中文，这里是对应的英文；?lang=en 直接开英文，点“中 / EN”会记住。
+const Lang = (() => {
+  const EN = {
+    '异种感官相机': 'Other Senses', '打开摄像头': 'Camera', '关掉摄像头': 'Camera off', '前后换': 'Flip', '放影片或图': 'Video or photo', '看示例': 'Example', '怎么玩': 'How it works', '相机画面': 'Camera view', '人看到的': 'What you see', '人看到的，点一下放大': 'What you see. Tap to enlarge', '拍照': 'Take a picture', '关上': 'Close', '拍到的': 'Your picture', '拍到的画面': 'Your picture',
+    '缝': 'Slit', '翻': 'Invert', '千眼': 'Eyes', '钉': 'Pinned', '空': 'Absent', '反': 'Stone', '多': 'More', '堆': 'Heap',
+    '再叠一层': 'Add a layer', '失明': 'Blind', '变化': 'Change', '迟到': 'Late', '软': 'Soft', '变色': 'Skin', '掷一下': 'Surprise me', '录影': 'Record', '停': 'Stop', '存图': 'Save picture', '存影片': 'Save video', '存透明底': 'Save cut-out', '不要': 'Discard', '透明底': 'cutout',
+    '它只有一条缝，没有左右，只有先后。': 'It sees through one slit. No left or right, only before and after.', '中间是现在，往两边是过去。不动的被拉成条纹，经过的才有形状。': 'The middle is now, the sides are the past. Still things smear into stripes. Only what passes gets a shape.',
+    '它看见的里外是反的。': 'It sees the world inside out.', '画面中间那个东西变成天，把整个世界包在里面。': 'The thing it cares about becomes the sky and wraps around everything else.',
+    '它有几十只眼，每只活在不同的时刻。': 'It has dozens of eyes, each living in a different moment.', '同一个东西，有的眼里还没来，有的眼里已经走了。': 'In some the thing hasn’t arrived yet. In others it has already left.',
+    '它不知道自己会动，以为是世界在动。': 'It has no idea it moves. It thinks the world does.', '动的东西钉在正中间，世界绕着它转。离它越远，看到的越旧。': 'Whatever moves is pinned to the centre and the world turns around it. Further out is longer ago.',
+    '在场的，它看不见。只看得见已经走了的。': 'It can’t see what is here. Only what has gone.', '等东西离开，或者把它拿走，影子才浮出来。': 'Wait for something to leave, or take it away, and it appears.',
+    '它觉得不动的才是活的，会动的都是石头。': 'To it, still things are alive and moving things are stone.', '墙和地在蠕动，走过的东西一格一格冻成灰的。': 'Walls and floors squirm. Anything that walks past freezes grey.',
+    '它越在意什么，那东西就越多。': 'The more it cares about a thing, the more of it there is.', '找出画面里最少见的，让它长满。多看一会儿。': 'It picks the rarest thing in view and lets it spread. Keep looking.',
+    '它不知道东西在哪里，只知道有多少。': 'It doesn’t know where things are, only how much there is.', '世界碎成一粒粒，按颜色排队：最少的在中心，最多的在外圈。': 'The world crumbles and sorts itself by colour, rarest in the middle, most common outside.',
+    '看得越多的颜色，越快消失。': 'The more it sees a colour, the sooner that colour vanishes.', '只剩正在变的地方。': 'Only what is changing stays visible.', '红的先到，蓝的最晚。': 'Red arrives first, blue last.', '动的东西拖着周围走，看久了往下淌。': 'Moving things drag their surroundings along. Stare and it starts to drip.', '看久了的地方长出另一层皮。': 'Whatever it stares at grows another skin.', '这一层拿掉了。': 'Layer removed.',
+    '这是人看到的。再点小图回去。': 'This is what you see. Tap the small picture to go back.', '回到它的眼睛里。': 'Back inside its eyes.', '示例打不开。放一段影片、一张图，或者打开摄像头。': 'The example won’t open. Add a video or photo, or turn on the camera.', '这里开不了摄像头，可以用「放影片或图」。': 'The camera isn’t available here. Use “Video or photo” instead.', '对着一个会动的东西，等几秒。': 'Point it at something that moves and wait a few seconds.', '没有找到摄像头，可以用「放影片或图」。': 'No camera found. Use “Video or photo” instead.', '摄像头未能打开。可以检查权限，或用「放影片或图」。': 'The camera didn’t open. Check its permission, or use “Video or photo”.', '「缝」和「空」要会动的画面，图片换别的种类看。': 'Slit and Absent need movement. Try another one with a photo.', '打不开这张图，试 JPG 或 PNG。': 'This photo won’t open. Try a JPG or PNG.', '打不开这段影片，试一段 MP4。': 'This video won’t open. Try an MP4.', '都忘了，从头看起。': 'All forgotten. Starting over.', '这里存不了。截个屏，或者换到浏览器里打开。': 'Saving isn’t possible here. Take a screenshot, or open this in a browser.', '没有存下来，再点一次试试。': 'That didn’t save. Try once more.', '存好了。': 'Saved.', '这个浏览器录不了影。': 'This browser can’t record.', '没有录到，再试一次。': 'Nothing was recorded. Try again.', '浏览器未能创建画布。请重新打开这个页面。': 'The page couldn’t start drawing. Please reopen it.',
+    '人看东西，默认了很多事：东西在一个地方，左边右边分得清，看见的是现在，在场的才看得见。下面八种“它”，每种都少了其中一样。': 'People take a lot for granted when they look: things have a place, left is not right, what you see is now, and only what is here can be seen. Each of these eight creatures lacks one of those.',
+    '选一种，对着会动的东西看几秒。角落的小图是人看到的，点它或按住画面可以对照。': 'Pick one and look at something that moves for a few seconds. The small picture is what you would see. Tap it, or hold the main view, to compare.',
+    '只有一条缝，没有左右，只有先后。画面中间是现在，往两边是过去。站着不动的被拉成条纹，走过去的才有形状。对着路口、鱼缸，或者自己慢慢走过镜头。': 'It sees through one slit. The middle of the picture is now and the sides are the past. Still things smear into stripes, passing things get a shape. Try a street, a fish tank, or panning slowly.',
+    '里外是反的。它在意的那个东西变成外壳，把世界包在里面，远处缩到正中间。对着一样小东西，凑近。': 'The thing it cares about becomes a shell with the world inside, and the far distance shrinks to the centre. Get close to something small.',
+    '几十只眼，每只活在不同的时刻。同一个东西，有的眼里还没来，有的已经走了。各看各的，想眨就眨。对着慢慢经过的东西。': 'Each eye lives in its own moment, looks its own way and blinks when it likes. Try something passing slowly.',
+    '不知道自己会动，以为是世界在动。动的东西钉在正中间，世界绕着它转，离得越远看到的越旧。对着一个在走的东西。': 'Whatever moves stays pinned to the centre while the world turns around it, older the further out you look. Try something walking.',
+    '在场的看不见，只看得见走了的。放一件东西几秒，再拿走。手机靠着什么别动。': 'What is here stays invisible. Leave an object in view for a few seconds, then take it away. Keep the camera still.',
+    '不动的才是活的，会动的都是石头。对着一面墙、一棵树，等什么从前面走过。': 'Still things writhe, moving things turn to stone. Point it at a wall or a tree and wait for something to pass.',
+    '越在意什么，那东西就越多。它会自己找画面里最少见的。对着一片单调里的一点颜色。': 'It finds the rarest thing in view by itself and multiplies it. Try one spot of colour in a dull scene.',
+    '不知道东西在哪里，只知道有多少。世界碎成一粒粒按颜色排：最少的在中心，最多的在外圈。对着哪里都行，换个地方，圈就重排。': 'It has no idea of place, only of amount. Rare colours gather in the middle, common ones outside. Point it anywhere, then somewhere else, and the rings rearrange.',
+    '「再叠一层」可以加在任何一种上面：失明（看多了的颜色消失）、变化（只剩在变的）、迟到（蓝色晚两秒）、软（往下淌）、变色（长出另一层皮）。失明和变化选一个，后三个选一个。': 'A layer goes on top of any creature. Blind: familiar colours vanish. Change: only what is changing stays. Late: blue arrives two seconds behind. Soft: things drip. Skin: another skin grows. Choose one of the first two and one of the last three.',
+    '圆钮拍照，“录影”最长 30 秒。照片可以存成透明底，直接拿去拼贴。': 'The round button takes a picture. Recordings run up to 30 seconds. Pictures can be saved as transparent cut-outs, ready for collage.',
+    '画面只在这台设备里处理，不会传出去。“失明”会记住看过的颜色，只记颜色，存在这个浏览器里。': 'Everything stays on this device. Blind remembers the colours it has seen, only the colours, in this browser.',
+    '让它全忘掉': 'Make it forget everything',
+    '这八种是编出来的，不是哪种动物真的这样看。示例影片用芝加哥艺术博物馆的公版藏品拼成：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。': 'These eight are invented. No real animal sees this way. The example film is made from public domain objects at the Art Institute of Chicago: a Fabergé stone snail, a gold frog from Panama and Egyptian scarabs, crawling over a fern cyanotype from around 1850.'
+  };
+  const asked = new URLSearchParams(location.search).get('lang'); let kept; try { kept = localStorage.getItem('quinn-lang'); } catch {}
+  let en = (asked === 'en' || asked === 'zh' ? asked : kept) === 'en'; const nodes = [];
+  const t = s => { if (en && !EN[s]) console.warn('no English:', s); return en ? EN[s] || s : s; };
+  const has = s => /[\u3400-\u9fff]/.test(s);
+  const find = () => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (has(n.data) && !['SCRIPT', 'STYLE'].includes(n.parentNode.tagName) && n.parentNode.id !== 'lang') nodes.push([n, n.data.trim(), 'data']); } document.querySelectorAll('[aria-label]').forEach(e => has(e.ariaLabel) && nodes.push([e, e.ariaLabel, 'ariaLabel'])); };
+  const put = () => { nodes.forEach(([n, s, k]) => (n[k] = t(s))); document.documentElement.lang = en ? 'en' : 'zh-CN'; document.title = t('异种感官相机'); const b = document.getElementById('lang'); b.textContent = en ? '中' : 'EN'; b.setAttribute('aria-label', en ? '中文' : 'English'); };
+  find(); put();
+  return { t, get en() { return en; }, flip() { en = !en; try { localStorage.setItem('quinn-lang', en ? 'en' : 'zh'); } catch {} const u = new URL(location); if (u.searchParams.has('lang')) { u.searchParams.set('lang', en ? 'en' : 'zh'); history.replaceState(null, '', u); } put(); } };
+})();
