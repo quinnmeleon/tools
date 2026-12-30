@@ -1,6 +1,8 @@
 'use strict';
 /* 园区的登记处。加一个设施、改名字和说明，都只改这个文件。
 
+   所有给人看的字都写成 T('中文', 'English')，见 lang.js。
+
    id      唯一编号，不要改（旧记录靠它找回来）
    name    名字              place  它在园区里是什么
    kind    ride = 在园区里打开，能收发素材；door = 一扇门，直接走过去；home = 园区自己的（双头虫、空地、本子）
@@ -12,51 +14,51 @@
    mark    结果名字后面加的一个字            dares  飞虫会出的题
    look    用哪只怪东西（creatures.js）      wide / tall  电脑上、手机上站在哪（像素，y=0 是地面，往下为正）
    吐出来的东西不用登记：工具里任何一次“下载”都会被园区接住。 */
-const STAGES = { raw: '原素材', process: '过程', work: '作品' };
-const KINDS = { image: '图', video: '影片', audio: '声音', file: '文件' };
+const STAGES = { raw: T('原素材', 'Raw'), process: T('过程', 'In progress'), work: T('作品', 'Finished') };
+const KINDS = { image: T('图', 'images'), video: T('影片', 'videos'), audio: T('声音', 'sound'), file: T('文件', 'files') };
 const FACILITIES = [
-  { id: 'haunted-house', name: '鬼屋', place: 'Quinn 的个人网站', kind: 'door', url: 'https://quinnmeleon.github.io/zh/', look: 'house', wide: [216, 0], tall: [-48, 0] },
-  { id: 'gesture-fossil', name: '动作化石', place: '过山车', kind: 'ride', url: '../gesture-fossil/', look: 'fossil', wide: [-134, 0], tall: [4, 214],
-    eats: ['video'], spits: '压过的影片、拓印、切面、石头的图', mark: '化石', own: '#any, #try-strata, #cam, #buried',
-    steps: [['#press', '压成石头'], ['#open-replay', '打开化石成片'], ['#replay summary', '翻开叠层设置'], ['#replay-ink', '勾上叠加线描'], ['#replay-export', '导出平面影片']],
-    dares: ['只留动的那部分，别的都不要。', '叠法改成淡出，残影留长一点。', '把影像关掉，只剩线描。'] },
-  { id: 'time-mold', name: '时间霉菌', place: '菌子洞', kind: 'ride', url: '../time-mold/', look: 'mold', wide: [-180, 94], tall: [0, 306],
-    eats: ['video', 'image'], spits: '长了霉的图、只有霉的透明图、录像', mark: '霉', own: '#clips button, #cam',
-    steps: [['#c', '在画面上点几处，种霉'], ['', '等它长开'], ['#save', '存图，或者录像']],
-    dares: ['只种一处，种在最暗的地方，等它自己长满。', '用切的，把长好的霉切成两半再存。', '不许种在主角身上，只能种旁边。'] },
-  { id: 'other-senses', name: '异种感官相机', place: '眼睛丛', kind: 'ride', url: '../other-senses/', look: 'senses', wide: [-234, 0], tall: [58, 0],
-    eats: ['video'], spits: '照片、录像', mark: '异感', own: '#demo, #cam, #collection',
-    steps: [['#senses', '点一种感官，再叠一种'], ['#shot', '拍照，或者点录影'], ['#save', '存图']],
-    dares: ['挑名字最看不懂的那种感官。', '两种叠着用，拍它最不像原来的那一刻。'] },
-  { id: 'breath-brush', name: '呼吸画笔', place: '两片肺', kind: 'ride', url: '../breath-brush/', look: 'breath', wide: [108, 0], tall: [-46, 430],
-    eats: ['image', 'audio'], input: { image: '#file', audio: '#tune-file' }, spits: '线描、画的过程', mark: '吹',
-    steps: [['#mic', '出声、放歌，或按住空格，它就画'], ['#save', '点存'], ['#png', '存图，或存视频']],
-    dares: ['闭着眼画二十秒，睁眼就存。', '把底图拿走，只留线。'] },
-  { id: 'living-brush', name: '活体画笔', place: '一团刺', kind: 'ride', url: '../living-brush/', look: 'brush', wide: [230, 94], tall: [48, 430],
-    eats: ['image'], spits: '长过的画、过程视频', mark: '长', own: '#mix, #lib button',
-    steps: [['[data-pen="4"]', '选一支笔，在画上拖'], ['#save', '等它长一会儿，存图']],
-    dares: ['让它烂到认不出来再存。', '只在边上长，中间不许碰。'] },
-  { id: 'micro-archaeology', name: '微观考古', place: '菊石', kind: 'ride', url: '../micro-archaeology/', look: 'shell', wide: [136, 94], tall: [-46, 512],
-    eats: ['image'], spits: '从图里长出来的东西', mark: '挖',
-    steps: [['#circle', '圈一小块，看里面长出什么'], ['#keep', '放进世界'], ['#photo', '存成一张图']],
-    dares: ['圈你觉得最没东西的那一块。', '圈三块，只留最丑的那只。'] },
-  { id: 'unruly-matter', name: '无法驯服的材料', place: '一坨泥', kind: 'ride', url: '../unruly-matter/', look: 'clay', wide: [136, 180], tall: [48, 512],
-    eats: ['image'], spits: '揉坏了的图', mark: '揉',
-    steps: [['#as', '选它变成哪种材料'], ['#c', '揉它、扯它'], ['#save', '点存图']],
-    dares: ['从一个角开始扯，扯到对角。', '揉到只剩颜色。'] },
-  { id: 'twin', name: '双头虫', place: '吃两份，吐一份', kind: 'home', look: 'twin', wide: [0, 180], tall: [0, 592],
-    eats: ['image', 'video'], spits: '两份搅成的一张图或一段影片', mark: '搅' },
-  { id: 'life-world', name: '人工生命世界', place: '罐子', kind: 'door', url: 'https://quinnmeleon.github.io/life/', look: 'jar', wide: [230, 180], tall: [-46, 676] },
-  { id: 'lot', name: '空地', place: '留给以后的设施', kind: 'home', look: 'lot', wide: [-228, 180], tall: [48, 676] },
-  { id: 'notes', name: '未完待续', place: '园区日志', kind: 'home', look: 'note', wide: [-134, 180], tall: [0, 750] }
+  { id: 'haunted-house', name: T('鬼屋', 'Haunted House'), place: T('Quinn 的个人网站', 'Quinn\'s website'), kind: 'door', url: LANG === 'en' ? 'https://quinnmeleon.github.io/' : 'https://quinnmeleon.github.io/zh/', look: 'house', wide: [216, 0], tall: [-48, 0] },
+  { id: 'gesture-fossil', name: T('动作化石', 'Gesture Fossil'), place: T('过山车', 'roller coaster'), kind: 'ride', url: '../gesture-fossil/', look: 'fossil', wide: [-134, 0], tall: [4, 214],
+    eats: ['video'], spits: T('压过的影片、拓印、切面、石头的图', 'pressed films, rubbings, sections, pictures of the stone'), mark: T('化石', 'fossil'), own: '#any, #try-strata, #cam, #buried',
+    steps: [['#press', T('压成石头', 'Press it into stone')], ['#open-replay', T('打开化石成片', 'Open the fossil film')], ['#replay summary', T('翻开叠层设置', 'Unfold the layer settings')], ['#replay-ink', T('勾上叠加线描', 'Turn on line drawing')], ['#replay-export', T('导出平面影片', 'Export the flat film')]],
+    dares: [T('只留动的那部分，别的都不要。', 'Keep only what moves. Drop the rest.'), T('叠法改成淡出，残影留长一点。', 'Set the layers to fade, and let the ghosts linger.'), T('把影像关掉，只剩线描。', 'Turn the picture off. Lines only.')] },
+  { id: 'time-mold', name: T('时间霉菌', 'Time Mold'), place: T('菌子洞', 'mushroom cave'), kind: 'ride', url: '../time-mold/', look: 'mold', wide: [-180, 94], tall: [0, 306],
+    eats: ['video', 'image'], spits: T('长了霉的图、只有霉的透明图、录像', 'mouldy pictures, mould on its own, recordings'), mark: T('霉', 'mold'), own: '#clips button, #cam',
+    steps: [['#c', T('在画面上点几处，种霉', 'Tap a few spots to plant mould')], ['', T('等它长开', 'Let it spread')], ['#save', T('存图，或者录像', 'Save an image, or record')]],
+    dares: [T('只种一处，种在最暗的地方，等它自己长满。', 'Plant one spot, the darkest one, and wait until it takes over.'), T('用切的，把长好的霉切成两半再存。', 'Use the cutter. Slice the grown mould in half, then save.'), T('不许种在主角身上，只能种旁边。', 'Never on the main subject. Only beside it.')] },
+  { id: 'other-senses', name: T('异种感官相机', 'Other Senses'), place: T('眼睛丛', 'thicket of eyes'), kind: 'ride', url: '../other-senses/', look: 'senses', wide: [-234, 0], tall: [58, 0],
+    eats: ['video'], spits: T('照片、录像', 'photos, recordings'), mark: T('异感', 'sensed'), own: '#demo, #cam, #collection',
+    steps: [['#senses', T('点一种感官，再叠一种', 'Pick a sense, then stack another')], ['#shot', T('拍照，或者点录影', 'Take a photo, or record')], ['#save', T('存图', 'Save the image')]],
+    dares: [T('挑名字最看不懂的那种感官。', 'Pick the sense whose name makes the least sense.'), T('两种叠着用，拍它最不像原来的那一刻。', 'Stack two, and catch the moment it looks least like itself.')] },
+  { id: 'breath-brush', name: T('呼吸画笔', 'Breath Brush'), place: T('两片肺', 'a pair of lungs'), kind: 'ride', url: '../breath-brush/', look: 'breath', wide: [108, 0], tall: [-46, 430],
+    eats: ['image', 'audio'], input: { image: '#file', audio: '#tune-file' }, spits: T('线描、画的过程', 'line drawings, the drawing as it happens'), mark: T('吹', 'breath'),
+    steps: [['#mic', T('出声、放歌，或按住空格，它就画', 'Make a sound, play a song, or hold space, and it draws')], ['#save', T('点存', 'Press save')], ['#png', T('存图，或存视频', 'Save an image, or a video')]],
+    dares: [T('闭着眼画二十秒，睁眼就存。', 'Draw for twenty seconds with your eyes shut. Save as you open them.'), T('把底图拿走，只留线。', 'Take the picture away. Leave the lines.')] },
+  { id: 'living-brush', name: T('活体画笔', 'Living Brush'), place: T('一团刺', 'ball of spines'), kind: 'ride', url: '../living-brush/', look: 'brush', wide: [230, 94], tall: [48, 430],
+    eats: ['image'], spits: T('长过的画、过程视频', 'overgrown drawings, videos of the growing'), mark: T('长', 'grown'), own: '#mix, #lib button',
+    steps: [['[data-pen="4"]', T('选一支笔，在画上拖', 'Pick a brush and drag across the picture')], ['#save', T('等它长一会儿，存图', 'Let it grow a while, then save')]],
+    dares: [T('让它烂到认不出来再存。', 'Let it rot past recognition, then save.'), T('只在边上长，中间不许碰。', 'Only grow on the edges. The middle is off limits.')] },
+  { id: 'micro-archaeology', name: T('微观考古', 'Micro-Archaeology'), place: T('菊石', 'ammonite'), kind: 'ride', url: '../micro-archaeology/', look: 'shell', wide: [136, 94], tall: [-46, 512],
+    eats: ['image'], spits: T('从图里长出来的东西', 'whatever grows out of the picture'), mark: T('挖', 'dug'),
+    steps: [['#circle', T('圈一小块，看里面长出什么', 'Circle a small patch and see what grows')], ['#keep', T('放进世界', 'Put it in the world')], ['#photo', T('存成一张图', 'Save it as an image')]],
+    dares: [T('圈你觉得最没东西的那一块。', 'Circle the patch where you think there is nothing.'), T('圈三块，只留最丑的那只。', 'Circle three. Keep only the ugliest.')] },
+  { id: 'unruly-matter', name: T('无法驯服的材料', 'Unruly Matter'), place: T('一坨泥', 'lump of clay'), kind: 'ride', url: '../unruly-matter/', look: 'clay', wide: [136, 180], tall: [48, 512],
+    eats: ['image'], spits: T('揉坏了的图', 'a picture kneaded out of shape'), mark: T('揉', 'kneaded'),
+    steps: [['#as', T('选它变成哪种材料', 'Choose what it turns into')], ['#c', T('揉它、扯它', 'Knead it, tear it')], ['#save', T('点存图', 'Press save image')]],
+    dares: [T('从一个角开始扯，扯到对角。', 'Start tearing at one corner and don’t stop till the opposite one.'), T('揉到只剩颜色。', 'Knead until only colour is left.')] },
+  { id: 'twin', name: T('双头虫', 'Two-headed Worm'), place: T('吃两份，吐一份', 'eats two, spits one'), kind: 'home', look: 'twin', wide: [0, 180], tall: [0, 592],
+    eats: ['image', 'video'], spits: T('两份搅成的一张图或一段影片', 'an image or video churned from two'), mark: T('搅', 'churned') },
+  { id: 'life-world', name: T('人工生命世界', 'Artificial Life'), place: T('罐子', 'a jar'), kind: 'door', url: inLang('https://quinnmeleon.github.io/life/'), look: 'jar', wide: [230, 180], tall: [-46, 676] },
+  { id: 'lot', name: T('空地', 'Empty Lot'), place: T('留给以后的设施', 'for rides to come'), kind: 'home', look: 'lot', wide: [-228, 180], tall: [48, 676] },
+  { id: 'notes', name: T('未完待续', 'To be continued'), place: T('园区日志', 'park diary'), kind: 'home', look: 'note', wide: [-134, 180], tall: [0, 750] }
 ];
-const WORM = { name: '桌面上的虫', url: '../worm/' };
+const WORM = { name: T('桌面上的虫', 'Desktop Worm'), url: inLang('../worm/') };
 // 未完待续里的园区日志，新的写在最上面。只写真的做了的事。
 const DIARY = [
-  ['2026-12-30', '松了一口气', '洞顶都抬高了，不再顶着头。吃影片的住左边，吃图的住右边，两样都吃的双头虫在底下，中间通了小火车，还挂了彩旗，远处立起一座摩天轮。日志和空地单独待在左下角。颜色换成旧旧的绿、紫、粉。'],
-  ['2026-12-30', '重新做了一座', '园区切开给人看：上面是地，下面是洞，中间是素材池。每个工具变成一只怪东西，拿着素材走近，吃得下的会张嘴。工具都直接用原来那一份，改了工具，这里跟着变。'],
-  ['2026-12-30', '接通的路线', '影片 → 动作化石 → 平面影片 → 时间霉菌 → 图 → 呼吸画笔。活体画笔、微观考古、无法驯服的材料、异种感官相机也能收发了。'],
-  ['2026-12-30', '多了双头虫', '同一份素材喂过两处以后，把两个结果给它，搅成第三样东西。'],
-  ['2026-12-29', '第一版', '一张夜里的地图，三个库，四个工具能收发素材。']
+  ['2026-12-30', T('松了一口气', 'Room to breathe'), T('洞顶都抬高了，不再顶着头。吃影片的住左边，吃图的住右边，两样都吃的双头虫在底下，中间通了小火车，还挂了彩旗，远处立起一座摩天轮。日志和空地单独待在左下角。颜色换成旧旧的绿、紫、粉。', 'Every cave got a higher ceiling. Video eaters live on the left, image eaters on the right, and the two-headed worm, who eats both, lives below. A little train runs between them, there is bunting, and a Ferris wheel in the distance. The diary and the empty lot keep to their own corner. The colours are now faded greens, purples and pinks. The park also speaks English.')],
+  ['2026-12-30', T('重新做了一座', 'Built again'), T('园区切开给人看：上面是地，下面是洞，中间是素材池。每个工具变成一只怪东西，拿着素材走近，吃得下的会张嘴。工具都直接用原来那一份，改了工具，这里跟着变。', 'The park is cut open: ground on top, caves below, the pool in the middle. Each tool became a creature. Bring something close and the ones that can eat it open their mouths. The tools here are the originals, so when a tool changes, the park changes too.')],
+  ['2026-12-30', T('接通的路线', 'Routes that connect'), T('影片 → 动作化石 → 平面影片 → 时间霉菌 → 图 → 呼吸画笔。活体画笔、微观考古、无法驯服的材料、异种感官相机也能收发了。', 'Video → Gesture Fossil → flat film → Time Mold → image → Breath Brush. Living Brush, Micro-Archaeology, Unruly Matter and Other Senses can take things in and give them back too.')],
+  ['2026-12-30', T('多了双头虫', 'A two-headed worm moved in'), T('同一份素材喂过两处以后，把两个结果给它，搅成第三样东西。', 'Feed one thing to two places, then give it both results. It churns them into a third.')],
+  ['2026-12-29', T('第一版', 'First version'), T('一张夜里的地图，三个库，四个工具能收发素材。', 'A map at night, three shelves, and four tools that could pass things along.')]
 ];
-const NEXT = ['人工生命世界还是一扇门，它长出来的生物进不了素材池。', '双头虫现在只吃图和影片，不吃声音。', '换设备要自己把整池带过去，还不会自动同步。'];
+const NEXT = [T('人工生命世界还是一扇门，它长出来的生物进不了素材池。', 'Artificial Life is still only a door. What grows there cannot get into the pool.'), T('双头虫现在只吃图和影片，不吃声音。', 'The two-headed worm eats images and videos, but not sound yet.'), T('换设备要自己把整池带过去，还不会自动同步。', 'To change devices you carry the whole pool yourself. Nothing syncs on its own yet.')];
