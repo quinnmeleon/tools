@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>无法驯服的材料</title>
-<meta name="claude:search" content="无法驯服的材料 Unruly Matter：一块浅灰的台面，上面有记得旧形状的黏土、互相讨厌的两种颜料、会裂的干膜和只长在颜料边上的寄生物。可以涂、推、切、擦，也可以放一张图，让图变成其中一种材料，再存成透明底的图拿去拼贴。generative material lab, physics toy, reaction diffusion, cracks, image warp.">
+<meta name="claude:search" content="无法驯服的材料 Unruly Matter：一块浅灰的台面，上面有记得旧形状的黏土、互相讨厌的两种颜料、会裂的干膜、只长在颜料边上的寄生物，还有往上流的墨、霜、锈和泡。有中英文。可以涂、推、倒、切、擦，能调软硬、流动和开裂，也可以放一张图，让图变成其中一种材料，再存成透明底的图拿去拼贴。generative material lab, physics toy, reaction diffusion, cracks, image warp.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231b1a1c' d='M4 9C8 1 22 2 28 9s1 20-10 21S0 17 4 9'/%3E%3Cpath fill='none' stroke='%23e9e9e9' stroke-width='2' d='M8 8l6 6-2 7 8 8M14 14l9-6'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9}
@@ -12,7 +12,7 @@
 html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:14px/1.5 "Instrument Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none}
 #ring{position:fixed;left:0;top:0;border:1px solid var(--ink);border-radius:50%;pointer-events:none;opacity:0;mix-blend-mode:multiply}
-button,label.b{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px var(--paper),0 0 6px var(--paper)}
+button,label.b{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;color:var(--ink);white-space:nowrap;text-shadow:0 0 2px var(--paper),0 0 3px var(--paper),0 0 4px var(--paper),0 0 5px var(--paper),0 0 8px var(--paper)}
 button:focus-visible{outline:1.5px solid var(--ink);outline-offset:-3px}button:disabled{opacity:.3;cursor:default}
 [hidden]{display:none!important}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:0 26px;padding:0 14px max(8px,env(safe-area-inset-bottom));pointer-events:none;transition:opacity .3s}
@@ -24,61 +24,76 @@ nav>div{display:flex;pointer-events:auto}nav>div:last-child{margin-left:auto}
 [data-w][aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
 [data-w][aria-pressed=true] canvas,[data-w][aria-pressed=true] svg{transform:translateY(-6px) scale(1.18)}
 #how{position:fixed;left:8px;top:8px;font-size:15px;gap:7px}#how b{font:500 26px/1 "Instrument Sans",sans-serif}
-#size{-webkit-appearance:none;appearance:none;width:110px;height:44px;margin:0 6px 0 10px;background:none;cursor:pointer}
-#size::-webkit-slider-runnable-track{height:1px;background:var(--ink)}#size::-moz-range-track{height:1px;background:var(--ink)}
-#size::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-7px;background:var(--ink);border-radius:50%}#size::-moz-range-thumb{width:14px;height:14px;background:var(--ink);border:0;border-radius:50%}
+input[type=range]{-webkit-appearance:none;appearance:none;width:110px;flex:1 1 110px;height:44px;margin:0 6px 0 10px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-7px;background:var(--ink);border-radius:50%}input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--ink);border:0;border-radius:50%}
 .card{position:fixed;background:var(--paper);z-index:3;border:1px solid var(--ink)}
 #guide{left:16px;top:16px;width:min(620px,calc(100vw - 32px));max-height:calc(100% - 32px);overflow:auto;padding:20px 22px 22px;font-size:15px;user-select:text;-webkit-user-select:text}
 #guide h1{font-size:22px;line-height:1.3;font-weight:500;margin:0 44px 6px 0}#guide p{margin:0 0 16px}#guide #shut{position:absolute;right:6px;top:8px;font-size:22px}
 #guide ul{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
 #guide img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:6px}#guide b{font-weight:600}
-#as,#keep{right:14px;bottom:96px;padding:12px 14px 6px}#as p,#keep p{margin:0 0 4px}#as div,#keep div{display:flex;flex-wrap:wrap;margin:0 -9px}
+#as,#keep,#knobs{right:14px;top:60px;max-width:340px;padding:12px 14px 6px}#knobs label{display:flex;align-items:center;gap:14px;white-space:nowrap}#knobs p{margin:4px 0}#knobs div{margin:0 -9px;display:flex}#acts{position:fixed;right:8px;top:8px;display:flex;flex-wrap:wrap;justify-content:flex-end;transition:opacity .3s}.busy #acts{opacity:.2}#hands{align-items:flex-end}#as p,#keep p{margin:0 0 4px}#as div,#keep div{display:flex;flex-wrap:wrap;margin:0 -9px}
 #as button,#keep button{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
-#say{position:fixed;left:50%;top:18px;transform:translateX(-50%);margin:0;pointer-events:none;opacity:0;transition:opacity .4s;background:var(--paper);padding:2px 10px;max-width:calc(100vw - 190px)}#say.on{opacity:1}
+#say{position:fixed;left:50%;top:60px;transform:translateX(-50%);margin:0;pointer-events:none;opacity:0;transition:opacity .4s;background:var(--paper);padding:2px 10px;max-width:calc(100vw - 190px)}#say.on{opacity:1}
 #film[aria-pressed=true]{color:#8a1f2b;font-weight:600}
 .drop canvas#c{opacity:.4}
-@media(max-width:900px){nav{flex-wrap:wrap;gap:0;padding-inline:6px}nav>div{width:100%;justify-content:space-between}nav>div:last-child{margin:0}[data-w]{flex:1 1 0;width:auto;min-width:0;height:70px;font-size:13px}[data-w] canvas,[data-w] svg{width:32px;height:32px}#size{width:74px;margin:0 2px}nav button{padding:0 6px;min-width:40px}nav>div:last-child{flex-wrap:wrap;justify-content:flex-start;gap:0 6px}#as,#keep{bottom:176px;left:14px}#guide ul{gap:14px}#guide h1{font-size:19px}}
+@media(max-width:1100px){[data-w]{width:52px}}
+@media(max-width:900px){nav{flex-wrap:wrap;gap:0;padding-inline:6px}nav>div{width:100%}nav>div:last-child{margin:0}[data-w]{flex:1 1 0;width:auto;min-width:0;height:66px;font-size:13px}[data-w] canvas,[data-w] svg{width:32px;height:32px}#hands input{flex:2 1 60px;width:60px}}
+@media(max-width:700px){#acts{left:52px;right:2px;top:4px}#acts button{padding:0 7px;min-width:36px;height:40px}#how{font-size:0;gap:0}#as,#keep,#knobs{top:92px;left:14px}#say{top:92px;max-width:calc(100vw - 40px)}#guide ul{gap:14px}#guide h1{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="台面"></canvas><div id="ring"></div>
-<button id="how" aria-expanded="false" aria-controls="guide"><b>?</b>怎么玩</button>
+<canvas id="c" aria-label="台面" data-en-label="Table"></canvas><div id="ring"></div>
+<button id="how" data-en="How to play" aria-expanded="false" aria-controls="guide"><b>?</b>怎么玩</button>
 <p id="say" role="status"></p>
-<section id="guide" class="card" role="dialog" aria-label="怎么玩" hidden>
-<button id="shut" aria-label="关上">×</button>
-<h1>挑一种材料，在台面上涂</h1>
-<p>再换成“推”拖一拖，或者用“倒”按住往一边拉，颜料会一缕缕流下去。它们都有自己的脾气，不一定听你的。</p>
+<section id="guide" class="card" role="dialog" aria-label="怎么玩" data-en-label="How to play" hidden>
+<button id="shut" aria-label="关上" data-en-label="Close">×</button>
+<h1 data-en="Press and drag to start">先按住，拖一下</h1>
+<p data-en="The coloured icons at the bottom are materials: pick one and spread it on the table. The line drawings are your hands, for pushing, pouring, cutting and wiping. The slider sets the size. Each material has a temper of its own and won’t always do as it’s told.">下面带颜色的是材料，挑一种在台面上涂；线条画的是手，用来推、倒、切、擦。滑条管大小。它们都有自己的脾气，不一定听你的。</p>
 <ul>
-<li><img src="how-clay.jpg" alt="被推歪的黏土，旁边留着原来的轮廓线"><b>黏土</b>记得自己的样子。推歪了会慢慢回去，细线是它原来的轮廓。</li>
-<li><img src="how-paint.jpg" alt="两种颜料之间空出一条缝"><b>两种颜料</b>合不来，碰上了会让出一条缝。</li>
-<li><img src="how-film.jpg" alt="干膜被扯出裂缝"><b>干膜</b>用力一扯就裂，裂缝自己会往前跑。</li>
-<li><img src="how-crust.jpg" alt="寄生物沿着颜料边缘长"><b>寄生</b>只在颜料边上活，放在空地上会死。</li>
+<li><img src="how-clay.jpg" alt="被推歪的黏土，留着原来的轮廓线" data-en-label="Clay pushed out of shape, its old outline still showing"><span data-en="<b>Clay</b> remembers itself. Push it out of shape and it slowly creeps back. The thin line is where it used to be."><b>黏土</b>记得自己的样子。推歪了会慢慢回去，细线是它原来的轮廓。</span></li>
+<li><img src="how-paint.jpg" alt="两种颜料之间空出一条缝" data-en-label="Two paints with a gap between them"><span data-en="<b>The two paints</b> can’t stand each other. Where they meet, a gap opens."><b>两种颜料</b>合不来，碰上了会让出一条缝。</span></li>
+<li><img src="how-film.jpg" alt="干膜被扯出裂缝" data-en-label="Film pulled until it tears"><span data-en="<b>Film</b> tears when you pull hard, and the tear keeps running on its own."><b>干膜</b>用力一扯就裂，裂缝自己会往前跑。</span></li>
+<li><img src="how-crust.jpg" alt="寄生物沿着颜料边缘长" data-en-label="Crust growing along the edge of paint"><span data-en="<b>Crust</b> only lives along the edges of paint and ink. On bare table it dies."><b>寄生</b>只在颜料和墨的边上活，放在空地上会死。</span></li>
+<li><img src="how-ink.jpg" alt="墨往上流，被黏土挡住" data-en-label="Ink climbing until clay blocks it"><span data-en="<b>Ink</b> flows up, not down. It goes around clay and slips through tears."><b>墨</b>往上流，不往下掉。遇到黏土要绕路，遇到裂缝会钻过去。</span></li>
+<li><img src="how-frost.jpg" alt="霜的针叶爬过颜料" data-en-label="Needles of frost crossing the paint"><span data-en="<b>Frost</b> freezes whatever it crawls over. Stroke it with Push and it melts."><b>霜</b>爬到哪里，哪里就冻住不动。用“推”摸一下，它就化了。</span></li>
+<li><img src="how-rust.jpg" alt="干膜锈出洞" data-en-label="Holes rusted through the film"><span data-en="<b>Rust</b> eats only film. Where it eats right through, it crumbles into holes."><b>锈</b>只吃干膜，吃透的地方会掉渣、变成洞。</span></li>
+<li><img src="how-foam.jpg" alt="泡胀开，有的已经破了" data-en-label="Foam swelling, some of it already burst"><span data-en="<b>Foam</b> swells and shoves its neighbours aside, then bursts, one bubble at a time."><b>泡</b>会胀大，把旁边的东西顶开，过一会儿一个个破掉。</span></li>
 </ul>
-<p><b>时间玻璃</b>放在哪里，哪里就是大约十秒前的样子。拖着它走，外面继续变，里面慢一步。用“擦”碰一下就拿走。</p>
-<p>把几种放到一起，等一会儿。有些事只有它们碰到了才会发生，要你自己发现。每开“新的一块”，脾气和颜色都会换。</p>
-<p style="margin:0">“放一张图”能把你的图变成其中一种材料。先放一张做黏土或干膜，再放一张做颜料，两张图就会碰到一起。图只在你的浏览器里用，不会上传。也可以直接把图拖进来或粘贴。“存图”可以选透明底，直接拿去拼贴；“录像”把变化的过程录下来。</p>
+<p data-en="<b>Hands</b>: Push drags things along. For Pour, hold and pull to one side, and paint and ink run that way in strands. Glass shows its patch of table as it was about ten seconds ago. Touch it with Wipe to take it away."><b>手</b>：“推”是拖着走；“倒”是按住往一边拉，颜料和墨会一缕缕流过去；“玻璃”放在哪里，哪里就是大约十秒前的样子，用“擦”碰一下就拿走。</p>
+<p data-en="Put a few together and wait. Some things only happen when they touch, and those are yours to find. Too stiff, too runny, too fragile? Change it under Temper. New slab changes the colours and the tempers.">把几种放到一起，等一会儿。有些事只有它们碰到了才会发生，要你自己发现。觉得太硬、太稀、太容易破，去“调脾气”里改。“新的一块”会换掉颜色和脾气。</p>
+<p style="margin:0" data-en="Add image turns your own picture into one of the materials. You can also drag one in or paste it. Make one image clay or film, then a second one paint, and the two will collide. Images stay in your browser and are never uploaded. Save can give you a transparent background, ready for collage. Record films the changes as they happen.">“放一张图”能把你的图变成其中一种材料，也可以拖进来或粘贴。先放一张做黏土或干膜，再放一张做颜料，两张图就会碰到一起。图只在你的浏览器里用，不会上传。“存图”可以选透明底，拿去拼贴；“录像”把变化的过程录下来。</p>
 </section>
-<section id="as" class="card" role="dialog" aria-label="图变成什么" hidden><p>这张图变成：</p><div><button data-as="0">黏土</button><button data-as="2">两种颜料</button><button data-as="1">干膜</button><button data-as="4">被寄生</button><button id="noas">算了</button></div></section>
-<section id="keep" class="card" role="dialog" aria-label="存图" hidden><p>存成大图：</p><div><button data-keep="0">透明底</button><button data-keep="1">带台面</button><button id="nokeep">算了</button></div></section>
+<section id="as" class="card" role="dialog" aria-label="图变成什么" data-en-label="What the image becomes" hidden><p data-en="Turn this image into:">这张图变成：</p><div><button data-as="0" data-en="Clay">黏土</button><button data-as="2" data-en="Two paints">两种颜料</button><button data-as="1" data-en="Film">干膜</button><button data-as="4" data-en="Crusted">被寄生</button><button data-as="11" data-en="Turned to ink">化成墨</button><button data-as="12" data-en="Frosted">结霜</button><button data-as="13" data-en="Rusted">生锈</button><button data-as="14" data-en="Foaming">冒泡</button><button id="noas" data-en="Never mind">算了</button></div></section>
+<section id="knobs" class="card" role="dialog" aria-label="调脾气" data-en-label="Temper" hidden><label for="k0" data-en="Softness">软硬<input id="k0" type="range" min="0" max="2" step=".05" value="1"></label><label for="k1" data-en="Flow">流动<input id="k1" type="range" min="0" max="2" step=".05" value="1"></label><label for="k2" data-en="Tearing">开裂<input id="k2" type="range" min="0" max="2" step=".05" value="1"></label><p data-en="Left: stiff, still, hard to tear. Right: soft, runny, tears at a touch.">往左：硬、不流、扯不破。往右：软、乱流、一碰就裂。</p><div><button id="k9" data-en="Reset">恢复原样</button></div></section>
+<section id="keep" class="card" role="dialog" aria-label="存图" data-en-label="Save image" hidden><p data-en="Save a large image:">存成大图：</p><div><button data-keep="0" data-en="Transparent">透明底</button><button data-keep="1" data-en="With table">带台面</button><button id="nokeep" data-en="Never mind">算了</button></div></section>
 <nav>
 <div id="stuff">
-<button data-w="0"><canvas width="88" height="88"></canvas>黏土</button>
-<button data-w="2"><canvas width="88" height="88"></canvas>颜料</button>
-<button data-w="3"><canvas width="88" height="88"></canvas>颜料</button>
-<button data-w="1"><canvas width="88" height="88"></canvas>干膜</button>
-<button data-w="4"><canvas width="88" height="88"></canvas>寄生</button>
-<button data-w="9"><svg viewBox="0 0 44 44"><path d="M5 30c7 0 9-14 17-14 7 0 8 8 5 11M20 23h19m-6-6 6 6-6 6"/></svg>推</button>
-<button data-w="8"><svg viewBox="0 0 44 44"><path d="M7 13l20-8 5 13-20 8zM12 26c-1 5-3 6-3 9a3 3 0 0 0 6 0c0-3-1-6-1-10M22 22c0 6-2 9-2 13a3 3 0 0 0 6 0c0-5-1-9-1-14"/></svg>倒</button>
-<button data-w="10"><svg viewBox="0 0 44 44"><circle cx="22" cy="21" r="15"/><path d="M22 12v9l6 5M11 14c2-3 4-5 7-6"/></svg>玻璃</button>
-<button data-w="6"><svg viewBox="0 0 44 44"><path d="M33 5 14 30M11 5l19 25"/><circle cx="11" cy="34" r="5"/><circle cx="33" cy="34" r="5"/></svg>切</button>
-<button data-w="5"><svg viewBox="0 0 44 44"><path d="M6 27 24 8l14 13-17 18H13zM15 18l14 13M4 39h36"/></svg>擦</button>
+<button data-w="0" data-en="Clay"><canvas width="88" height="88"></canvas>黏土</button>
+<button data-w="2" data-en="Paint"><canvas width="88" height="88"></canvas>颜料</button>
+<button data-w="3" data-en="Paint"><canvas width="88" height="88"></canvas>颜料</button>
+<button data-w="1" data-en="Film"><canvas width="88" height="88"></canvas>干膜</button>
+<button data-w="4" data-en="Crust"><canvas width="88" height="88"></canvas>寄生</button>
+<button data-w="11" data-en="Ink"><canvas width="88" height="88"></canvas>墨</button>
+<button data-w="12" data-en="Frost"><canvas width="88" height="88"></canvas>霜</button>
+<button data-w="13" data-en="Rust"><canvas width="88" height="88"></canvas>锈</button>
+<button data-w="14" data-en="Foam"><canvas width="88" height="88"></canvas>泡</button>
 </div>
-<div><input id="size" type="range" min="6" max="60" value="22" aria-label="大小"><button id="undo" disabled>撤一步</button><button id="stop" aria-pressed="false">停住</button><button id="pic">放一张图</button><button id="bare">清空</button><button id="fresh">新的一块</button><button id="film" aria-pressed="false" hidden>录像</button><button id="save" hidden>存图</button></div>
+<div id="hands">
+<button data-w="9" data-en="Push"><svg viewBox="0 0 44 44"><path d="M5 30c7 0 9-14 17-14 7 0 8 8 5 11M20 23h19m-6-6 6 6-6 6"/></svg>推</button>
+<button data-w="8" data-en="Pour"><svg viewBox="0 0 44 44"><path d="M7 13l20-8 5 13-20 8zM12 26c-1 5-3 6-3 9a3 3 0 0 0 6 0c0-3-1-6-1-10M22 22c0 6-2 9-2 13a3 3 0 0 0 6 0c0-5-1-9-1-14"/></svg>倒</button>
+<button data-w="10" data-en="Glass"><svg viewBox="0 0 44 44"><circle cx="22" cy="21" r="15"/><path d="M22 12v9l6 5M11 14c2-3 4-5 7-6"/></svg>玻璃</button>
+<button data-w="6" data-en="Cut"><svg viewBox="0 0 44 44"><path d="M33 5 14 30M11 5l19 25"/><circle cx="11" cy="34" r="5"/><circle cx="33" cy="34" r="5"/></svg>切</button>
+<button data-w="5" data-en="Wipe"><svg viewBox="0 0 44 44"><path d="M6 27 24 8l14 13-17 18H13zM15 18l14 13M4 39h36"/></svg>擦</button>
+<input id="size" type="range" min="6" max="60" value="22" aria-label="大小" data-en-label="Size">
+</div>
 </nav>
+<div id="acts"><button id="lang" lang="en" aria-label="Switch language / 切换语言">中 / EN</button><button id="undo" data-en="Undo" disabled>撤一步</button><button id="stop" data-en="Pause" aria-pressed="false">停住</button><button id="mind" data-en="Temper" aria-expanded="false" aria-controls="knobs">调脾气</button><button id="pic" data-en="Add image">放一张图</button><button id="bare" data-en="Clear">清空</button><button id="fresh" data-en="New slab">新的一块</button><button id="film" data-en="Record" aria-pressed="false" hidden>录像</button><button id="save" data-en="Save" hidden>存图</button></div>
 <input id="file" type="file" accept="image/*" hidden>
-<script src="matter.js"></script>
-<script src="temper.js"></script>
-<script src="main.js"></script>
+<script src="lang.js?v=5"></script>
+<script src="matter.js?v=5"></script>
+<script src="temper.js?v=5"></script>
+<script src="main.js?v=5"></script>
 </body>
 </html>

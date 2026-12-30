@@ -5,7 +5,7 @@
   const LONG = Math.min(innerWidth, innerHeight) < 560 ? 416 : 512, asp = Math.max(.42, Math.min(2.4, innerWidth / innerHeight));
   const W = (asp > 1 ? LONG : Math.round(LONG * asp)) & ~3, H = (asp > 1 ? Math.round(LONG / asp) : LONG) & ~3;
   let lab = null; try { lab = Matter(canvas, W, H); } catch (e) { console.error(e); }
-  if (!lab) { say('这个浏览器跑不动它，换新版的 Chrome、Edge 或 Safari 试试。', 1e9); throw new Error('no webgl2'); }
+  if (!lab) { say(T('这个浏览器跑不动它，换新版的 Chrome、Edge 或 Safari 试试。', 'This browser can’t run it. Try a recent Chrome, Edge or Safari.'), 1e9); throw new Error('no webgl2'); }
   let age = 0, grain = 0, temper, what = 9, still = false, size = +$('#size').value, sharp = 1, dirty = true, stir = 0;
 
   // —— 画面大小 ——
@@ -20,13 +20,14 @@
     for (let i = 0; i <= n; i++) { const f = i / n * (pts.length - 1), j = Math.min(pts.length - 2, Math.floor(f)), t = f - j, c = d => { const [p0, p1, p2, p3] = [g(j - 1)[d], g(j)[d], g(j + 1)[d], g(j + 2)[d]]; return .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t); };
       const b = [c(0) * W, c(1) * H]; if (a) lab.lay(w, [...a, ...b], [q * (w > 1 ? .3 + .7 * Math.sin(Math.PI * Math.min(1, (i - .3) / n)) : 1) * (.85 + .3 * Math.sin(k + i * .8) + .14 * Math.sin(k * 2 + i * 1.7)), 3 + Math.floor(i / 5), 1]); a = b; } };
   const begin = seed => {
-    temper = Temper(seed); grain = seed % 83; lab.setTemper({ ...temper.uni, t: seed % 500 }); lab.clear();
+    temper = Temper(seed); grain = seed % 83; temper.knob = [0, 1, 2].map(i => +$('#k' + i).value); lab.setTemper({ ...temper.uni, look: [W * .5, H * .4, 0], t: seed % 500 }); lab.clear();
     const v = Math.floor(seed / 7) % 4, m = p => p.map(([x, y]) => [v & 1 ? 1 - x : x, v & 2 ? 1 - y : y]);
     const drag = (p, r) => { p = m(p); const k = 9; for (let i = 0; i < k; i++) { const at = j => [0, 1].map(d => (p[0][d] + (p[1][d] - p[0][d]) * j / k) * (d ? H : W)); lab.push([...at(i), ...at(i + 1)], [r * Math.sqrt(W * H) / 400, 0, 1]); } };
     curve(1, m([[.44, .44], [.56, .40], [.68, .44], [.75, .54]]), 72);
     curve(0, m([[.20, .36], [.27, .48], [.25, .62]]), 66);
     curve(7, m([[.30, .74], [.42, .62], [.52, .52], [.62, .62]]), 62); curve(7, m([[.85, .22], [.88, .27]]), 24);
     curve(4, m([[.30, .62], [.40, .72], [.50, .60], [.42, .50], [.58, .46], [.66, .64]]), 9); curve(4, m([[.84, .18], [.90, .28]]), 8);
+    { const y = innerWidth < 900 ? .76 : .86; curve(11, [[.38, y], [.50, y - .03], [.62, y + .01]], 15); } curve(14, m([[.33, .28], [.36, .31]]), 13); curve(12, m([[.47, .66], [.50, .64]]), 7); curve(13, m([[.63, .24], [.66, .25]]), 6);
     drag([[.18, .36], [.28, .28]], 30); drag([[.30, .56], [.20, .66]], 24); drag([[.74, .30], [.86, .40]], 26);
     swatches(); marks(); lab.glass = [0, 0, 1, 0]; age = 0; lab.remember(); lab.remember(); dirty = true;
   };
@@ -38,7 +39,11 @@
     dot(0, q => { blob(q, L.cc); light(q); q.globalCompositeOperation = 'source-over'; q.strokeStyle = '#15161a'; q.globalAlpha = .5; q.beginPath(); q.arc(50, 48, 34, -.9, 1.5); q.stroke(); q.globalAlpha = 1; });
     dot(2, q => { blob(q, L.ca, 1); light(q, .22); }); dot(3, q => { blob(q, L.cb, 3); light(q, .3); });
     dot(1, q => { blob(q, L.cf, 5); q.globalCompositeOperation = 'destination-out'; q.lineWidth = 3; q.lineJoin = 'round'; for (const p of [[14, 30, 34, 40, 42, 58, 60, 80], [34, 40, 54, 30, 60, 10], [42, 58, 26, 78]]) { q.beginPath(); for (let i = 0; i < p.length; i += 2) q.lineTo(p[i], p[i + 1]); q.stroke(); } });
-    dot(4, q => { q.fillStyle = L.ca; q.beginPath(); q.arc(44, 44, 24, 0, 7); q.fill(); for (let i = 0; i < 19; i++) { const a = i / 19 * 6.283, r = 25 + (i * 7 % 5); q.fillStyle = i % 3 ? L.cp : L.cq; q.beginPath(); q.arc(44 + r * Math.cos(a), 44 + r * Math.sin(a), 5 + i * 5 % 4, 0, 7); q.fill(); } }); };
+    dot(4, q => { q.fillStyle = L.ca; q.beginPath(); q.arc(44, 44, 24, 0, 7); q.fill(); for (let i = 0; i < 19; i++) { const a = i / 19 * 6.283, r = 25 + (i * 7 % 5); q.fillStyle = i % 3 ? L.cp : L.cq; q.beginPath(); q.arc(44 + r * Math.cos(a), 44 + r * Math.sin(a), 5 + i * 5 % 4, 0, 7); q.fill(); } });
+    dot(11, q => { q.fillStyle = L.cn; q.beginPath(); q.moveTo(12, 74); for (const [x, y] of [[14, 40], [22, 52], [28, 14], [36, 46], [44, 8], [52, 42], [61, 22], [67, 50], [75, 36], [76, 74]]) q.lineTo(x, y); q.fill(); q.strokeStyle = L.cn; q.lineWidth = 7; q.lineJoin = 'round'; q.stroke(); });
+    dot(12, q => { q.strokeStyle = '#8d97a8'; q.lineCap = 'round'; for (let i = 0; i < 6; i++) { q.setTransform(1, 0, 0, 1, 44, 44); q.rotate(i * 1.0472 + .2); q.lineWidth = 3; q.beginPath(); q.moveTo(0, 0); q.lineTo(36, 0); for (const x of [12, 21, 29]) { q.moveTo(x, 0); q.lineTo(x + 8, -9); q.moveTo(x, 0); q.lineTo(x + 8, 9); } q.stroke(); } });
+    dot(13, q => { blob(q, L.cr, 2); q.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 5 + i * 1.25; q.beginPath(); q.arc(44 + r * Math.cos(a), 44 + r * Math.sin(a), 1.5 + i * 7 % 5, 0, 7); q.fill(); } });
+    dot(14, q => { for (let i = 0; i < 17; i++) { const a = i * 2.4, r = 7 * Math.sqrt(i); q.fillStyle = L.cm; q.strokeStyle = 'rgba(40,25,40,.45)'; q.lineWidth = 1.6; q.beginPath(); q.arc(44 + r * Math.cos(a), 44 + r * Math.sin(a), 8 + i * 3 % 5, 0, 7); q.fill(); q.stroke(); } }); };
 
   // —— 拿东西 ——
   const take = w => { what = w; for (const b of $$('[data-w]')) b.setAttribute('aria-pressed', +b.dataset.w === w); };
@@ -56,20 +61,25 @@
     dirty = true; };
   const held = new Map(); let clock = 0;
   const cursor = e => { const touch = e.pointerType === 'touch', d = (what === 6 ? 7 : what === 10 ? R() * 1.9 : R() * (what === 4 ? 1.4 : 2) * cell); ring.style.cssText = `width:${d}px;height:${d}px;transform:translate(${e.clientX - d / 2}px,${e.clientY - d / 2}px);opacity:${touch ? 0 : .7}`; };
-  const down = e => { if (e.button) return; closeAll(); $('#say').classList.remove('on'); try { canvas.setPointerCapture(e.pointerId); } catch {} lab.mark(); marks(); const p = spot(e); from = p; held.set(e.pointerId, p); document.body.classList.add('busy'); if (what < 6 || what === 10) move(p, [p[0] + .01, p[1]]); };
+  const down = e => { if (e.button) return; closeAll(); $('#say').classList.remove('on'); try { canvas.setPointerCapture(e.pointerId); } catch {} lab.mark(); marks(); const p = spot(e); from = p; held.set(e.pointerId, p); document.body.classList.add('busy'); if (what < 6 || what >= 10) move(p, [p[0] + .01, p[1]]); };
   canvas.addEventListener('pointerdown', down);
-  canvas.addEventListener('pointermove', e => { cursor(e); const a = held.get(e.pointerId); if (!a) return; let q = a; for (const x of (e.getCoalescedEvents?.().length > 1 && what !== 9 ? e.getCoalescedEvents().filter((_, i, l) => i % 3 === 0 || i === l.length - 1) : [e])) { const p = spot(x); if (Math.hypot(p[0] - q[0], p[1] - q[1]) < .4) continue; move(q, p); q = p; } held.set(e.pointerId, q); });
+  canvas.addEventListener('pointermove', e => { cursor(e); lab.setTemper({ look: [...spot(e), 0] }); if (still) dirty = true; const a = held.get(e.pointerId); if (!a) return; let q = a; for (const x of (e.getCoalescedEvents?.().length > 1 && what !== 9 ? e.getCoalescedEvents().filter((_, i, l) => i % 3 === 0 || i === l.length - 1) : [e])) { const p = spot(x); if (Math.hypot(p[0] - q[0], p[1] - q[1]) < .4) continue; move(q, p); q = p; } held.set(e.pointerId, q); });
   const up = e => { held.delete(e.pointerId); lean = null; if (!held.size) document.body.classList.remove('busy'); };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => (ring.style.opacity = 0));
 
   // —— 按钮 ——
   const guide = $('#guide'), as = $('#as'), keep = $('#keep');
-  const closeAll = () => { guide.hidden = as.hidden = keep.hidden = true; $('#how').setAttribute('aria-expanded', false); };
+  const knobs = $('#knobs'), closeAll = () => { guide.hidden = as.hidden = keep.hidden = knobs.hidden = true; $('#mind').setAttribute('aria-expanded', false); $('#how').setAttribute('aria-expanded', false); };
   $('#how').addEventListener('click', () => { closeAll(); guide.hidden = false; $('#how').setAttribute('aria-expanded', true); $('#shut').focus({ preventScroll: true }); });
   for (const q of ['#shut', '#noas', '#nokeep']) $(q).addEventListener('click', closeAll);
+  const turn = () => { temper.knob = [0, 1, 2].map(i => +$('#k' + i).value); };
+  for (const i of [0, 1, 2]) $('#k' + i).addEventListener('input', turn);
+  $('#k9').addEventListener('click', () => { for (const i of [0, 1, 2]) $('#k' + i).value = 1; turn(); });
+  $('#mind').addEventListener('click', () => { const was = knobs.hidden; closeAll(); knobs.hidden = !was; $('#mind').setAttribute('aria-expanded', was); });
   const undo = () => { if (lab.back()) { marks(); dirty = true; } };
   $('#undo').addEventListener('click', undo);
-  const stop = () => { still = !still; $('#stop').setAttribute('aria-pressed', still); $('#stop').textContent = still ? '继续' : '停住'; };
+  const stop = () => { still = !still; $('#stop').setAttribute('aria-pressed', still); word(); };
+  const word = () => { $('#stop').textContent = still ? T('继续', 'Resume') : T('停住', 'Pause'); if (!rec) $('#film').textContent = T('录像', 'Record'); }; Lang.on(word);
   $('#stop').addEventListener('click', stop);
   $('#fresh').addEventListener('click', () => { closeAll(); lab.mark(); begin(Math.floor(Math.random() * 1e9)); if (still) stop(); });
   $('#bare').addEventListener('click', () => { closeAll(); lab.mark(); marks(); lab.clear(); lab.glass = [0, 0, 1, 0]; take(0); dirty = true; });
@@ -77,7 +87,7 @@
 
   // —— 图变成材料 ——
   let sheet = null, tone = .5;
-  const load = async f => { if (!f?.type?.startsWith('image/')) return say('这个不是图片。'); let im; try { im = await createImageBitmap(f); } catch { return say('这张图打不开，换成 JPG 或 PNG 试试。'); }
+  const load = async f => { if (!f?.type?.startsWith('image/')) return say(T('这个不是图片。', 'That isn’t an image.')); let im; try { im = await createImageBitmap(f); } catch { return say(T('这张图打不开，换成 JPG 或 PNG 试试。', 'This image won’t open. Try a JPG or PNG.')); }
     const K = 1792 / Math.max(W, H), c = document.createElement('canvas'); c.width = Math.round(W * K); c.height = Math.round(H * K); const q = c.getContext('2d', { willReadFrequently: true }), k = Math.min(c.width * .74 / im.width, c.height * .74 / im.height), w = im.width * k, h = im.height * k; q.imageSmoothingQuality = 'high'; q.drawImage(im, (c.width - w) / 2, (c.height * .92 - h) / 2, w, h); im.close();
     const t = document.createElement('canvas'); t.width = t.height = 64; const z = t.getContext('2d'); z.drawImage(c, (c.width - w) / 2, (c.height * .92 - h) / 2, w, h, 0, 0, 64, 64); const d = z.getImageData(0, 0, 64, 64).data, l = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) l.push((d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255); l.sort((a, b) => a - b); tone = l[l.length >> 1] ?? .5;
     sheet = c; closeAll(); as.hidden = false; as.querySelector('button').focus({ preventScroll: true }); };
@@ -93,16 +103,16 @@
   let dl = null; const kinds = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'], kindOf = () => window.MediaRecorder && canvas.captureStream && kinds.find(k => MediaRecorder.isTypeSupported(k));
   const ready = () => { $('#save').hidden = false; $('#film').hidden = !kindOf(); };
   const give = async (blob, ext) => { const filename = `unruly-matter-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.${ext}`;
-    if (dl) { try { await dl.save({ filename, data: blob }); } catch (e) { if (e?.code !== 'declined') say('没有存下来，再点一次试试。'); } return; }
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch (e) { if (e?.code !== 'declined') say(T('没有存下来，再点一次试试。', 'It didn’t save. Try once more.')); } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
   // 录像：再点一次就停，最长一分钟
-  $('#film').addEventListener('click', () => { closeAll(); if (rec) return rec.stop(); if (still) stop(); const type = kindOf(), bits = [], b = $('#film'), t0 = Date.now(); try { rec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 12e6 }); } catch { return say('这个浏览器录不了，换新版 Chrome 或 Edge 试试。'); }
-    const beat = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); b.textContent = `停录 ${s}`; if (s >= 60) rec?.stop(); }, 250); b.textContent = '停录 0'; b.setAttribute('aria-pressed', true);
-    rec.ondataavailable = e => { if (e.data.size) bits.push(e.data); }; rec.onstop = () => { clearInterval(beat); rec = null; b.textContent = '录像'; b.setAttribute('aria-pressed', false); give(new Blob(bits, { type: type.split(';')[0] }), type.includes('mp4') ? 'mp4' : 'webm'); }; rec.start(500); });
+  $('#film').addEventListener('click', () => { closeAll(); if (rec) return rec.stop(); if (still) stop(); const type = kindOf(), bits = [], b = $('#film'), t0 = Date.now(); try { rec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 12e6 }); } catch { return say(T('这个浏览器录不了，换新版 Chrome 或 Edge 试试。', 'This browser can’t record. Try a recent Chrome or Edge.')); }
+    const beat = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); b.textContent = `${T('停录', 'Stop')} ${s}`; if (s >= 60) rec?.stop(); }, 250); b.textContent = `${T('停录', 'Stop')} 0`; b.setAttribute('aria-pressed', true);
+    rec.ondataavailable = e => { if (e.data.size) bits.push(e.data); }; rec.onstop = () => { clearInterval(beat); rec = null; b.textContent = T('录像', 'Record'); b.setAttribute('aria-pressed', false); give(new Blob(bits, { type: type.split(';')[0] }), type.includes('mp4') ? 'mp4' : 'webm'); }; rec.start(500); });
   if (window.claude?.use) window.claude.use('downloads').then(d => { if (d) { dl = d; ready(); } }); else ready();
   $('#save').addEventListener('click', () => { closeAll(); keep.hidden = false; keep.querySelector('button').focus({ preventScroll: true }); });
   const trim = c => { const q = c.getContext('2d'), { width: w, height: h } = c, a = new Uint32Array(q.getImageData(0, 0, w, h).data.buffer); let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[y * w + x] >>> 24 > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } if (x1 <= x0) return null; const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, -x0, -y0); return o; };
-  for (const b of $$('[data-keep]')) b.addEventListener('click', async () => { closeAll(); const ground = b.dataset.keep === '1'; let c = lab.picture(3000 / Math.max(W, H), ground); dirty = true; if (!ground) c = trim(c); if (!c) return say('台面是空的。');
+  for (const b of $$('[data-keep]')) b.addEventListener('click', async () => { closeAll(); const ground = b.dataset.keep === '1'; let c = lab.picture(3000 / Math.max(W, H), ground); dirty = true; if (!ground) c = trim(c); if (!c) return say(T('台面是空的。', 'The table is empty.'));
     await give(await new Promise(r => c.toBlob(r)), 'png'); });
 
   // —— 走 ——  一秒三十下；跟不上就先把画面放粗一点
@@ -113,9 +123,9 @@
   const loop = now => { requestAnimationFrame(loop); if (now - last < 31) return; const gap = now - last; last = now; odd = !odd; if (!still && now - touched < 24e4 && !(lazy && odd)) tick(); if (dirty) paint();
     if (gap < 400 && ++n > 20) { slow = slow * .95 + gap * .05; if (slow > 46 && sharp > .5) { sharp *= .82; slow = 30; n = 0; fit(); } else if (slow > 55) lazy = true; } };
   addEventListener('resize', fit); fit(); take(9);
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say('显卡休息了一下，刷新页面再来。', 1e9); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say(T('显卡休息了一下，刷新页面再来。', 'The graphics card took a break. Reload the page.'), 1e9); });
   const test = new URLSearchParams(location.search);
   begin(test.has('seed') ? +test.get('seed') : Math.floor(Math.random() * 1e9));
-  say('按住，拖一下试试', 9000);
+  say(T('按住，拖一下试试', 'Press and drag'), 9000);
   if (test.has('test')) window.__t = { lab, tick, paint, take, move, begin, load, pour: d => (lean = d), get temper() { return temper; }, W, H, size: v => (size = v) }; else requestAnimationFrame(loop);
 }
