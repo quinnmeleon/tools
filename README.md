@@ -15,7 +15,7 @@
 - `rule-dice/` 规则骰子。两种玩法：颜色搬家（一种颜色只许往一个方向走）、再来一遍（同一个动作一轮轮做下去）。
 - `time-mold/` 时间霉菌。
 - `gesture-fossil/` 动作化石。`flat.js` 是「压成一张图」，单独一层，不碰石头那部分。
-- `breath-brush/` 呼吸画笔。`one.js` 是「一笔画完」，单独一层，不碰原来的画法。
+- `breath-brush/` 呼吸画笔。`one.js` 是「一笔画完」，`live.js` 是「边录边画」（开相机，或放一段录像，存成带声音的影片），都是单独一层，不碰原来的画法。
 - `unruly-matter/` 无法驯服的材料。
 - `other-senses/` 异种感官相机。开场影片用的是芝加哥艺术博物馆 CC0 藏品。
 - `micro-archaeology/` 微观考古。示例照片来自 Pexels。

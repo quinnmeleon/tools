@@ -31,9 +31,9 @@ const FACILITIES = [
     steps: [['#senses', T('点一种它，再叠一层', 'Pick a creature, then stack another')], ['#shot', T('拍照，或者点录影', 'Take a photo, or record')], ['#save', T('存图', 'Save the image')]],
     dares: [T('挑名字最看不懂的那种感官。', 'Pick the sense whose name makes the least sense.'), T('两种叠着用，拍它最不像原来的那一刻。', 'Stack two, and catch the moment it looks least like itself.')] },
   { id: 'breath-brush', name: T('呼吸画笔', 'Breath Brush'), place: T('两片肺', 'a pair of lungs'), kind: 'ride', url: '../breath-brush/', look: 'breath', wide: [108, 0], tall: [-46, 430],
-    eats: ['image', 'audio'], input: { image: '#file', audio: '#tune-file' }, spits: T('线描、画的过程、一笔画完的声音', 'line drawings, the drawing as it happens, a sound in one stroke'), mark: T('吹', 'breath'),
+    eats: ['image', 'audio', 'video'], input: { image: '#file', audio: '#tune-file', video: '#live-file' }, spits: T('线描、画的过程、一笔画完的声音、边放边画的录像', 'line drawings, the drawing as it happens, a sound in one stroke, films with lines growing on them'), mark: T('吹', 'breath'),
     steps: [['#mic', T('出声、放歌，或按住空格，它就画', 'Make a sound, play a song, or hold space, and it draws')], ['#save', T('点存', 'Press save')], ['#png', T('存图，或存视频', 'Save an image, or a video')]],
-    dares: [T('闭着眼画二十秒，睁眼就存。', 'Draw for twenty seconds with your eyes shut. Save as you open them.'), T('把底图拿走，只留线。', 'Take the picture away. Leave the lines.')] },
+    dares: [T('闭着眼画二十秒，睁眼就存。', 'Draw for twenty seconds with your eyes shut. Save as you open them.'), T('把底图拿走，只留线。', 'Take the picture away. Leave the lines.'), T('放一段有水声的录像，让水自己画。', 'Put in a film with the sound of water. Let the water draw.')] },
   { id: 'living-brush', name: T('活体画笔', 'Living Brush'), place: T('一团刺', 'ball of spines'), kind: 'ride', url: '../living-brush/', look: 'brush', wide: [230, 94], tall: [48, 430],
     eats: ['image'], spits: T('长过的画、过程视频', 'overgrown drawings, videos of the growing'), mark: T('长', 'grown'), own: '#mix, #lib button',
     steps: [['[data-pen="4"]', T('选一支笔，在画上拖', 'Pick a brush and drag across the picture')], ['#save', T('等它长一会儿，存图', 'Let it grow a while, then save')]],
@@ -59,6 +59,7 @@ const FACILITIES = [
 const WORM = { name: T('桌面上的虫', 'Desktop Worm'), url: inLang('../worm/') };
 // 未完待续里的园区日志，新的写在最上面。只写真的做了的事。
 const DIARY = [
+  ['2026-12-31', T('肺边上多了一只眼睛', 'The lungs grew an eye'), T('呼吸画笔可以边录像边画了：开着相机，画面和声音一起录，声音推着线在景物上长。线可以描着边走，也可以直接画上去。录好的影片也能喂给它。', 'Breath Brush can now draw while filming. Picture and sound are recorded together, and the sound pushes lines across the scene. They can trace edges or wander freely. It eats finished films too.')],
   ['2026-12-31', T('来了一颗骰子', 'A die moved in'), T('新住进来一颗长眼睛的骰子，给一张画定一条规则，看它走到哪里：让一种颜色搬家，或者把同一个动作做上五百遍。动作化石多了「压成一张图」，把整段影片切成一张长条，或者叠成一张。呼吸画笔多了「一笔画完」，一段声音只画一条线。', 'A die with eyes has moved in. It gives a picture a rule and watches where it ends up: one colour moves house, or the same action is done five hundred times. Gesture Fossil can now press a whole film into one image, and Breath Brush can turn a sound into a single line.')],
   ['2026-12-30', T('松了一口气', 'Room to breathe'), T('洞顶都抬高了，不再顶着头。吃影片的住左边，吃图的住右边，两样都吃的双头虫在底下，中间通了小火车，还挂了彩旗，远处立起一座摩天轮。日志和空地单独待在左下角。颜色换成旧旧的绿、紫、粉。', 'Every cave got a higher ceiling. Video eaters live on the left, image eaters on the right, and the two-headed worm, who eats both, lives below. A little train runs between them, there is bunting, and a Ferris wheel in the distance. The diary and the empty lot keep to their own corner. The colours are now faded greens, purples and pinks. The park also speaks English.')],
   ['2026-12-30', T('重新做了一座', 'Built again'), T('园区切开给人看：上面是地，下面是洞，中间是素材池。每个工具变成一只怪东西，拿着素材走近，吃得下的会张嘴。工具都直接用原来那一份，改了工具，这里跟着变。', 'The park is cut open: ground on top, caves below, the pool in the middle. Each tool became a creature. Bring something close and the ones that can eat it open their mouths. The tools here are the originals, so when a tool changes, the park changes too.')],
