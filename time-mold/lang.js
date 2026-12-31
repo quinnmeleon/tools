@@ -2,6 +2,7 @@
 // 页面和 main.js 里写中文，这里配英文。加了新字，两边都要有；英文不能重复，换回中文靠它找。怎么玩那一大段在 index.html 里两种都写好了。
 const Lang = (() => {
   const EN = {
+    '录好了。手机跟不上，原视频只录到前面一段。': 'Recorded. The device could not keep up, so the original video only covers the first part.', '录了两段：长了霉的，和没长霉的原视频。哪段没下载成，点它再存。': 'Two videos: the mouldy one and the untouched original. If either did not download, press it to save again.', '存长了霉的': 'Save the mouldy one', '存原视频': 'Save the original',
     '时间霉菌': 'Time Mold', '怎么玩': 'How to play', '收起': 'Close', '退出': 'Exit', '退出全屏': 'Leave full screen', '正在发霉的画面': 'The picture, going moldy', '切换语言': 'Switch language',
     '花纹': 'Pattern', '随它': 'Its choice', '菌褶': 'Gills', '年轮': 'Rings', '云芝': 'Turkey tail', '迷宫': 'Maze', '细胞': 'Cells', '霉': 'Fuzz', '纹理大小': 'Pattern size',
     '画面': 'Picture', '换画面': 'Change the picture', '示例影片': 'Sample clips', '放视频、照片': 'Open video or photo', '摄像头': 'Camera', '关摄像头': 'Camera off', '翻转': 'Flip',

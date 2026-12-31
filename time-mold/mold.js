@@ -98,5 +98,8 @@ const Mold = () => {
     let best = o, top = 0; n.fill(0); for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const q = own[i + v * W + u]; if (q && ++n[q] > top) { top = n[q]; best = q; } } O[i] = best; } };
   const near = i => { if (S[i] < 0.004) return 0; for (let d = 1; d < 9; d++) for (const j of [i - d, i + d, i - d * W, i + d * W, i - d * W - d, i - d * W + d, i + d * W - d, i + d * W + d]) if (own[j]) return own[j]; return 0; };
   const clear = () => { own.fill(0); mass.fill(0); rest.fill(0); scar.fill(0); colonies = []; };
-  return { turn, resize, see, sow, feed, cut, healed, run, pack, clear, remember, KINDS, get W() { return W; }, get H() { return H; }, get now() { return now; }, get list() { return colonies; }, get cover() { let n = 0; for (let i = 0; i < N; i++) if (own[i]) n++; return n / N; }, set onNew(f) { onNew = f; }, set hunger(v) { hunger = v; }, set wear(v) { wear = v; }, SKINS, get mind() { return mind; } };
+  // 自动存用：整片霉，连同每一格的年纪
+  const save = () => ({ W, H, now, wear, worn, own: own.slice(), mass: mass.slice(), born: born.slice(), rest: rest.slice(), scar: scar.slice(), grain: grain.slice(), colonies: colonies.map(c => ({ ...c, g: { ...c.g } })) });
+  const load = d => { const w = W, h = H; make(d.W, d.H); own.set(d.own); mass.set(d.mass); born.set(d.born); rest.set(d.rest); scar.set(d.scar); grain.set(d.grain); now = d.now; wear = d.wear; worn = d.worn; colonies = d.colonies; owe = 0; if (w) resize(w, h); };
+  return { save, load, turn, resize, see, sow, feed, cut, healed, run, pack, clear, remember, KINDS, get W() { return W; }, get H() { return H; }, get now() { return now; }, get list() { return colonies; }, get cover() { let n = 0; for (let i = 0; i < N; i++) if (own[i]) n++; return n / N; }, set onNew(f) { onNew = f; }, set hunger(v) { hunger = v; }, set wear(v) { wear = v; }, SKINS, get mind() { return mind; } };
 };
