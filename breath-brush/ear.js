@@ -16,7 +16,7 @@ const Ear = async from => {
     const rate = ctx.sampleRate / 2, a = Math.floor(rate / 900), b = Math.min(n - 160, Math.ceil(rate / 85)); let best = 0, lag = 0, last = 1, down = false; for (let t = a >> 1; t < b; t++) { let s = 0, e = 1e-9; for (let i = 0; i + t < n; i += 2) { s += half[i] * half[i + t]; e += (half[i] ** 2 + half[i + t] ** 2) / 2; } const c = s / e; if (c < 0.5) down = true; if (down && c > best * 1.06 && t >= a) { best = c; lag = t; } } return best > 0.87 ? Math.log2(rate / lag) : null; };
   let floor = song || inside ? -62 : null, first = [], level = 0, busy = 0, top = 16; // top：你平常最响比安静时高多少，它自己学，小声的人、弱的麦克风也能画满
   const ear = {
-    level: 0, bright: 0.5, pitch: 0, hit: 0, sense: 0.5, lost: false, song, inside,
+    level: 0, bright: 0.5, pitch: 0, hit: 0, sense: 0.5, lost: false, song, inside, stream,
     hear(dt) {
       an.getFloatFrequencyData(F); if (!Number.isFinite(F[4])) return ear;
       const low = power(150, 1200), high = power(1800, 7000), dB = 10 * Math.log10(low + high);
