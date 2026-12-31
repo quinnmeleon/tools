@@ -145,9 +145,11 @@
   const tick = now => {
     requestAnimationFrame(tick); const dt = Math.min(0.05, (now - then) / 1000); then = now; if (!ready || filming || document.hidden || dt <= 0) return; step(dt);
   };
+  // 窗口被挡住、切到别的标签页时，浏览器不再刷新画面。只要还在听，就换一个后台的钟接着画
+  try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' }))); w.onmessage = () => { if (!document.hidden || !ears.length || !ready || filming) return; const now = performance.now(), dt = Math.min(0.05, (now - then) / 1000); then = now; if (dt > 0) step(dt); }; } catch {}
   const step = dt => {
     push(); clock += dt; if (!demo && (wetNow || breaths.size || ghost || shoots.length)) age += dt; Line.now = age; const press = space && tool === 'draw'; handAir += ((press ? 0.42 + 0.5 * (hill(clock * 0.9, 3) - 0.35) : 0) - handAir) * Math.min(1, dt * (press ? 4 : 9)); fake.level = handAir < 0.02 ? 0 : clamp(handAir); fake.bright = 0.2 + 0.6 * hill(clock * 0.3, 4);
-    ears.forEach(e => e.hear(dt)); if (ears.some(e => e.lost)) { const over = ears[0].song; shut(); say(over ? '歌放完了' : '麦克风断开了，再点一次打开。', 6); }
+    ears.forEach(e => e.hear(dt)); if (ears.some(e => e.lost)) { const { song, inside } = ears[0]; shut(); say(song ? '歌放完了' : inside ? '不再听电脑的声音了' : '麦克风断开了，再点一次打开。', 6); }
     const mix = () => ({ level: Math.max(ears[0]?.level || 0, fake.level), bright: fake.level > (ears[0]?.level || 0) ? fake.bright : ears[0]?.bright ?? 0.5, pitch: ears[0]?.pitch || 0, hit: ears[0]?.hit || 0 });
     const near = who => { if (tool !== 'draw') return { level: 0, bright: 0.5 }; if (ears.length === 2) { const e = ears[who === 'a' ? 0 : 1], o = ears[who === 'a' ? 1 : 0]; return e.level > o.level * 0.55 ? e : { level: 0, bright: 0.5 }; } const on = [...breaths.values()].find(b => b.on); return (two ? (on ? on.who === who : next === who) : who === 'a') ? mix() : { level: 0, bright: 0.5 }; };
     live('a', near('a'), dt); if (two) live('b', near('b'), dt);
@@ -162,7 +164,7 @@
   let quiet = 0; const say = (t, s = 3) => { const p = $('#say'); p.textContent = Lang.say(t); p.classList.add('on'); $('#intro').classList.add('off'); clearTimeout(quiet); quiet = setTimeout(hush, s * 1000); }, hush = () => { $('#say').classList.remove('on'); $('#intro').classList.remove('off'); };
   const tell = () => { $('#know').textContent = mind.count ? Lang.say('它记得 {} 阵风', mind.count) : Lang.say('它什么都还不记得'); $('#undo').disabled = demo || !lines.length; $('#film').disabled = $('#save').disabled = demo || !(lines.length || breaths.size); $('#forget').hidden = !mind.count; };
   const wave = $('#mic path'), trail = Array(16).fill(0); let beat = 0; const meter = () => { if (++beat % 3) return; if (!demo && breaths.size && $('#save').disabled) tell(); trail.push(Math.max(fake.level, ...ears.map(e => e.level))); trail.shift(); wave.setAttribute('d', 'M' + trail.map((v, i) => `${2 + i * 2.8} ${(11 - (i % 2 ? 1 : -1) * v * 9).toFixed(1)}`).join('L')); };
-  const label = () => { awake(); $('#mic span').textContent = ears[0]?.song ? Lang.say('停下歌') : ears.length ? Lang.say('关掉麦克风') : Lang.say('打开麦克风'); $('#mic').setAttribute('aria-pressed', !!ears.length); $('#intro').hidden = !!ears.length || !demo; };
+  const label = () => { awake(); $('#mic span').textContent = ears[0]?.song ? Lang.say('停下歌') : ears[0]?.inside ? Lang.say('不听电脑了') : ears.length ? Lang.say('关掉麦克风') : Lang.say('打开麦克风'); $('#mic').setAttribute('aria-pressed', !!ears.length); $('#intro').hidden = !!ears.length || !demo; };
   const shut = () => { ears.forEach(e => e.close()); ears = []; $('#second').hidden = true; label(); };
   const open = async () => {
     if (ears.length) return shut(); $('#mic').disabled = true;
@@ -174,6 +176,8 @@
     sel.replaceChildren(new Option(Lang.say('共用一个，轮流吹'), ''), ...list.map(d => new Option(d.label || Lang.say('另一个麦克风'), d.deviceId))); sel.value = id; };
   $('#other').onchange = async e => { if (ears[1]) ears.pop().close(); const id = e.target.value; if (id) try { const x = await Ear(id); x.sense = ears[0].sense; ears[1] = x; } catch { e.target.value = ''; say('这个麦克风打不开。'); } };
   $('#mic').onclick = $('#go').onclick = open; document.querySelectorAll('.song').forEach(b => (b.onclick = () => $('#tune-file').click()));
+  const inside = async () => { try { const x = await Ear.inside(); if (ears.length) shut(); x.sense = +$('#sense').value / 100; ears = [x]; label(); say('在听电脑的声音。放电影吧，它会跟着画', 7); } catch (e) { console.warn(e); say(e?.name === 'Silent' ? '没有听到声音：再点一次，记得把“同时分享音频”打开' : '没有分享成。再点一次“听电脑”，选放电影的标签页或整个屏幕', 10); } };
+  document.querySelectorAll('.inside').forEach(b => { b.hidden = !navigator.mediaDevices?.getDisplayMedia || matchMedia('(pointer:coarse) and (hover:none)').matches; b.onclick = inside; });
   $('#tune-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (ears.length) shut(); say('在听这首歌……', 20); try { const x = await Ear(f); if (ears.length) shut(); x.sense = +$('#sense').value / 100; ears = [x]; label(); say('歌在画，你也可以按住画面', 5); } catch { say('这首歌打不开，换 MP3 或 WAV 试试。', 6); } };
   $('#two').onclick = async e => { two = !two; e.currentTarget.setAttribute('aria-pressed', two); breaths.forEach(b => { b.on = false; if (b.who === 'b') { b.h.l.done = true; breaths.delete('b'); } }); last.b = null; next = 'a'; if (ears[1]) ears.pop().close(); await pair(); if (two) say('一阵从左边来，一阵从右边来，两头往一处长', 5); };
   const dye = v => { ink = v; store.set('ink', v); document.querySelectorAll('[data-ink]').forEach(q => q.setAttribute('aria-pressed', q.dataset.ink === v)); const skin = v.startsWith('skin'); $('#skin').setAttribute('aria-pressed', skin); if (skin) store.set('skin', v); $('#dye').setAttribute('aria-pressed', v[0] === '#'); if (v[0] === '#') { $('#colour').value = v; store.set('colour', v); } };
