@@ -3,9 +3,15 @@
 const Pool = (() => {
   const NAME = 'quinn-odd-things-playground', STORES = ['pieces', 'blobs', 'activity', 'gates'], memory = Object.fromEntries(STORES.map(s => [s, new Map()]));
   let kept = true; const pieces = new Map();
-  const db = new Promise(ok => { try { const q = indexedDB.open(NAME, 1); q.onupgradeneeded = () => STORES.forEach(s => q.result.createObjectStore(s)); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => { kept = false; ok(null); }; } catch { kept = false; ok(null); } });
+  const connect = (name, stores) => new Promise((ok, no) => { try { const q = indexedDB.open(name, 1); q.onupgradeneeded = () => stores.forEach(s => q.result.createObjectStore(s)); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => no(q.error); } catch (e) { no(e); } });
+  let db = connect(NAME, STORES).catch(() => { kept = false; return null; });
+  const once = (d, stores, mode, work) => new Promise((ok, no) => { const t = d.transaction(stores, mode, mode === 'readwrite' ? { durability: 'strict' } : undefined), r = work(s => t.objectStore(s)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error || Error(T('存不进去', 'Could not save it'))); });
+  // 手机切到后台再回来，连接有时会断。断了重新接上再来一次
   async function run(stores, mode, work) { const d = await db; if (!d) return work(s => ({ put: (v, k) => memory[s].set(k, v), delete: k => memory[s].delete(k), get: k => ({ result: memory[s].get(k) }), getAll: () => ({ result: [...memory[s].values()] }) }))?.result;
-    return new Promise((ok, no) => { const t = d.transaction(stores, mode), r = work(s => t.objectStore(s)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error || Error(T('存不进去', 'Could not save it'))); }); }
+    try { return await once(d, stores, mode, work); } catch (e) { if (/Quota/.test(e?.name)) throw e; const n = await connect(NAME, STORES); db = Promise.resolve(n); return once(n, stores, mode, work); } }
+  /** 刚吐出来、还没决定去处的，先放这里。另开一个库，旧素材的库不用动。 */
+  const nest = (() => { let d = null; const go = async (mode, work) => { try { d ??= await connect(NAME + '-nest', ['nest']); return await once(d, ['nest'], mode, work); } catch (e) { if (/Quota/.test(e?.name)) throw e; d = await connect(NAME + '-nest', ['nest']); return once(d, ['nest'], mode, work); } };
+    return { async put(id, o) { const buf = await o.blob.arrayBuffer(); return go('readwrite', s => s('nest').put({ ...o, id, blob: buf, type: o.blob.type }, id)); }, cut: id => go('readwrite', s => s('nest').delete(id)), async all() { return (await go('readonly', s => s('nest').getAll())).map(o => ({ ...o, blob: new Blob([o.blob], { type: o.type }) })); } }; })();
   const id = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), v => v.toString(16).padStart(2, '0')).join('');
   const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', avif: 'image/avif', heic: 'image/heic', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg' };
   const typeOf = (name, blob) => blob.type && blob.type !== 'application/octet-stream' ? blob.type.split(';')[0] : TYPES[name.split('.').pop().toLowerCase()] || 'application/octet-stream';
@@ -38,10 +44,11 @@ const Pool = (() => {
   async function pack(tell = () => {}) {
     const list = [...pieces.values()], parts = [], dir = [], enc = new TextEncoder(); let at = 0;
     const index = { park: 2, pieces: list, activity: await all('activity'), gates: await all('gates') };
-    const file = (name, data) => { const n = enc.encode(name), sum = crc(data), h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 33, true); h.setUint32(14, sum, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, n.length, true); parts.push(h.buffer, n, new Blob([data]));
+    const file = (name, data, whole) => { const n = enc.encode(name), sum = crc(data), h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 33, true); h.setUint32(14, sum, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, n.length, true); parts.push(h.buffer, n, whole || new Blob([data])); // 用原来那份文件，不再抄一遍，池子大了内存才撑得住
+     
       const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x800, true); e.setUint16(14, 33, true); e.setUint32(16, sum, true); e.setUint32(20, data.length, true); e.setUint32(24, data.length, true); e.setUint16(28, n.length, true); e.setUint32(42, at, true); dir.push(e.buffer, n); at += 30 + n.length + data.length; };
     file('pool.json', enc.encode(JSON.stringify(index)));
-    for (let i = 0; i < list.length; i++) { tell(i / list.length); const p = list[i]; file(`${STAGES[p.stage]}/${p.id.slice(0, 6)} ${p.name.replace(/[\\/:*?"<>|]/g, '_')}`, new Uint8Array(await (await blob(p)).arrayBuffer())); }
+    for (let i = 0; i < list.length; i++) { tell(i / list.length); const p = list[i], b = await blob(p); file(`${STAGES[p.stage]}/${p.id.slice(0, 6)} ${p.name.replace(/[\\/:*?"<>|]/g, '_')}`, new Uint8Array(await b.arrayBuffer()), b); }
     const size = dir.reduce((n, d) => n + (d.byteLength ?? d.length), 0), end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, list.length + 1, true); end.setUint16(10, list.length + 1, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
     if (at > 4e9) throw Error(T('整池超过 4 GB，请分件下载', 'The pool is over 4 GB. Please download things one by one')); return new Blob([...parts, ...dir, end.buffer], { type: 'application/zip' });
   }
@@ -53,5 +60,5 @@ const Pool = (() => {
     for (let i = 0; i < index.pieces.length; i++) { const p = index.pieces[i], f = files[i + 1]; if (!f || typeof p?.id !== 'string' || pieces.has(p.id)) continue; const q = { ...p, name: String(p.name), type: String(p.type), stage: STAGES[p.stage] ? p.stage : 'raw', thumb: /^data:image\//.test(p.thumb || '') ? p.thumb : '' }; delete q.loose; const b = new Blob([f.data], { type: q.type }); await run(['pieces', 'blobs'], 'readwrite', s => { s('blobs').put(b, q.id); s('pieces').put(q, q.id); }); pieces.set(q.id, q); n++; }
     for (const a of index.activity || []) if (typeof a?.id === 'string') await put('activity', a.id, a); for (const g of index.gates || []) if (typeof g?.id === 'string') await put('gates', g.id, g); return n;
   }
-  return { load, add, change, blob, drop, all, put, cut, log, id, kind, typeOf, parents, children, pieces, pack, unpack, get kept() { return kept; } };
+  return { nest, load, add, change, blob, drop, all, put, cut, log, id, kind, typeOf, parents, children, pieces, pack, unpack, get kept() { return kept; } };
 })();

@@ -5,7 +5,7 @@
    放素材进去，等于替人在它自己的文件框里选了那个文件，所以工具读到的就是池里那一份。
    只有和园区在同一个网站的工具才行，浏览器不许碰别的网站。 */
 const Ride = (() => {
-  let now = null;
+  let now = null, leaving = null;
   const same = url => { try { return new URL(url, location.href).origin === location.origin && location.protocol !== 'file:'; } catch { return false; } };
   function hook(win, f, tell) {
     const made = new Map(), url = win.URL.createObjectURL.bind(win.URL);
@@ -23,7 +23,7 @@ const Ride = (() => {
     win.addEventListener('drop', e => { const l = [...e.dataTransfer?.files || []]; if (l.length) tell.own(l); }, true);
   }
   async function open(f, file, kind, box, tell) {
-    close(); const me = now = {}, base = new URL(f.url, location.href).href, r = await fetch(base); if (!r.ok) throw Error(T('打不开', 'it did not open')); const html = await r.text(); if (now !== me) return;
+    close(); await leaving; const me = now = {}, base = new URL(f.url, location.href).href, r = await fetch(base); if (!r.ok) throw Error(T('打不开', 'it did not open')); const html = await r.text(); if (now !== me) return;
     const frame = document.createElement('iframe'); frame.title = f.name; frame.allow = 'camera; microphone; fullscreen; autoplay; clipboard-write'; me.frame = frame; me.f = f;
     window.__parkHook = win => hook(win, f, tell);
     const head = `<base href="${base.replace(/"/g, '%22')}"><script>parent.__parkHook(window)<\/script><style>[data-park-next]{outline:3px solid #b3934f!important;outline-offset:3px;animation:park-next 1s steps(2) infinite}@keyframes park-next{50%{outline-color:#6c7ea4}}canvas[data-park-next]{outline-offset:-3px}</style>`;
@@ -37,6 +37,8 @@ const Ride = (() => {
     const bag = new win.DataTransfer(); bag.items.add(new win.File([file], file.name, { type: file.type })); input.files = bag.files; input.dispatchEvent(new win.Event('change', { bubbles: true }));
   }
   function light(sel) { const d = now?.frame?.contentDocument; if (!d) return; d.querySelectorAll('[data-park-next]').forEach(e => e.removeAttribute('data-park-next')); if (sel) { const e = d.querySelector(sel); e?.setAttribute('data-park-next', ''); } }
-  function close() { if (now?.frame) { now.frame.contentDocument?.querySelectorAll('video,audio').forEach(v => { try { v.srcObject?.getTracks().forEach(t => t.stop()); v.pause(); } catch {} }); now.frame.remove(); } now = null; }
+  /** 关之前让工具把没做完的先存一次（最多等两秒），再把它拿掉。 */
+  function close() { const frame = now?.frame; now = null; if (!frame) return leaving || Promise.resolve(); const stop = () => { try { frame.contentDocument?.querySelectorAll('video,audio').forEach(v => { try { v.srcObject?.getTracks().forEach(t => t.stop()); v.pause(); } catch {} }); } catch {} };
+    let kept = null; try { kept = frame.contentWindow.__keepNow?.(); } catch {} stop(); return (leaving = Promise.race([Promise.resolve(kept).catch(() => {}), new Promise(ok => setTimeout(ok, kept ? 2000 : 0))]).then(() => { frame.remove(); leaving = null; })); }
   return { open, feed, light, close, same, get window() { return now?.frame?.contentWindow; } };
 })();
