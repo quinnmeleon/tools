@@ -1,18 +1,18 @@
 // 世界：收过的标本都在这里。地面是它们来的那些照片长到一起；会动的爬，不会动的堆着；两只叠在一起会混出新的。
-const World = (canvas, { url, say, tap, born }) => {
+const World = (canvas, { url, say, tap, born, moved = () => {} }) => {
   const x = canvas.getContext('2d'), SIZE = { 甲: .15, 节: .24, 星: .17, 螺: .15, 枝: .27, 迹: .3, 翅: .2, 伞: .2, 扇: .16, 团: .22, 羽: .27 }, PACE = { 甲: 1, 节: .75, 星: .12, 螺: .1, 翅: .9, 伞: .35 }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, S = 360;
   const rnd = seed => { let r = (seed % 2147483646) + 1; return () => (r = (r * 16807) % 2147483647) / 2147483647; }, pics = new Map(), pool = new Map();
   const load = b => { if (!pics.has(b)) pics.set(b, new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = typeof b === 'string' ? b : url(b); })); return pics.get(b); };
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   let W = 1, H = 1, unit = 1, all = [], raf = 0, last = 0, on = false, floor = null, dust = null, floorKey = '', pile = null, stale = true, hand = null, held = null, busy = false, clock = 0, meet = 0, visit = 0;
 
-  const head = f => { if (f.F.kind === '节' && f.F.spine) { const a = f.F.spine[0], b = f.F.spine[Math.min(8, f.F.spine.length - 1)]; return Math.atan2(a[1] - b[1], a[0] - b[0]); } return -Math.PI / 2; };
+  let spots = null; const head = f => { if (f.F.kind === '节' && f.F.spine) { const a = f.F.spine[0], b = f.F.spine[Math.min(8, f.F.spine.length - 1)]; return Math.atan2(a[1] - b[1], a[0] - b[0]); } return -Math.PI / 2; };
   const dress = async f => { // 小图和影子只做一次；会爬的先转成头朝右
     if (pool.has(f.id)) return pool.get(f.id); const i = await load(f.img); if (!i) return null; const c = cv(S, S), g = c.getContext('2d'), turn = f.F.kind === '节' || f.F.kind === '甲' ? -head(f) : 0; g.imageSmoothingQuality = 'high'; g.translate(S / 2, S / 2); g.rotate(turn); g.drawImage(i, -S / 2, -S / 2, S, S);
     const t = cv(45, 45), q = t.getContext('2d'); q.drawImage(c, 0, 0, 45, 45); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, 45, 45);
     const lit = ['#19e0b4', '#2f7bff', '#a04bff'].map(k => { const e = cv(200, 200), w = e.getContext('2d'), h = cv(16, 16), v = h.getContext('2d'); w.drawImage(c, 0, 0, 200, 200); w.globalCompositeOperation = 'lighter'; w.globalAlpha = .7; w.drawImage(e, 0, 0); w.globalAlpha = 1; w.globalCompositeOperation = 'multiply'; w.fillStyle = k; w.fillRect(0, 0, 200, 200); w.globalCompositeOperation = 'lighter'; w.globalAlpha = .13; w.fillRect(0, 0, 200, 200); w.globalAlpha = 1; w.globalCompositeOperation = 'destination-in'; w.drawImage(c, 0, 0, 200, 200);
       v.drawImage(t, 1.5, 1.5, 13, 13); v.globalCompositeOperation = 'source-in'; v.fillStyle = k; v.fillRect(0, 0, 16, 16); e.halo = h; return e; });
-    const r = rnd(f.id), o = { f, c, lit, s: t, r, x: .1 + .8 * r(), y: .12 + .74 * r(), a: r() * 6.28, k: (SIZE[f.F.kind] || .2) * (1 + .75 * r()), pace: still ? 0 : PACE[f.F.kind] || 0, t: r() * 99, rest: r() * 4, turn: 0, age: 1, up: f.F.kind === '翅' ? 1 : f.F.kind === '伞' ? .7 : 0 }; pool.set(f.id, o); return o;
+    const r = rnd(f.id), o = { f, c, lit, s: t, r, x: .1 + .8 * r(), y: .12 + .74 * r(), a: r() * 6.28, k: (SIZE[f.F.kind] || .2) * (1 + .75 * r()), pace: still ? 0 : PACE[f.F.kind] || 0, t: r() * 99, rest: r() * 4, turn: 0, age: 1, up: f.F.kind === '翅' ? 1 : f.F.kind === '伞' ? .7 : 0 }; { const s = spots?.[f.id]; if (s) [o.x, o.y, o.a, o.moved] = s; } pool.set(f.id, o); return o;
   };
 
   const ground = async finds => { // 每张照片占一片，边界跟着明暗咬在一起
@@ -58,10 +58,12 @@ const World = (canvas, { url, say, tap, born }) => {
   let grab = null;
   canvas.addEventListener('pointerdown', e => { const p = pos(e), o = under(p); if (!o) { for (const q of all) if (q.pace) { const dx = q.x * W - p[0], dy = q.y * H - p[1]; if (Math.hypot(dx, dy) < unit * .45) { q.scare = 1.6; q.rest = 0; if (q.f.F.kind !== '伞') q.a = Math.atan2(dy, dx); } } return; } canvas.setPointerCapture(e.pointerId); grab = { o, p, dx: o.x * W - p[0], dy: o.y * H - p[1], far: 0 }; });
   canvas.addEventListener('pointermove', e => { const p = pos(e); hand = [p[0], p[1], hand ? Math.max(hand[2], Math.hypot(p[0] - hand[0], p[1] - hand[1])) : 0]; if (!grab) return; grab.far = Math.max(grab.far, Math.hypot(p[0] - grab.p[0], p[1] - grab.p[1])); if (grab.far > 6 && !held) { held = grab.o; all = all.filter(o => o !== held).concat(held); stale = true; } if (held) { held.x = (p[0] + grab.dx) / W; held.y = (p[1] + grab.dy) / H; } });
-  const drop = e => { if (!grab) return; const g = grab, h = held; grab = held = null; stale = true; if (e.type !== 'pointerup') return; if (!h) { tap(g.o.f); return; } h.x = Math.min(.97, Math.max(.03, h.x)); h.y = Math.min(.97, Math.max(.03, h.y)); h.moved = Date.now(); const q = touch(h, .3); if (q) mix(h, q, true); };
+  const drop = e => { if (!grab) return; const g = grab, h = held; grab = held = null; stale = true; if (e.type !== 'pointerup') return; if (!h) { tap(g.o.f); return; } h.x = Math.min(.97, Math.max(.03, h.x)); h.y = Math.min(.97, Math.max(.03, h.y)); h.moved = Date.now(); moved(); const q = touch(h, .3); if (q) mix(h, q, true); };
   canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop); canvas.addEventListener('pointerleave', () => { hand = null; });
   return {
     async open(finds, fresh) { on = true; const d = Math.min(1.25, devicePixelRatio || 1); W = canvas.width = Math.round(innerWidth * d); H = canvas.height = Math.round(innerHeight * d); unit = Math.min(Math.max(W, H) * .62, Math.min(W, H) * 1.25); const list = finds.slice(0, 90).reverse(); await ground(finds); const got = (await Promise.all(list.map(dress))).filter(Boolean); if (!on) return; const ids = new Map(all.map((o, i) => [o.f.id, i])); all = got.sort((a, b) => (ids.get(a.f.id) ?? 1e9) - (ids.get(b.f.id) ?? 1e9) || a.f.id - b.f.id); const n = all.find(o => o.f.id === fresh); if (n) { n.age = 0; n.x = .5 + (n.r() - .5) * .3; n.y = .48 + (n.r() - .5) * .3; } stale = true; visit = 0; meet = 0; cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); },
+    /** 每一只待在哪。给一份就照着摆。 */
+    spots(s) { if (s) { spots = s; for (const [id, o] of pool) if (s[id]) [o.x, o.y, o.a, o.moved] = s[id]; stale = true; } return { ...spots, ...Object.fromEntries([...pool].map(([id, o]) => [id, [o.x, o.y, o.a, o.moved || 0]])) }; },
     dusk() { wish = wish ? 0 : 1; return wish; },
     close() { on = false; cancelAnimationFrame(raf); held = grab = null; },
     picture(side) { const k = side / Math.max(W, H), c = cv(Math.round(W * k), Math.round(H * k)); paint(c.getContext('2d'), unit, c.width, c.height); return c; },
