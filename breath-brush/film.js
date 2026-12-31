@@ -63,5 +63,5 @@ const Film = (() => {
     for (let i = 0; i < M; i++) { if (gone()) { rec.stop(); return null; } if (i < N) grow(x, (i + 1) / N); tell(i / M); await new Promise(r => setTimeout(r, Math.max(0, t0 + ((i + 1) * 1000) / fps - performance.now()))); }
     await new Promise(r => { rec.onstop = r; rec.stop(); }); return { blob: new Blob(bits, { type: type.split(';')[0] }), ext: type.includes('mp4') ? 'mp4' : 'webm', secs: M / fps };
   };
-  return { make, length };
+  return { make, length, mp4 };
 })();
