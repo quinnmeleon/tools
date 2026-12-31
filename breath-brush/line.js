@@ -21,12 +21,14 @@ const Line = (() => {
   const coat = l => (l.coat ??= { c: COATS[l.ink.slice(5)](dice(l.seed * 7 + 1)), pace: 45 + 330 * dice(l.seed * 3 + 2)() ** 1.5, apart: dice(l.seed + 9)() * 1.3 });
   const colour = (l, s, k) => { if (l.ink === 'ink') return [22, 22, 24]; if (l.ink === 'white') return [250, 250, 250]; if (l.ink[0] === '#') return [1, 3, 5].map(i => parseInt(l.ink.slice(i, i + 2), 16));
     const { c, pace, apart } = coat(l), n = c.length, t = s / pace + 0.9 * hill(s / 130, l.seed) + k * apart, i = Math.floor(t), u = Math.round(clamp((t - i) * 1.5 - 0.25) * 6) / 6, a = c[i % n], b = c[(i + 1) % n]; return a.map((v, q) => Math.round(v + (b[q] - v) * u)); };
-  const make = (ink, pale = 1) => ({ x: [], y: [], e: [], o: [], s: [], seed: Math.floor(Math.random() * 3000), many: 3 + Math.floor(Math.random() * 3), ink, pale });
-  const add = (l, x, y, e, o) => { const n = l.x.length; l.s.push(n ? l.s[n - 1] + Math.hypot(x - l.x[n - 1], y - l.y[n - 1]) : 0); l.x.push(x); l.y.push(y); l.e.push(e); l.o.push(o); };
+  const make = (ink, pale = 1) => ({ x: [], y: [], e: [], o: [], s: [], t: [], seed: Math.floor(Math.random() * 3000), many: 3 + Math.floor(Math.random() * 3), ink, pale });
+  const add = (l, x, y, e, o) => { const n = l.x.length; l.s.push(n ? l.s[n - 1] + Math.hypot(x - l.x[n - 1], y - l.y[n - 1]) : 0); l.x.push(x); l.y.push(y); l.e.push(e); l.o.push(o); l.t.push(self.now); };
+  const seal = l => { for (const k of ['x', 'y', 'e', 'o', 's', 't']) if (Array.isArray(l[k])) l[k] = Float32Array.from(l[k]); }; // 画完的线换成紧凑的存法，画几个小时也不占内存
   /** 从第 a 点画到第 b 点。D：放大多少。sway(i)：这一点此刻往旁边让开多少。 */
   const draw = (g, D, l, a, b, sway) => {
     const n = l.x.length; b = Math.min(b, n - 1); if (b <= a) return;
     if (l.ink.startsWith('skin') && b - a > 12) { for (let i = a; i < b;) { const j = Math.min(b, (Math.floor(i / 12) + 1) * 12); draw(g, D, l, i, j, sway); i = j; } return; }
+    if (b - a > 240) { for (let i = a; i < b;) { const j = Math.min(b, (Math.floor(i / 240) + 1) * 240); draw(g, D, l, i, j, sway); i = j; } return; } // 很长的线分段画
     const no = i => { const A = Math.max(0, i - 1), B = Math.min(n - 1, i + 1), dx = l.x[B] - l.x[A], dy = l.y[B] - l.y[A], q = Math.hypot(dx, dy) || 1; return [-dy / q, dx / q]; };
     const bend = i => { const A = Math.max(0, i - 2), B = Math.min(n - 1, i + 2), ax = l.x[i] - l.x[A], ay = l.y[i] - l.y[A], bx = l.x[B] - l.x[i], by = l.y[B] - l.y[i]; return Math.atan2(ax * by - ay * bx, ax * bx + ay * by); };
     const C = [], sd = l.seed; let N0 = no(a), T0 = bend(a), W0 = sway ? sway(a) : 0;
@@ -55,5 +57,6 @@ const Line = (() => {
     }
     g.globalAlpha = 1;
   };
-  return { make, add, draw, hill, clamp };
+  /** now：画到第几秒了，每个点都记下来，存视频时照着重放。 */
+  const self = { make, add, seal, draw, hill, clamp, now: 0 }; return self;
 })();

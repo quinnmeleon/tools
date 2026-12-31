@@ -17,20 +17,32 @@
   const place = () => { // 纸跟着窗口缩放，不重画别的
     W = innerWidth; H = innerHeight; const foot = $('nav').offsetHeight; if (picture) { const high = 44; k = Math.min((W - 24) / paper.size[0], (H - foot - high - 6) / paper.size[1]); ox = (W - paper.size[0] * k) / 2; oy = high + (H - foot - high - 6 - paper.size[1] * k) / 2; }
     else { if (!lines.length) { paper.size = [W, H - foot]; ground(); } k = Math.min(W / paper.size[0], (H - foot) / paper.size[1]); ox = (W - paper.size[0] * k) / 2; oy = (H - foot - paper.size[1] * k) / 2; }
-    D = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (W * H))); for (const c of [base, top, wet]) { c.width = Math.round(W * D); c.height = Math.round(H * D); } repaint();
+    const D1 = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (W * H))), w = Math.round(W * D1), h = Math.round(H * D1); let old = null;
+    if (heavy() && base.width === w && base.height === h && spot0 === [ox, oy, k, D1].join()) return; // 什么都没变，不用重画
+    if (heavy() && spot0) { const [x, y, q, d] = spot0.split(',').map(Number); old = document.createElement('canvas'); old.width = Math.max(1, Math.round(paper.size[0] * q * d)); old.height = Math.max(1, Math.round(paper.size[1] * q * d)); old.getContext('2d').drawImage(base, -Math.round(x * d), -Math.round(y * d)); }
+    D = D1; spot0 = [ox, oy, k, D].join(); for (const c of [base, top, wet]) { c.width = w; c.height = h; } if (old) { at(B); B.drawImage(old, 0, 0, paper.size[0] * k * D, paper.size[1] * k * D); old.width = 0; } repaint();
   };
   const at = g => g.setTransform(1, 0, 0, 1, Math.round(ox * D), Math.round(oy * D));
   const print = (g, z) => { if (!picture || !shade) return; g.imageSmoothingQuality = 'high'; g.globalAlpha = shade; g.drawImage(picture, 0, 0, paper.size[0] * z, paper.size[1] * z); g.globalAlpha = 1; };
   const sheetOf = (g, z, c) => { if (drawn && faint) { g.imageSmoothingQuality = 'high'; g.globalAlpha = faint; g.drawImage(c, 0, 0, paper.size[0] * z, paper.size[1] * z); g.globalAlpha = 1; } };
   const all = (g, z) => { sheetOf(g, z, drawn?.pic); lines.forEach(l => Line.draw(g, z, l, 0, l.fixed ? Infinity : l.dry || 0)); };
-  const repaint = () => { for (const [g, c] of [[B, base], [T, top]]) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); at(g); } print(B, k * D); all(B, k * D); sheetOf(T, k * D, drawn?.up); wetNow = true; };
+  // 线不多就一口气重画。很多时分成小段慢慢重画：旧画面先留着，画好了再换上去，网页不会卡死
+  const heavy = () => lines.reduce((s, l) => s + l.x.length, 0) > 30000; let job = 0, slow = false;
+  const ends = () => lines.map(l => [l, l.fixed ? l.x.length - 1 : l.dry || 0]);
+  const slowly = async (g, z, list, go, tell) => { let t = performance.now(), n = 0; const all = list.reduce((s, [, b]) => s + b, 0) || 1; for (const [l, b] of list) for (let a = 0; a < b; a += 240) { Line.draw(g, z, l, a, Math.min(b, a + 240)); n += 240; if (performance.now() - t > 14) { tell?.(Math.min(1, n / all)); await new Promise(r => setTimeout(r)); if (!go()) return false; t = performance.now(); } } return go(); };
+  const wipe = (g, c) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); at(g); };
+  const repaint = () => { const me = ++job; wetNow = true; wipe(T, top); sheetOf(T, k * D, drawn?.up); slow = heavy(); if (slow) return anew(me); wipe(B, base); print(B, k * D); all(B, k * D); };
+  const anew = async me => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), z = k * D, list = ends(), was = new Map(list); c.width = base.width; c.height = base.height; at(g); print(g, z); sheetOf(g, z, drawn?.pic);
+    if (!(await slowly(g, z, list, () => me === job))) { c.width = 0; return; } for (const [l, b] of ends()) { const a = was.get(l) ?? 0; if (b > a) Line.draw(g, z, l, a, b); } // 重画的时候又长出来的
+    wipe(B, base); B.setTransform(1, 0, 0, 1, 0, 0); B.drawImage(c, 0, 0); at(B); c.width = 0; slow = false; };
   const patch = (x0, y0, x1, y1) => { // 只重画改动的那一小块
     const z = k * D, a = Math.floor(x0 * z) - 1, b = Math.floor(y0 * z) - 1, w = Math.ceil((x1 - x0) * z) + 3, h = Math.ceil((y1 - y0) * z) + 3, M = 46, inside = (l, i) => l.x[i] > x0 - M && l.x[i] < x1 + M && l.y[i] > y0 - M && l.y[i] < y1 + M;
     const some = (l, a, b) => { for (let i = a; i <= b; i += 4) if (inside(l, i)) return true; return inside(l, b); };
     for (const g of [B, T]) { at(g); g.save(); g.beginPath(); g.rect(a, b, w, h); g.clip(); g.clearRect(a, b, w, h); }
     print(B, z); sheetOf(B, z, drawn?.pic); for (const l of lines) { const n = l.x.length - 1; let on = -1; for (let i = 0; i <= n; i += 12) { const yes = some(l, i, Math.min(n, i + 12)); if (yes && on < 0) on = i; if (!yes && on >= 0) { Line.draw(B, z, l, on, i); on = -1; } } if (on >= 0) Line.draw(B, z, l, on, n); }
-    sheetOf(T, z, drawn?.up); B.restore(); T.restore(); };
-  let wetNow = false;
+    sheetOf(T, z, drawn?.up); B.restore(); T.restore(); if (slow) repaint(); };
+  let wetNow = false, spot0 = '';
 
   // —— 正在画的线：新的一段还湿着，跟着气晃；离线头远了、停久了，就干在纸上
   const TAIL = 640; let clock = 0;
@@ -39,16 +51,14 @@
     X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, wet.width, wet.height); at(X); let any = false;
     for (const l of lines) {
       if (l.fixed) continue; if (l.done) l.air *= 0.955; const n = l.x.length - 1; if (n < 1) { if (l.done) l.fixed = true; continue; } const s = l.s[n];
-      if (l.done && l.air < 0.02) { Line.draw(B, D * k, l, l.dry || 0, n); l.fixed = true; continue; }
+      if (l.done && l.air < 0.02) { Line.draw(B, D * k, l, l.dry || 0, n); l.fixed = true; Line.seal(l); continue; }
       let i = l.dry || 0; while (i < n - 3 && s - l.s[i] > TAIL) i++; if (i > (l.dry || 0) + 10) { Line.draw(B, D * k, l, l.dry || 0, i); l.dry = i; } any = true;
       Line.draw(X, D * k, l, l.dry || 0, n, calm ? null : sway(l));
     }
     wetNow = any;
   };
 
-  // —— 视频：画的时候顺便留小图，只在网页内存里，换一张纸就清掉
-  const shot = document.createElement('canvas'), film = Film(shot); let reel = null, filming = false;
-  const snap = dt => { if (demo || filming) return; const w = Math.round(paper.size[0] * k * D), h = Math.round(paper.size[1] * k * D), z = Math.min(1, 1280 / Math.max(w, h)); film.snap(dt, false, () => { const W1 = Math.round(w * z), H1 = Math.round(h * z); if (shot.width !== W1 || shot.height !== H1) { shot.width = W1; shot.height = H1; } const q = shot.getContext('2d'); q.fillStyle = '#e9e9e9'; q.fillRect(0, 0, W1, H1); for (const c of [base, wet, top]) q.drawImage(c, Math.round(ox * D), Math.round(oy * D), w, h, 0, 0, W1, H1); }); };
+  let age = 0, filming = false; // age：这张画一共画了多少秒，只算真有线在长的时候
 
   // —— 谁在呼吸：a、b 是两个人，ghost 是它自己，shoot 是憋气时乱长的
   let ink = store.get('ink', 'ink'), thick = 1, two = false, ears = [], next = 'a', demo = true, spent = 0, lead = null, handAir = 0, space = false;
@@ -59,7 +69,7 @@
     const l = Line.make(inkOf(who), extra.pale ?? 1); l.turn = group; l.air = 0; lines.push(l); let [x, y, a = R() * 6.28] = from ?? free();
     return hand.make(x, y, a, l, extra);
   };
-  const rouse = () => { if (demo) { demo = false; ghost = null; lines = []; ground(); repaint(); mind.fresh(); paper.mood = mind.mood; $('#intro').hidden = true; } };
+  const rouse = () => { if (demo) { demo = false; ghost = null; lines = []; age = 0; ground(); repaint(); mind.fresh(); paper.mood = mind.mood; $('#intro').hidden = true; } };
   const slim = () => { if (!sketch.length) return 1; let c = 0, n = 0; for (const l of sketch) for (let i = 5; i < l.cov.length; i += 15) { c += Math.min(4, l.cov[i]); n++; } return Math.max(0.36, 1 / (1 + 0.8 * (c / n))); }; // 底图画过的遍数越多，后来的线越细，免得糊成一团
   const start = (who, lvl) => {
     rouse();
@@ -124,7 +134,7 @@
     const alive = hand.run(h, dt, clamp(0.3 + 0.35 * hill(s.t * 1.3, h.seed) + 0.4 * (ears[0]?.level || 0)), 0.12, thick, [h.x + Math.cos(a) * 99, h.y + Math.sin(a) * 99, 0.09], gone); h.l.air += ((gone ? 0 : 0.7) - h.l.air) * Math.min(1, dt * 3); if (!alive) h.l.done = true; return alive; };
 
   // —— 改：擦掉、挪动。只动长出来的线，底图的线描不动
-  let tool = 'draw', reach = 34, grow = true, edits = [], edit = null; const kept = l => { if (!edit.was.has(l)) edit.was.set(l, [l.x.slice(), l.y.slice(), l.e.slice()]); };
+  let tool = 'draw', reach = 34, grow = true, edits = [], edit = null; const kept = l => { l.touched = true; if (!edit.was.has(l)) edit.was.set(l, [l.x.slice(), l.y.slice(), l.e.slice()]); };
   const alter = (x, y, px, py) => { let box = null; const wide = reach * (tool === 'rub' ? 1 : 1.8), r2 = wide * wide, way = Math.hypot(x - px, y - py), steps = Math.max(1, Math.ceil(way / (reach * 0.4)));
     for (const l of lines) for (let q = 1; q <= (tool === 'rub' ? steps : 1); q++) { const cx = tool === 'rub' ? px + ((x - px) * q) / steps : px, cy = tool === 'rub' ? py + ((y - py) * q) / steps : py;
       for (let i = 0; i < l.x.length; i++) { const dx = l.x[i] - cx, dy = l.y[i] - cy, d = dx * dx + dy * dy; if (d > r2 || (tool === 'rub' && !l.e[i])) continue; kept(l); const f = (1 - d / r2) ** (tool === 'rub' ? 0.8 : 2); box ??= [1e9, 1e9, -1e9, -1e9]; const grab = () => { box[0] = Math.min(box[0], l.x[i]); box[1] = Math.min(box[1], l.y[i]); box[2] = Math.max(box[2], l.x[i]); box[3] = Math.max(box[3], l.y[i]); }; grab(); if (tool === 'rub') { l.e[i] *= 1 - f; if (l.e[i] < 0.12) l.e[i] = 0; } else { l.x[i] = clamp(l.x[i] + (x - px) * f, 4, paper.size[0] - 4); l.y[i] = clamp(l.y[i] + (y - py) * f, 4, paper.size[1] - 4); grab(); } } }
@@ -133,17 +143,17 @@
   // —— 时间
   const fake = { level: 0, bright: 0.4 }; let then = 0, ready = false;
   const tick = now => {
-    requestAnimationFrame(tick); const dt = Math.min(0.05, (now - then) / 1000); then = now; if (!ready || document.hidden || dt <= 0) return; step(dt);
+    requestAnimationFrame(tick); const dt = Math.min(0.05, (now - then) / 1000); then = now; if (!ready || filming || document.hidden || dt <= 0) return; step(dt);
   };
   const step = dt => {
-    push(dt); clock += dt; const press = space && tool === 'draw'; handAir += ((press ? 0.42 + 0.5 * (hill(clock * 0.9, 3) - 0.35) : 0) - handAir) * Math.min(1, dt * (press ? 4 : 9)); fake.level = handAir < 0.02 ? 0 : clamp(handAir); fake.bright = 0.2 + 0.6 * hill(clock * 0.3, 4);
+    push(); clock += dt; if (!demo && (wetNow || breaths.size || ghost || shoots.length)) age += dt; Line.now = age; const press = space && tool === 'draw'; handAir += ((press ? 0.42 + 0.5 * (hill(clock * 0.9, 3) - 0.35) : 0) - handAir) * Math.min(1, dt * (press ? 4 : 9)); fake.level = handAir < 0.02 ? 0 : clamp(handAir); fake.bright = 0.2 + 0.6 * hill(clock * 0.3, 4);
     ears.forEach(e => e.hear(dt)); if (ears.some(e => e.lost)) { const over = ears[0].song; shut(); say(over ? '歌放完了' : '麦克风断开了，再点一次打开。', 6); }
     const mix = () => ({ level: Math.max(ears[0]?.level || 0, fake.level), bright: fake.level > (ears[0]?.level || 0) ? fake.bright : ears[0]?.bright ?? 0.5, pitch: ears[0]?.pitch || 0, hit: ears[0]?.hit || 0 });
     const near = who => { if (tool !== 'draw') return { level: 0, bright: 0.5 }; if (ears.length === 2) { const e = ears[who === 'a' ? 0 : 1], o = ears[who === 'a' ? 1 : 0]; return e.level > o.level * 0.55 ? e : { level: 0, bright: 0.5 }; } const on = [...breaths.values()].find(b => b.on); return (two ? (on ? on.who === who : next === who) : who === 'a') ? mix() : { level: 0, bright: 0.5 }; };
     live('a', near('a'), dt); if (two) live('b', near('b'), dt);
     self(dt); gather(dt); hold(dt); if (demo) wake(dt);
     if (reply !== null && tool === 'draw' && !breaths.size && !ghost && (reply -= dt) < 0) { reply = null; const p = [...lines].reverse().find(l => l.x.length > 30); sigh(mind.recall(), p && !paper.near && R() < 0.5 ? [p.x.at(-1), p.y.at(-1), R() * 6.28] : null); }
-    if (wetNow || breaths.size || ghost || shoots.length) { paint(); snap(dt); } meter();
+    if (wetNow || breaths.size || ghost || shoots.length) paint(); meter();
   };
   // 没人的时候，它自己先浅浅地喘几口
   let naps = 0, nap = 0.5; const wake = dt => { if (ghost || naps > 2 || (nap -= dt) > 0) return; naps++; nap = 0.9; const n = 26 + Math.floor(R() * 16), c = Array.from({ length: n }, (_, i) => [0.6 * Math.max(0, Math.sin((Math.PI * i) / (n - 1))) ** 0.7 * (0.75 + 0.5 * hill(i / 7, naps + 40)), 0.4]), W0 = paper.size[0], H0 = paper.size[1]; sigh(c, [[W0 * 0.16, H0 * 0.42, 0.1], [W0 * 0.8, H0 * 0.3, 2.4], [W0 * 0.45, H0 * 0.82, -0.6]][naps - 1]); ghost.h.g = { ...mind.turn('sweep'), g: ['meander', 'lens', 'coil'][naps - 1] }; };
@@ -152,7 +162,7 @@
   let quiet = 0; const say = (t, s = 3) => { const p = $('#say'); p.textContent = Lang.say(t); p.classList.add('on'); $('#intro').classList.add('off'); clearTimeout(quiet); quiet = setTimeout(hush, s * 1000); }, hush = () => { $('#say').classList.remove('on'); $('#intro').classList.remove('off'); };
   const tell = () => { $('#know').textContent = mind.count ? Lang.say('它记得 {} 阵风', mind.count) : Lang.say('它什么都还不记得'); $('#undo').disabled = demo || !lines.length; $('#film').disabled = $('#save').disabled = demo || !(lines.length || breaths.size); $('#forget').hidden = !mind.count; };
   const wave = $('#mic path'), trail = Array(16).fill(0); let beat = 0; const meter = () => { if (++beat % 3) return; if (!demo && breaths.size && $('#save').disabled) tell(); trail.push(Math.max(fake.level, ...ears.map(e => e.level))); trail.shift(); wave.setAttribute('d', 'M' + trail.map((v, i) => `${2 + i * 2.8} ${(11 - (i % 2 ? 1 : -1) * v * 9).toFixed(1)}`).join('L')); };
-  const label = () => { $('#mic span').textContent = ears[0]?.song ? Lang.say('停下歌') : ears.length ? Lang.say('关掉麦克风') : Lang.say('打开麦克风'); $('#mic').setAttribute('aria-pressed', !!ears.length); $('#intro').hidden = !!ears.length || !demo; };
+  const label = () => { awake(); $('#mic span').textContent = ears[0]?.song ? Lang.say('停下歌') : ears.length ? Lang.say('关掉麦克风') : Lang.say('打开麦克风'); $('#mic').setAttribute('aria-pressed', !!ears.length); $('#intro').hidden = !!ears.length || !demo; };
   const shut = () => { ears.forEach(e => e.close()); ears = []; $('#second').hidden = true; label(); };
   const open = async () => {
     if (ears.length) return shut(); $('#mic').disabled = true;
@@ -175,18 +185,19 @@
   const POPS = { tune: 'panel', lay: 'ground', save: 'out' }, pop = name => { for (const [b, p] of Object.entries(POPS)) { const on = b === name && $('#' + p).hidden; $('#' + p).hidden = !on; $('#' + b).setAttribute('aria-expanded', on); } }; $('#tune').onclick = () => pop('tune');
   const book = on => { $('#how').hidden = !on; $('#ask').setAttribute('aria-expanded', on); }; $('#ask').onclick = () => book($('#how').hidden); $('#close').onclick = () => { book(false); $('#ask').focus(); }; addEventListener('keydown', e => e.key === 'Escape' && book(false));
   $('#forget').onclick = () => { mind.forget(); tell(); say('它全忘了'); };
-  const settle = () => { lines.forEach(l => { l.done = l.fixed = true; }); breaths.clear(); shoots = []; ghost = null; reply = null; fainted = true; silence = 0; panic = 0; if (lead) lead.turn = 0; hush(); };
-  const clean = () => { settle(); edits = []; film.clear(); reel = null; lines = []; last.a = last.b = null; demo = false; spent = 0; mind.fresh(); paper.mood = mind.mood; ground(); place(); tell(); $('#intro').hidden = true; };
-  $('#undo').onclick = () => { settle(); const t = Math.max(0, ...lines.map(l => l.turn)), e = edits.at(-1); if (e && e.turn > t) { edits.pop(); e.was.forEach(([x, y, w], l) => { l.x = x; l.y = y; l.e = w; }); } else lines = lines.filter(l => l.turn !== t); last.a = last.b = null; ground(); repaint(); tell(); };
+  const settle = () => { lines.forEach(l => { if (!l.fixed && l.x.length > 1) { at(B); Line.draw(B, k * D, l, l.dry || 0, l.x.length - 1); } l.done = l.fixed = true; Line.seal(l); }); breaths.clear(); shoots = []; ghost = null; reply = null; fainted = true; silence = 0; panic = 0; if (lead) lead.turn = 0; hush(); };
+  const clean = () => { settle(); if (lines.length && !demo) { store0(); keep.fresh(); keep.prune()?.then(past); say('上一张还留着，在“调一调”里能找回', 5); } edits = []; made(null); lines = []; age = 0; last.a = last.b = null; demo = false; spent = 0; mind.fresh(); paper.mood = mind.mood; ground(); place(); tell(); $('#intro').hidden = true; };
+  $('#undo').onclick = () => { settle(); const t = Math.max(0, ...lines.map(l => l.turn)), e = edits.at(-1); if (e && e.turn > t) { edits.pop(); e.was.forEach(([x, y, w], l) => { l.x = x; l.y = y; l.e = w; l.touched = true; }); } else lines = lines.filter(l => l.turn !== t); last.a = last.b = null; ground(); repaint(); tell(); };
   const take = name => { tool = name; document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === name)); $('#reach').hidden = name === 'draw'; $('#ring').hidden = true; if (name !== 'draw') { settle(); repaint(); say(name === 'rub' ? '擦掉长出来的线，底图不会被擦' : '按住拖，把线推到别处', 4); } };
   document.querySelectorAll('[data-tool]').forEach(b => (b.onclick = () => take(b.dataset.tool)));
   $('#fresh').onclick = clean;
 
   // —— 底图
-  const lay = async file => {
-    let i; try { i = await createImageBitmap(file); } catch { return say('这张图打不开，换 JPG 或 PNG 试试。', 5); }
-    const q = Math.min(1, 4096 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * q); c.height = Math.round(i.height * q); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close();
-    picture = c; const u = 1000 / Math.sqrt(c.width * c.height); paper.size = [c.width * u, c.height * u]; say('在看这张图……', 20); await new Promise(r => setTimeout(r, 40)); const it = await Sketch.trace(c); if (picture !== c) return; seen = it; draft(); $('#lay').textContent = Lang.say('底图'); pop(''); clean(); say(sketch.length ? '出声，线就绕着线描长' : '这张图太平了，找不到轮廓。换一张明暗清楚的试试。', 6); };
+  const open1 = async file => { let i; try { i = await createImageBitmap(file); } catch { return null; }
+    const q = Math.min(1, 4096 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * q); c.height = Math.round(i.height * q); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close(); return c; };
+  const lay = async file => { const c = await open1(file); if (!c) return say('这张图打不开，换 JPG 或 PNG 试试。', 5);
+    await base0(c, () => clean()); if (picture !== c) return; keep.file(file).catch(() => {}); say(sketch.length ? '出声，线就绕着线描长' : '这张图太平了，找不到轮廓。换一张明暗清楚的试试。', 6); };
+  const base0 = async (c, then) => { picture = c; const u = 1000 / Math.sqrt(c.width * c.height); paper.size = [c.width * u, c.height * u]; say('在看这张图……', 20); await new Promise(r => setTimeout(r, 40)); const it = await Sketch.trace(c); if (picture !== c) return; seen = it; draft(); $('#lay').textContent = Lang.say('底图'); pop(''); then(); };
   const draft = () => { drawn = Sketch.choose(seen, $('#detail').value / 100, paper.size); sketch = drawn.lines; paper.near = sketch.length ? Sketch.field(sketch, paper.size) : null; };
   $('#detail').value = store.get('detail2', 50); let wait = 0; $('#detail').oninput = () => { store.set('detail2', $('#detail').value); clearTimeout(wait); wait = setTimeout(() => { settle(); draft(); worn(); repaint(); }, 120); };
   slide('#shade', v => { shade = v; if (ready) repaint(); }); slide('#faint', v => { faint = v; if (ready) repaint(); }); slide('#tight', v => (paper.tight = v)); $('#grow').checked = grow = store.get('grow', '1') === '1'; $('#grow').onchange = e => { grow = e.target.checked; store.set('grow', grow ? '1' : '0'); if (!grow) shoots.forEach(q => (q.stop = true)); };
@@ -198,17 +209,27 @@
   // —— 存：按原来的线重新画一张大的，不是截屏
   let dl = null; const offer = on => ($('#save').hidden = !on);
   if (window.claude?.use) { offer(false); window.claude.use('downloads').then(d => { if (d) { dl = d; offer(true); } }); }
-  const sheet = ({ photo, line, clear }) => { const [w, h] = paper.size, z = Math.min(picture ? Math.max(picture.width, picture.height, 3000) : 4000, 4096) / Math.max(w, h), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(w * z); c.height = Math.round(h * z); if (!clear) { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, c.width, c.height); } const old = [shade, faint]; if (!photo) shade = 0; else shade ||= 0.3; if (!line) faint = 0; else faint ||= 1; print(g, z); all(g, z); sheetOf(g, z, drawn?.up); [shade, faint] = old; return c; };
+  const sheet = async ({ photo, line, clear }, tell) => { const [w, h] = paper.size, z = Math.min(picture ? Math.max(picture.width, picture.height, 3000) : 4000, 4096) / Math.max(w, h), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(w * z); c.height = Math.round(h * z); if (!clear) { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, c.width, c.height); } const as = f => { const old = [shade, faint]; if (!photo) shade = 0; else shade ||= 0.3; if (!line) faint = 0; else faint ||= 1; f(); [shade, faint] = old; }; as(() => { print(g, z); sheetOf(g, z, drawn?.pic); }); await slowly(g, z, ends(), () => true, tell); as(() => sheetOf(g, z, drawn?.up)); return c; };
   const save = async want => {
-    settle(); repaint(); say('在画大图……', 20); await new Promise(r => setTimeout(r, 40)); const blob = await new Promise(r => sheet(want).toBlob(r, 'image/png')); if (!blob) return say('没有存下来，再点一次试试。');
+    settle(); store0(); say('在画大图……', 20); await new Promise(r => setTimeout(r, 40)); let blob = null; try { const c = await sheet(want, p => say(Lang.say('在画大图 {}%', Math.round(p * 100)), 20)); blob = await new Promise(r => c.toBlob(r, 'image/png')); c.width = 0; } catch (e) { console.warn(e); } if (!blob) return say('没有存下来，再点一次试试。');
     await give(blob, want.clear ? Lang.say('透明底_') : '', 'png'); };
+  const naming = (note, ext) => { const d = new Date(), two2 = n => String(n).padStart(2, '0'); return `${Lang.say('呼吸画笔_')}${note}${d.getFullYear()}-${two2(d.getMonth() + 1)}-${two2(d.getDate())}_${two2(d.getHours())}${two2(d.getMinutes())}${two2(d.getSeconds())}.${ext}`; };
   const give = async (blob, note, ext) => {
-    const d = new Date(), two2 = n => String(n).padStart(2, '0'), filename = `${Lang.say('呼吸画笔_')}${note}${d.getFullYear()}-${two2(d.getMonth() + 1)}-${two2(d.getDate())}_${two2(d.getHours())}${two2(d.getMinutes())}${two2(d.getSeconds())}.${ext}`;
+    const filename = naming(note, ext);
     if (dl) { try { await dl.save({ filename, data: blob }); say('存好了'); } catch (e) { e?.code === 'declined' ? hush() : say('没有存下来，再点一次试试。'); } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say('存到“下载”里了'); };
-  $('#film').onclick = async () => { if (filming) return; if (!film.length && !reel) return say('还没有画，没有东西可以存。'); filming = true; $('#film').disabled = true;
-    try { await new Promise(r => setTimeout(r, 300)); reel = film.take(reel); const v = await film.make(reel, p => say(Lang.say('在做视频 {}%', Math.round(p * 100)), 20)); await give(v.blob, '', v.ext); } catch (e) { console.warn(e); say('视频没有做成，再点一次试试。', 5); }
-    filming = false; $('#film').disabled = false; };
+  // 视频。做之前先把画存好；做的时候先停笔，把内存都让给它。做好了留着，点“拿走视频”随时拿
+  let clip = null, halt = false; const touch = matchMedia('(pointer:coarse)').matches, mmss = n => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`;
+  const made = v => { clip = v; $('#take').hidden = !v; if (v) $('#take').textContent = Lang.say('拿走视频 {}', `${mmss(v.secs)}，${Math.max(1, Math.round(v.blob.size / 1e6))} MB`.replace('，', Lang.say('，'))); };
+  const hand0 = async () => { const { blob, ext } = clip, f = new File([blob], naming('', ext), { type: blob.type }); if (touch && !dl && navigator.canShare?.({ files: [f] })) { try { return await navigator.share({ files: [f] }); } catch (e) { if (e?.name === 'AbortError') return; } } await give(blob, '', ext); }; // 手机上走分享，能直接存进相册
+  $('#take').onclick = hand0; $('#len').value = store.get('len', '60'); if (!$('#len').value) $('#len').value = '60'; $('#len').onchange = e => store.set('len', e.target.value);
+  $('#film').onclick = async () => {
+    if (filming) { halt = true; return; } if (demo || !lines.length) return say('还没有画，没有东西可以存。'); settle(); filming = true; halt = false; made(null); const b = $('#film'), all = [...document.querySelectorAll('nav button,#png,#swap,#away')].filter(q => !q.disabled); b.textContent = Lang.say('停下'); all.forEach(q => (q.disabled = true)); wet.style.pointerEvents = 'none'; awake();
+    let v = null, bad = false; try { await store0(true); } catch {} const rough = store.get('making', '') === '1'; store.set('making', '1'); // 上回做到一半网页没了，这回做小一点
+    const cap = +$('#len').value, go = side => Film.make({ lines, size: paper.size, cap, side, under: (g, z) => { print(g, z); sheetOf(g, z, drawn?.pic); }, over: (g, z) => sheetOf(g, z, drawn?.up), tell: p => say(Lang.say('在做视频 {}%，先别关网页', Math.floor(p * 100)), 60), gone: () => halt });
+    try { v = await go(rough ? 960 : cap > 200 ? 1280 : 1440); } catch (e) { console.warn(e); try { v = await go(720); } catch (e) { console.warn(e); bad = true; } }
+    store.set('making', ''); filming = false; b.textContent = Lang.say('存视频'); all.forEach(q => (q.disabled = false)); wet.style.pointerEvents = ''; tell(); awake(); repaint();
+    if (bad) return say('视频没有做成，画还好好的。选短一点再试。', 8); if (!v) return say('停下了，画还在。'); made(v); keep.made({ ...v }).catch(() => {}); if ($('#out').hidden) pop('save'); if (touch) say('视频做好了，点“拿走视频”', 20); else hand0(); };
   $('#save').onclick = () => { $('#with').hidden = !picture; if ($('#out').hidden) { $('#wphoto').checked = shade > 0; $('#wline').checked = faint > 0; } pop('save'); };
   $('#png').onclick = () => { const want = { photo: !!picture && $('#wphoto').checked, line: $('#wline').checked, clear: $('#clear').checked }; pop(''); save(want); };
 
@@ -216,15 +237,27 @@
   const spot = e => { const x = (e.clientX - ox) / k, y = (e.clientY - oy) / k; return [clamp(x, 8, paper.size[0] - 8), clamp(y, 8, paper.size[1] - 8)]; };
   const ring = e => { const q = $('#ring'); q.hidden = tool === 'draw' || e.pointerType === 'touch'; q.style.width = q.style.height = 2 * reach * (tool === 'move' ? 1.8 : 1) * k + 'px'; q.style.transform = `translate(calc(${e.clientX}px - 50%),calc(${e.clientY}px - 50%))`; };
   wet.onpointerdown = e => { if (e.button) return; const [x, y] = spot(e); wet.setPointerCapture(e.pointerId); pop(''); $('#intro').hidden = true;
-    if (tool !== 'draw') { if (demo) return; edit = { turn: ++turn, was: new Map(), at: [x, y] }; if (tool === 'rub') alter(x, y, x, y); snap(0.05); return; }
+    if (tool !== 'draw') { if (demo) return; edit = { turn: ++turn, was: new Map(), at: [x, y] }; if (tool === 'rub') alter(x, y, x, y); return; }
     lead = { x, y, down: true, fresh: ![...breaths.values()].some(b => b.on) }; };
   let stir = null; wet.onpointermove = e => { ring(e); if (edit) { stir = spot(e); return; } if (lead?.down) [lead.x, lead.y] = spot(e); };
-  const push = dt => { if (!edit || !stir) return; const [x, y] = stir; stir = null; if (alter(x, y, ...edit.at)) snap(dt); edit.at = [x, y]; };
-  wet.onpointerup = wet.onpointercancel = () => { if (edit) { push(0.05); if (edit.was.size) edits.push(edit); edit = null; ground(); tell(); } if (lead) { lead.down = false; if (lead.t > 0.3) lead.fresh = false; } }; wet.onpointerleave = () => ($('#ring').hidden = true);
+  const push = () => { if (!edit || !stir) return; const [x, y] = stir; stir = null; alter(x, y, ...edit.at); edit.at = [x, y]; };
+  wet.onpointerup = wet.onpointercancel = () => { if (edit) { push(); if (edit.was.size) { edits.push(edit); edits = edits.slice(-20); } edit = null; ground(); tell(); } if (lead) { lead.down = false; if (lead.t > 0.3) lead.fresh = false; } }; wet.onpointerleave = () => ($('#ring').hidden = true);
   addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button,input,select')) { e.preventDefault(); space = true; $('#intro').hidden = true; } }); addEventListener('keyup', e => { if (e.code === 'Space') space = false; }); addEventListener('blur', () => { space = false; if (lead) lead.down = false; });
   let sized = 0; const fit = () => { document.documentElement.style.setProperty('--nav', $('nav').offsetHeight + 'px'); clearTimeout(sized); sized = setTimeout(place, 120); }; addEventListener('resize', fit); new ResizeObserver(fit).observe($('nav'));
   addEventListener('click', e => e.detail && e.target.closest('button,input[type=range],input[type=checkbox]')?.blur()); // 点过按钮以后，空格还是用来出声
-  Lang.start(() => { label(); tell(); if (picture) $('#lay').textContent = Lang.say('底图'); hush(); });
+  // —— 自动存。闪退、刷新以后，上次的画自己回来
+  const keep = Keep(); let full = false; const now0 = () => ({ lines, size: paper.size, age, turn, shade, faint, detail: +$('#detail').value, pic: !!picture });
+  const store0 = strict => { if (demo || !lines.length) return Promise.resolve(); return keep.save(now0()).catch(async e => { console.warn(e); if (!full && e?.name === 'QuotaExceededError') { full = true; await keep.room(); past(); return store0(strict); } if (strict) throw e; }); };
+  setInterval(() => { if (!filming) store0(); }, 2000); addEventListener('pagehide', () => store0()); document.addEventListener('visibilitychange', () => { if (document.hidden) store0(); else awake(); });
+  let wake0 = null; const awake = async () => { const want = !document.hidden && (filming || ears.length); try { if (want && !wake0) { wake0 = await navigator.wakeLock?.request('screen'); wake0?.addEventListener('release', () => (wake0 = null)); } else if (!want && wake0) { const w = wake0; wake0 = null; await w.release(); } } catch { wake0 = null; } }; // 听着的时候、做视频的时候，屏幕别自己黑掉
+  const past = async () => { const l = await keep.others(); $('#before').hidden = !l.length; return l; };
+  const revive = async (n, still = () => true) => { let s; try { s = await keep.load(n); } catch (e) { console.warn(e); } if (!s) return false; if (!still()) { keep.fresh(); return false; }
+    settle(); breaths.clear(); demo = false; edits = []; made(null); lines = s.lines; age = s.age || 0; turn = Math.max(turn, s.turn || 0); spent = lines.length; last.a = last.b = null; picture = paper.near = null; sketch = []; drawn = seen = null; paper.size = s.size; mind.fresh(); paper.mood = mind.mood; $('#intro').hidden = true; $('#lay').textContent = Lang.say('放底图');
+    const c = s.pic && s.file ? await open1(s.file) : null; if (c) await base0(c, () => {}); if (sketch.length) paper.near = Sketch.field(sketch, paper.size); ground(); place(); label(); tell(); past(); keep.made().then(v => v?.blob && made(v)).catch(() => {}); return true; };
+  $('#before').onclick = async () => { const l = await past(); if (!l.length) return; pop(''); settle(); await store0(); if (await revive(l[0].sid)) say('找回来了。原来那张也还留着', 5); else say('没有找回来，可能在另一个网页里开着。', 5); };
+  (async () => { await keep.start(); if (!keep.on) return; const l = await past(), idle = () => demo && !picture; if (!l.length || !idle()) return; const broke = store.get('making', '') === '1';
+    for (const s of l) if (await revive(s.sid, idle)) { say(broke ? '上次做视频时网页断了，画还在。再存会做得小一点，更稳' : '上次的画还在，接着画就行。不要了就点“新的一张”', 8); break; } })();
+  Lang.start(() => { label(); tell(); made(clip); if (filming) $('#film').textContent = Lang.say('停下'); if (picture) $('#lay').textContent = Lang.say('底图'); hush(); });
   ground(); place(); label(); tell(); ready = true; then = performance.now(); requestAnimationFrame(tick);
-  window.breath = { step, mind, paper, sheet, get lines() { return lines; }, set ready(v) { ready = v; }, set two(v) { two = v; }, get sketch() { return sketch; }, get ear() { return ears[0]; }, fake: f => (ears = [f]) };
+  window.breath = { step, keep, get age() { return age; }, mind, paper, sheet, get lines() { return lines; }, set ready(v) { ready = v; }, set two(v) { two = v; }, get sketch() { return sketch; }, get ear() { return ears[0]; }, fake: f => (ears = [f]) };
 })();

@@ -1,8 +1,14 @@
 // 听：只量声音有多大、多尖，不录、不传。每个麦克风一只耳朵，一首歌也是一只。
+// 放一首歌或一段影片的声音。边放边读，两个小时的电影也不会整个塞进内存；浏览器不让这样放时，短的才整段解开
+const play = async (ctx, file) => {
+  const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
+  try { await new Promise((ok, no) => { v.oncanplay = ok; v.onerror = () => no(v.error || Error('media')); setTimeout(() => no(Error('slow')), 15000); }); const s = ctx.createMediaElementSource(v); await v.play(); return [s, v]; }
+  catch (e) { v.pause(); URL.revokeObjectURL(v.src); if (file.size > 4e7) throw e; const s = ctx.createBufferSource(); s.buffer = await ctx.decodeAudioData(await file.arrayBuffer()); s.start(); return [s, null]; }
+};
 const Ear = async from => {
   const song = from instanceof Blob, deviceId = song ? '' : from, stream = song ? null : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) } });
   const ctx = new (window.AudioContext || window.webkitAudioContext)(), an = ctx.createAnalyser(); await ctx.resume();
-  an.fftSize = 1024; an.smoothingTimeConstant = 0; let source; if (song) try { source = ctx.createBufferSource(); source.buffer = await ctx.decodeAudioData(await from.arrayBuffer()); source.connect(ctx.destination); source.start(); } catch (e) { ctx.close(); throw e; } else source = ctx.createMediaStreamSource(stream); source.connect(an);
+  an.fftSize = 1024; an.smoothingTimeConstant = 0; let source, tape = null; if (song) try { [source, tape] = await play(ctx, from); source.connect(ctx.destination); } catch (e) { ctx.close(); throw e; } else source = ctx.createMediaStreamSource(stream); source.connect(an);
   const wave = new Float32Array(an.fftSize), half = new Float32Array(an.fftSize / 2), F = new Float32Array(an.frequencyBinCount), bin = f => Math.max(1, Math.min(F.length - 1, Math.round((f * an.fftSize) / ctx.sampleRate))), power = (a, b) => { let s = 0; for (let i = bin(a); i <= bin(b); i++) s += 10 ** (Math.max(-120, F[i]) / 10); return s + 1e-12; };
   let usual = null, before = -90, quiet = 0; // usual：你平常的音高；before：刚才有多响
   const tone = () => { // 音高：波形隔多久重复一次
@@ -25,9 +31,9 @@ const Ear = async from => {
       if (now > 0.05) ear.bright += (Math.max(0, Math.min(1, 0.5 + (10 * Math.log10(high / low) + 9) / 26)) - ear.bright) * Math.min(1, dt * 8);
       return ear;
     },
-    close() { stream?.getTracks().forEach(t => t.stop()); ctx.close(); },
+    close() { stream?.getTracks().forEach(t => t.stop()); if (tape) { tape.pause(); URL.revokeObjectURL(tape.src); tape.removeAttribute('src'); tape.load(); } ctx.close(); },
   };
-  (stream?.getAudioTracks()[0] || source).addEventListener('ended', () => (ear.lost = true));
+  (stream?.getAudioTracks()[0] || tape || source).addEventListener('ended', () => (ear.lost = true));
   return ear;
 };
 Ear.list = async () => { const seen = new Set(); return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && !['default', 'communications', ''].includes(d.deviceId) && !seen.has(d.deviceId) && seen.add(d.deviceId)); };
