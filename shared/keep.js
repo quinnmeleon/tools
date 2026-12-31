@@ -17,7 +17,9 @@
    data  是能直接存的东西，每次整份重写，一次写在同一个事务里，要么全成要么全不算。
    parts 是 {名字: 值或者取值的函数}，大而不变的东西（原图、走过的每一步），一个名字只写一次；这次没列出来的就删掉。
    在怪东西游乐场里打开时用另一个库，也不自己接上（游乐场会喂新素材进来），只说一声，由人决定。 */
+{ const s = document.createElement('script'); s.src = new URL('disk.js?v=1', document.currentScript.src); s.async = false; document.head.append(s); } // 录像直接写进硬盘，见 disk.js
 const Keep = (tool, opt = {}) => {
+  const disk = () => typeof Disk !== 'undefined' && Disk;
   let inside = false; try { inside = window.parent !== window; } catch { inside = true; }
   const NAME = 'keep-' + tool + (inside ? '-park' : ''), STORES = ['work', 'parts', 'reels', 'frames', 'made', 'tapes', 'bits'], SPARE = 4, MADE = opt.files || 3;
   const T = (zh, en) => (document.documentElement.lang.startsWith('en') ? en : zh), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -93,17 +95,18 @@ const Keep = (tool, opt = {}) => {
   const fresh = () => { if (dirt) now(); const n = Math.max(Date.now(), sid + 1); let_go?.(); let_go = null; sid = n; had = new Set(); frames = new Set(); dirt = 0; worked = false; if (db) { hold(n).then(f => { if (sid === n) let_go = f; else f?.(); }); prune().catch(() => {}); } };
 
   // 做好的文件。小的整份存（data），录像直接用录的时候写下的碎片（tape），不再抄一遍，省内存
-  const whole = async o => (o.data ? new Blob([o.data], { type: o.type }) : new Blob((await tx('bits', 'readonly', b => req(b.getAll(span(o.tape))))).map(a => new Blob([a])), { type: o.type }));
-  const lose = l => (l.length ? tx(['made', 'bits'], 'readwrite', (m, b) => l.forEach(o => { m.delete(o.id); if (o.tape) b.delete(span(o.tape)); })) : null);
+  const whole = async o => (o.disk ? new Blob([await disk().get(o.disk)], { type: o.type }) : o.data ? new Blob([o.data], { type: o.type }) : new Blob((await tx('bits', 'readonly', b => req(b.getAll(span(o.tape))))).map(a => new Blob([a])), { type: o.type }));
+  const lose = l => (l.length ? tx(['made', 'bits'], 'readwrite', (m, b) => l.forEach(o => { m.delete(o.id); if (o.disk) disk()?.drop(o.disk); if (o.tape) b.delete(span(o.tape)); })) : null);
   const trim = async () => { const l = await things(), vid = o => /^video/.test(o.type); await lose([...l.filter(vid).slice(6), ...l.filter(o => !vid(o)).slice(MADE)]); };
-  const turnIn = async (o, more = {}) => { const size = await tx('bits', 'readonly', b => new Promise((ok, no) => { let s = 0; const q = b.openCursor(span(o.id)); q.onerror = () => no(q.error); q.onsuccess = () => { const c = q.result; if (!c) return ok(s); s += c.value.byteLength; c.continue(); }; })); await tx(['tapes', 'made'], 'readwrite', (t, m) => { t.delete(o.id); if (size) m.put({ id: o.id, at: Math.floor(o.id), name: o.name, type: o.type, tape: o.id, size, ...more }, o.id); }); return size; };
+  const turnIn = async (o, more = {}) => { const size = o.disk ? await disk().get(o.disk).then(f => f.size).catch(() => 0) : await tx('bits', 'readonly', b => new Promise((ok, no) => { let s = 0; const q = b.openCursor(span(o.id)); q.onerror = () => no(q.error); q.onsuccess = () => { const c = q.result; if (!c) return ok(s); s += c.value.byteLength; c.continue(); }; })); await tx(['tapes', 'made'], 'readwrite', (t, m) => { t.delete(o.id); if (size) m.put({ id: o.id, at: Math.floor(o.id), name: o.name, type: o.type, ...(o.disk ? { disk: o.disk } : { tape: o.id }), size, ...more }, o.id); }); return size; };
   /** 上次录到一半断了的，放进“找回”。 */
   const mend = async () => { let n = 0; for (const o of await tx('tapes', 'readonly', t => req(t.getAll()))) { const free = await seize('t' + o.id); if (!free) continue; try { if (await turnIn(o, { cut: true })) n++; } finally { free(); } } return n; };
   const made = async (blob, name, more = {}) => { if (!blob) return false; try { const o = { id: Date.now() + Math.random(), at: Date.now(), name, type: blob.type, size: blob.size, data: await blob.arrayBuffer(), ...more }; const put = () => tx('made', 'readwrite', m => m.put(o, o.id)); try { await put(); } catch (e) { if (!/Quota/.test(e?.name)) throw e; await room(); await put(); } await trim(); return true; } catch (e) { console.warn(e); return false; } };
-  const tape = (name, type) => { const id = Date.now() + Math.random(), o = { id, name, type }, loose = new Map(); let free = null, n = 0, line = hold('t' + id).then(f => { free = f; return tx('tapes', 'readwrite', t => t.put(o, id)); }).catch(console.warn); return {
-    push(b) { if (!b?.size) return; const i = n++; loose.set(i, b); line = line.then(async () => { const a = await b.arrayBuffer(), put = () => tx('bits', 'readwrite', s => s.put(a, [id, i])); try { await put(); } catch (e) { if (!/Quota/.test(e?.name)) throw e; await room(); await put(); } loose.delete(i); }).catch(console.warn); },
+  const tape = (name, type) => { const id = Date.now() + Math.random(), o = { id, name, type }, loose = new Map(); let free = null, n = 0, file = null, line = hold('t' + id).then(async f => { free = f; if (disk() && (await disk().ready())) { file = disk().open(NAME + '-' + id); o.disk = file.name; } return tx('tapes', 'readwrite', t => t.put(o, id)); }).catch(console.warn); return {
+    push(b) { if (!b?.size) return; const i = n++; loose.set(i, b); line = line.then(async () => { if (file) { file.push(b); loose.delete(i); return; } const a = await b.arrayBuffer(), put = () => tx('bits', 'readwrite', s => s.put(a, [id, i])); try { await put(); } catch (e) { if (!/Quota/.test(e?.name)) throw e; await room(); await put(); } loose.delete(i); }).catch(console.warn); },
     /** 录完了：拼成一个文件交出来，浏览器里也留着一份。 */
     async done() { await line; if (!n) { await tx('tapes', 'readwrite', t => t.delete(id)).catch(console.warn); free?.(); return null; }
+      if (file) { const blob = await file.end(type); try { await turnIn(o, file.full ? { cut: true } : {}); await trim(); } catch (e) { console.warn(e); } free?.(); return blob; }
       let l = []; try { const [ks, vs] = await tx('bits', 'readonly', b => Promise.all([req(b.getAllKeys(span(id))), req(b.getAll(span(id)))])); ks.forEach((q, j) => (l[q[1]] = new Blob([vs[j]]))); } catch (e) { console.warn(e); } loose.forEach((b, i) => (l[i] = b)); const blob = new Blob(l.filter(Boolean), { type });
       try { await turnIn(o); await trim(); } catch (e) { console.warn(e); } free?.(); return blob; } }; };
   /** 录一路画面，一秒一段写下去。stop() 交出录好的文件，没录到就是 null。 */
