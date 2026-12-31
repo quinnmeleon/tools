@@ -46,7 +46,7 @@ footer{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;gap:
 #out .see{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}#out img,#out video{max-width:100%;max-height:100%;object-fit:contain;display:block}
 #out .row{display:flex;justify-content:center;gap:18px;padding-top:6px}
 @media(max-width:1020px){:root{--bot:178px}footer{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:0;padding:0 4px max(4px,env(safe-area-inset-bottom))}#senses{width:100%;max-width:600px}#senses button{flex:1 1 0;min-width:0;width:auto;height:64px;font-size:14px}#senses svg{width:100%;max-width:42px;height:38px}#layers{justify-content:center;flex-wrap:nowrap}#layers button{min-width:40px}#take{width:100%;max-width:400px;display:grid;grid-template-columns:1fr auto 1fr}#take #dice,#take #rec{width:auto}}
-@media(max-width:600px){:root{--cap:84px}#what{padding:0 14px;font-size:14px}#what b{font-size:19px;width:100%}header{padding:0 4px}header button,header .pick{padding:0 9px}#human{max-width:96px;max-height:96px}#twin{right:8px;top:calc(var(--top) + var(--cap) + 8px)}#how .five{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){#turn:not([hidden])~#demo{display:none}:root{--cap:84px}#what{padding:0 14px;font-size:14px}#what b{font-size:19px;width:100%}header{padding:0 4px}header button,header .pick{padding:0 9px}#human{max-width:96px;max-height:96px}#twin{right:8px;top:calc(var(--top) + var(--cap) + 8px)}#how .five{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){html:lang(en){--cap:112px}html:lang(en) #senses button{font-size:12px}html:lang(en) #what b{font-size:18px;line-height:1.2}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -75,10 +75,10 @@ footer{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;gap:
 <p>人看东西，默认了很多事：东西在一个地方，左边右边分得清，看见的是现在，在场的才看得见。下面八种“它”，每种都少了其中一样。</p>
 <p>选一种，对着会动的东西看几秒。角落的小图是人看到的，点它或按住画面可以对照。</p>
 <div class="five"><div><img src="how/b1.jpg" alt=""><h2>缝</h2><p>只有一条缝，没有左右，只有先后。画面中间是现在，往两边是过去。站着不动的被拉成条纹，走过去的才有形状。对着路口、鱼缸，或者自己慢慢走过镜头。</p></div><div><img src="how/b2.jpg" alt=""><h2>翻</h2><p>里外是反的。它在意的那个东西变成外壳，把世界包在里面，远处缩到正中间。对着一样小东西，凑近。</p></div><div><img src="how/b3.jpg" alt=""><h2>千眼</h2><p>几千只小眼铺在一颗鼓起来的球上，每只只收到一点颜色，拼起来才是画面。它们各在各的时刻，差最多两秒，所以东西一动就散开。对着慢慢经过的东西。</p></div><div><img src="how/b4.jpg" alt=""><h2>钉</h2><p>不知道自己会动，以为是世界在动。动的东西钉在正中间，世界绕着它转，离得越远看到的越旧。对着一个在走的东西。</p></div><div><img src="how/b5.jpg" alt=""><h2>空</h2><p>在场的看不见，只看得见走了的。放一件东西几秒，再拿走。手机靠着什么别动。</p></div><div><img src="how/b6.jpg" alt=""><h2>反</h2><p>不动的才是活的，会动的都是石头。对着一面墙、一棵树，等什么从前面走过。</p></div><div><img src="how/b7.jpg" alt=""><h2>多</h2><p>越在意什么，那东西就越多。它会自己找画面里最少见的。对着一片单调里的一点颜色。</p></div><div><img src="how/b8.jpg" alt=""><h2>堆</h2><p>不知道东西在哪里，只知道有多少。世界碎成一粒粒按颜色排：最少的在中心，最多的在外圈。对着哪里都行，换个地方，圈就重排。</p></div></div>
-<div class="last"><p>「再叠一层」可以加在任何一种上面：失明（看多了的颜色消失）、变化（只剩在变的）、迟到（蓝色晚两秒）、软（往下淌）、变色（长出另一层皮）。失明和变化选一个，后三个选一个。</p><p>圆钮拍照，“录影”最长 30 秒。照片可以存成透明底，直接拿去拼贴。</p><p>画面只在这台设备里处理，不会传出去。“失明”会记住看过的颜色，只记颜色，存在这个浏览器里。</p><button id="forget">让它全忘掉</button><p class="small" id="credit">这八种是编出来的，不是哪种动物真的这样看。示例影片用芝加哥艺术博物馆的公版藏品拼成：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。</p></div>
+<div class="last"><p>「再叠一层」可以加在任何一种上面：失明（看多了的颜色消失）、变化（只剩在变的）、迟到（蓝色晚两秒）、软（往下淌）、变色（长出另一层皮）。失明和变化选一个，后三个选一个。</p><p>圆钮拍照，“录影”最长 30 秒，没加效果的原视频会一起录下来。照片可以存成透明底，直接拿去拼贴。</p><p>画面只在这台设备里处理，不会传出去。“失明”会记住看过的颜色，只记颜色，存在这个浏览器里。</p><button id="forget">让它全忘掉</button><p class="small" id="credit">这八种是编出来的，不是哪种动物真的这样看。示例影片用芝加哥艺术博物馆的公版藏品拼成：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。</p></div>
 </div></div>
 <div id="out" class="sheet" role="dialog" aria-label="拍到的" hidden><div class="see"></div><div class="row"><button id="save">存图</button><button id="clear">存透明底</button><button id="drop">不要</button></div></div>
 <script>if(location.protocol==='file:')document.write('<script src="demo.js"><\/script>')</script>
-<script src="lang.js?v=5"></script><script src="steady.js?v=5"></script><script src="sense.js?v=5"></script><script src="plain.js?v=5"></script><script src="main.js?v=5"></script>
+<script src="../shared/keep.js?v=1"></script><script src="lang.js?v=6"></script><script src="steady.js?v=6"></script><script src="sense.js?v=6"></script><script src="plain.js?v=6"></script><script src="main.js?v=6"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 // 中英两套字。页面里写的是中文，这里是对应的英文；?lang=en 直接开英文，点“中 / EN”会记住。
 const Lang = (() => {
   const EN = {
+    '两段都存': 'Save both', '只存原视频': 'Original only', '手机跟不上，原视频只录到前面一段。': 'The phone could not keep up, so the original only covers the first part.', '手机跟不上，这次没录到原视频。': 'The phone could not keep up, so there is no original this time.',
     '异种感官相机': 'Other Senses', '打开摄像头': 'Camera', '关掉摄像头': 'Camera off', '前后换': 'Flip', '放影片或图': 'Video or photo', '看示例': 'Example', '怎么玩': 'How it works', '相机画面': 'Camera view', '人看到的': 'What you see', '人看到的，点一下放大': 'What you see. Tap to enlarge', '拍照': 'Take a picture', '关上': 'Close', '拍到的': 'Your picture', '拍到的画面': 'Your picture',
     '缝': 'Slit', '翻': 'Invert', '千眼': 'Eyes', '钉': 'Pinned', '空': 'Absent', '反': 'Stone', '多': 'More', '堆': 'Heap',
     '再叠一层': 'Add a layer', '失明': 'Blind', '变化': 'Change', '迟到': 'Late', '软': 'Soft', '变色': 'Skin', '掷一下': 'Surprise me', '录影': 'Record', '停': 'Stop', '存图': 'Save picture', '存影片': 'Save video', '存透明底': 'Save cut-out', '不要': 'Discard', '透明底': 'cutout',
@@ -25,7 +26,7 @@ const Lang = (() => {
     '越在意什么，那东西就越多。它会自己找画面里最少见的。对着一片单调里的一点颜色。': 'It finds the rarest thing in view by itself and multiplies it. Try one spot of colour in a dull scene.',
     '不知道东西在哪里，只知道有多少。世界碎成一粒粒按颜色排：最少的在中心，最多的在外圈。对着哪里都行，换个地方，圈就重排。': 'It has no idea of place, only of amount. Rare colours gather in the middle, common ones outside. Point it anywhere, then somewhere else, and the rings rearrange.',
     '「再叠一层」可以加在任何一种上面：失明（看多了的颜色消失）、变化（只剩在变的）、迟到（蓝色晚两秒）、软（往下淌）、变色（长出另一层皮）。失明和变化选一个，后三个选一个。': 'A layer goes on top of any creature. Blind: familiar colours vanish. Change: only what is changing stays. Late: blue arrives two seconds behind. Soft: things drip. Skin: another skin grows. Choose one of the first two and one of the last three.',
-    '圆钮拍照，“录影”最长 30 秒。照片可以存成透明底，直接拿去拼贴。': 'The round button takes a picture. Recordings run up to 30 seconds. Pictures can be saved as transparent cut-outs, ready for collage.',
+    '圆钮拍照，“录影”最长 30 秒，没加效果的原视频会一起录下来。照片可以存成透明底，直接拿去拼贴。': 'The round button takes a picture. Recordings run up to 30 seconds, and the untouched original is saved with them. Pictures can be saved as transparent cut-outs, ready for collage.',
     '画面只在这台设备里处理，不会传出去。“失明”会记住看过的颜色，只记颜色，存在这个浏览器里。': 'Everything stays on this device. Blind remembers the colours it has seen, only the colours, in this browser.',
     '让它全忘掉': 'Make it forget everything',
     '这八种是编出来的，不是哪种动物真的这样看。示例影片用芝加哥艺术博物馆的公版藏品拼成：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。': 'These eight are invented. No real animal sees this way. The example film is made from public domain objects at the Art Institute of Chicago: a Fabergé stone snail, a gold frog from Panama and Egyptian scarabs, crawling over a fern cyanotype from around 1850.'

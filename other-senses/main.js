@@ -18,6 +18,8 @@
   const LAYERS = [['veil', 0, '失明', '看得越多的颜色，越快消失。'], ['veil', 2, '变化', '只剩正在变的地方。'], ['form', 3, '迟到', '红的先到，蓝的最晚。'], ['form', 5, '软', '动的东西拖着周围走，看久了往下淌。'], ['form', 7, '变色', '看久了的地方长出另一层皮。']];
   let peek = false, compare = false, stream = null, facing = 'environment', url = '', last = 0, seenAt = -1;
   let kind = 'collection', slow = 0, frozen = false, sourceRequest = 0;
+  // 拍到的、录到的，先在浏览器里留一份，再给人看。网页断了、下载没成、点错了“不要”，都还能在“找回”里拿到
+  const K = Keep('other-senses', { files: 16, button: '#lang', before: true, give: (b, n) => give([b, n]) });
   let rec = null, sayT = 0, raf = 0;
   const t = Lang.t, say = (text, ms = 4200) => {
     $('say').textContent = t(text); $('say').classList.add('on'); clearTimeout(sayT);
@@ -56,15 +58,16 @@
     const dt = Math.min(.12, gap); last = now;
     const t0 = performance.now();
     if (kind === 'still') { eye.feed(still, dt, S); show(still); }
-    else if (video.readyState >= 2 && video.videoWidth && video.currentTime !== seenAt) { seenAt = video.currentTime; eye.feed(video, dt, S); show(video); }
+    else if (video.readyState >= 2 && video.videoWidth && video.currentTime !== seenAt) { seenAt = video.currentTime; eye.feed(video, dt, S); show(video); rec?.raw?.paint(); }
     else return;
     S.plain = compare || peek;
-    paint();
+    paint(); rec?.raw?.lag(gap);
     slow = slow * .92 + (performance.now() - t0 > 29 ? .08 : 0);
     if (slow > .38) { slow = 0; eye.shrink(); }
   }
 
-  const words = () => { $('cam').textContent = t(kind === 'camera' ? '关掉摄像头' : '打开摄像头'); if (got) $('save').textContent = t(got.clear ? '存图' : '存影片'); };
+  const words = () => { $('cam').textContent = t(kind === 'camera' ? '关掉摄像头' : '打开摄像头'); if (got) names(got); };
+  const names = G => { $('save').textContent = t(G.film ? (G.clear ? '两段都存' : '存影片') : '存图'); $('clear').textContent = t(G.film ? '只存原视频' : '存透明底'); $('clear').hidden = !G.clear; };
   $('lang').onclick = () => { Lang.flip(); words(); mark(); $('say').classList.remove('on'); };
 
   const stop = () => {
@@ -150,30 +153,33 @@
   // —— 拍照、录影
   let dl = null, got = null, tick = 0; const inClaude = !!window.claude?.use; if (inClaude) window.claude.use('downloads').then(d => (dl = d));
   const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${[BEINGS[S.being][0], ...LAYERS.filter(([k, v]) => S[k] === v).map(l => l[2])].map(t).join(Lang.en ? '-' : '').replace(/ /g, '-')}_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; };
-  const give = async (blob, name) => {
-    if (inClaude) { if (!dl) return say('这里存不了。截个屏，或者换到浏览器里打开。', 6000); try { await dl.save({ filename: name, data: blob }); return true; } catch (e) { if (e?.code !== 'declined') say('没有存下来，再点一次试试。'); return false; } }
-    const f = new File([blob], name, { type: blob.type }); if (touch && navigator.canShare?.({ files: [f] })) try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true; };
-  const view = (el, G) => { got = G; const s = document.querySelector('.see'); s.replaceChildren(el); $('clear').hidden = !G.clear; $('save').textContent = t(G.clear ? '存图' : '存影片'); $('out').hidden = false; $('save').focus({ preventScroll: true }); };
+  const give = async (...list) => { // 每个是 [文件, 名字]。手机上一次分享出去，电脑上一个个下载
+    if (inClaude) { if (!dl) return say('这里存不了。截个屏，或者换到浏览器里打开。', 6000); try { for (const [blob, name] of list) await dl.save({ filename: name, data: blob }); return true; } catch (e) { if (e?.code !== 'declined') say('没有存下来，再点一次试试。'); return false; } }
+    const fs = list.map(([blob, name]) => new File([blob], name, { type: blob.type })); if (touch && navigator.canShare?.({ files: fs })) try { await navigator.share({ files: fs }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
+    for (const [i, [blob, name]] of list.entries()) { if (i) await new Promise(r => setTimeout(r, 900)); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } return true; };
+  const view = (el, G) => { got = G; const s = document.querySelector('.see'); s.replaceChildren(el); names(G); $('out').hidden = false; $('save').focus({ preventScroll: true }); };
   const shut = () => { $('out').hidden = true; const el = document.querySelector('.see').firstChild; if (el?.src) URL.revokeObjectURL(el.src); document.querySelector('.see').replaceChildren(); got = null; frozen = false; request(); };
   const png = (c, t = 'image/png', q) => new Promise(r => c.toBlob(r, t, q));
-  $('shot').onclick = async () => { if (!eye.ready || rec) return; frozen = true; const name = stamp(), P = { ...S, plain: compare || peek }, full = eye.shot(P, canvas.width, canvas.height, false), cut = eye.shot(P, canvas.width, canvas.height, true); const [a, b] = await Promise.all([png(full, 'image/jpeg', 0.94), png(cut)]); if (!a) { frozen = false; request(); return; } const i = new Image(); i.src = URL.createObjectURL(a); i.alt = t('拍到的画面'); view(i, { full: [a, name + '.jpg'], clear: [b, name + `_${t('透明底')}.png`] }); };
-  $('save').onclick = async () => { if (got && (await give(...got.full))) say('存好了。'); }; $('clear').onclick = async () => { if (got && (await give(...got.clear))) say('存好了。'); }; $('drop').onclick = shut;
+  $('shot').onclick = async () => { if (!eye.ready || rec) return; frozen = true; const name = stamp(), P = { ...S, plain: compare || peek }, full = eye.shot(P, canvas.width, canvas.height, false), cut = eye.shot(P, canvas.width, canvas.height, true); const [a, b] = await Promise.all([png(full, 'image/jpeg', 0.94), png(cut)]); if (!a) { frozen = false; request(); return; } const file2 = name + `_${t('透明底')}.png`; await Promise.race([Promise.all([K.made(b, file2), K.made(a, name + '.jpg')]), new Promise(r => setTimeout(r, 2500))]); const i = new Image(); i.src = URL.createObjectURL(a); i.alt = t('拍到的画面'); view(i, { full: [a, name + '.jpg'], clear: b && [b, file2] }); };
+  $('save').onclick = async () => { if (got && (await give(...(got.film && got.clear && !K.inside ? [got.full, got.clear] : [got.full])))) say('存好了。'); }; $('clear').onclick = async () => { if (got && (await give(got.clear))) say('存好了。'); }; $('drop').onclick = shut;
   const type = window.MediaRecorder && canvas.captureStream && ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!type) $('rec').hidden = true;
   $('rec').onclick = () => {
-    if (rec) return rec.stop(); if (!eye.ready) return; const name = stamp(), bits = [], cs = canvas.captureStream(24); let t0 = performance.now(); try { rec = new MediaRecorder(cs, { mimeType: type, videoBitsPerSecond: 9e6 }); } catch { cs.getTracks().forEach(track => track.stop()); rec = null; return say('这个浏览器录不了影。'); }
-    const show = () => { const s = Math.floor((performance.now() - t0) / 1000); $('rec').textContent = `${t('停')} ${s}`; if (s >= 30) rec?.stop(); }; rec.ondataavailable = e => e.data.size && bits.push(e.data);
-    rec.onstop = () => { clearInterval(tick); rec = null; cs.getTracks().forEach(t => t.stop()); $('rec').textContent = t('录影'); fit(); const b = new Blob(bits, { type: type.split(';')[0] }); if (!b.size) return say('没有录到，再试一次。'); const v = document.createElement('video'); v.src = URL.createObjectURL(b); v.controls = v.loop = v.muted = v.playsInline = v.autoplay = true; view(v, { full: [b, name + (b.type.includes('mp4') ? '.mp4' : '.webm')] }); };
-    rec.start(500); show(); tick = setInterval(show, 250); };
+    if (rec) return rec.stop(); if (!eye.ready) return; const name = stamp(), ext = type.includes('mp4') ? '.mp4' : '.webm', name2 = name + (Lang.en ? '_original' : '_原视频') + ext, cs = canvas.captureStream(24); let t0 = performance.now(), r;
+    try { r = K.recorder(cs, { type, bps: 9e6, name: name + ext }); } catch { cs.getTracks().forEach(track => track.stop()); return say('这个浏览器录不了影。'); }
+    // 没加效果的原画面同时录一份，同时开始、同时停。手机跟不上就先放下它
+    rec = r; if (kind !== 'still') r.raw = K.raw({ stream, el: video, type, name: name2, small: touch });
+    const show = () => { const s = Math.floor((performance.now() - t0) / 1000); $('rec').textContent = `${t('停')} ${s}`; if (s >= 30) r.stop(); }; show(); tick = setInterval(show, 250);
+    r.ended.then(async b => { clearInterval(tick); const early = r.raw?.quit, plain = await r.raw?.stop(); rec = null; cs.getTracks().forEach(t => t.stop()); $('rec').textContent = t('录影'); fit(); if (!b) return say('没有录到，再试一次。');
+      const v = document.createElement('video'); v.src = URL.createObjectURL(b); v.controls = v.loop = v.muted = v.playsInline = v.autoplay = true; view(v, { film: true, full: [b, name + ext], clear: plain && [plain, name2] }); if (early) say(plain ? '手机跟不上，原视频只录到前面一段。' : '手机跟不上，这次没录到原视频。', 7000); }); };
 
 
   if (!eye) { say('浏览器未能创建画布。请重新打开这个页面。', 0); }
   else {
     addEventListener('resize', fit); document.body.classList.toggle('plain', !eye.rich);
     try { const l = JSON.parse(localStorage.getItem('other-senses-v4')); if (BEINGS[l?.[0]]) [S.being, S.veil, S.form] = l; } catch {}
-    mark(); demo();
+    mark(); demo(); K.begin();
     document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) { if (kind !== 'still') video.play().catch(() => {}); request(); } });
     document.addEventListener('pointerdown', () => { if (url + stream && video.paused) video.play().catch(() => {}); });
   }
-  window.__cam = {S, eye, video, show};
+  window.__cam = {K, S, eye, video, show};
 }
