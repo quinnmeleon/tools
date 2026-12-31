@@ -17,7 +17,7 @@ nav button,nav label{background:var(--paper) content-box}nav>div{display:flex;al
 button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:8px;opacity:.66;white-space:nowrap;transition:opacity .2s}
 button:hover,button[aria-pressed=true]{opacity:1}button:disabled{opacity:.28;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:1.5px solid var(--ink);outline-offset:-4px}
-#two[aria-pressed=true],#dye[aria-pressed=true],[data-tool][aria-pressed=true],[data-ink][aria-pressed=true],#skin[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+#two[aria-pressed=true],#stroke[aria-pressed=true],#dye[aria-pressed=true],[data-tool][aria-pressed=true],[data-ink][aria-pressed=true],#skin[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 #dye{display:flex;align-items:center;gap:7px;height:44px;padding:0 9px;cursor:pointer;opacity:.66;white-space:nowrap}#dye:hover,#dye[aria-pressed=true]{opacity:1}
 #colour{-webkit-appearance:none;appearance:none;width:20px;height:20px;padding:0;border:1px solid var(--ink);border-radius:0;background:none;cursor:pointer}#colour::-webkit-color-swatch-wrapper{padding:0}#colour::-webkit-color-swatch{border:0;border-radius:0}#colour::-moz-color-swatch{border:0;border-radius:0}
 #coats{display:flex;border-left:1px solid;border-right:1px solid;margin:0 4px}
@@ -63,6 +63,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <label>脾气<i>肯听你的</i><i>不太听</i><input id="temper" type="range" min="0" max="100" value="50"></label>
 <label class="tick"><input id="grow" type="checkbox">安静时自己长</label>
 <div><p id="know"></p><button id="forget">让它忘掉</button></div>
+<button id="stroke-file">拿一段录音，一笔画完</button>
 <button id="before" hidden>找回上一张</button>
 <p>声音只在这台设备里听，不录，也不传出去。</p>
 </div>
@@ -72,7 +73,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <dl>
 <dt>出声</dt><dd>麦克风听到声音，线就往前走。最省力的是哼一个长音，或者点“放歌”选一首歌、一整部电影也行，不用麦克风，它跟着声音自己画。轻轻吹气、说话、风声、雨声也行。小声细，大声粗，忽大忽小线会抖。它会慢慢习惯你的音量，不用使劲。</dd>
 <dt>听电脑</dt><dd>电脑上放电影、放歌时，让它直接听，不经过麦克风。用 Chrome 或 Edge，点“听电脑”，选放电影的标签页，打开“同时分享音频”；电影在别的软件里放，就选整个屏幕。只听声音，不看也不存画面。</dd>
-<dt>一笔画完</dt><dd>选一段录音，整段只画一条线，从头到尾不抬笔。越响，步子越大、线越粗；声音的明暗推着它拐弯。可以边听边画。</dd>
+<dt>一笔画完</dt><dd>从头到尾只有一条线。点一下就开始，出声它就走，停了它在原地等，再出声从那里接着画，也能中途换颜色。再点一次收笔。想拿现成的录音画，去“调一调”里选。</dd>
 <dt>边录边画</dt><dd>开着相机，画面和声音一起录，声音推着线在画面上长。“描着边画”，线沿着认得出的景物轮廓走；“直接画上去”，线自己逛。按住画面，线会往手指那里去。镜头晃一点，线会跟着景物。想要最好的画质和原片，先用手机自己的相机录，再点“放一段录像”。</dd>
 <dt>高低</dt><dd>哼得高，线往上爬；哼得低，线往下沉。有底图时，高音绕得密，低音绕得松。拍手、鼓点会让线猛地一甩。</dd>
 <dt>停</dt><dd>停几秒，它就从画过的线上自己乱长。再出声，它就收住。不想要，点“撤一阵”。</dd>
@@ -104,7 +105,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <p>画的时间比它短，就按实际时长；更长，就把全程压进去。没有声音。</p>
 </div>
 <nav>
-<div><button id="mic"><svg viewBox="0 0 46 22" aria-hidden="true"><path d="M2 11H44"/></svg><span>打开麦克风</span></button><button class="song">放歌</button><button class="inside">听电脑</button><button id="stroke">一笔画完</button><button id="record">边录边画</button><input id="tune-file" type="file" accept="audio/*,video/*" hidden><button id="two" aria-pressed="false">两股风</button><div id="second" hidden><select id="other" aria-label="对面的麦克风"></select></div></div>
+<div><button id="mic"><svg viewBox="0 0 46 22" aria-hidden="true"><path d="M2 11H44"/></svg><span>打开麦克风</span></button><button class="song">放歌</button><button class="inside">听电脑</button><button id="stroke" aria-pressed="false">一笔画完</button><button id="record">边录边画</button><input id="tune-file" type="file" accept="audio/*,video/*" hidden><button id="two" aria-pressed="false">两股风</button><div id="second" hidden><select id="other" aria-label="对面的麦克风"></select></div></div>
 <div><button data-tool="draw" aria-pressed="true">画</button><button data-tool="rub">擦</button><button data-tool="move">挪</button><span id="reach" hidden><input id="size" type="range" min="0" max="100" value="35" aria-label="擦和挪的大小"></span></div>
 <div><button data-ink="ink">黑</button><button data-ink="white">白</button><button id="skin" aria-expanded="false" aria-controls="coats">变色</button><span id="coats" hidden><button data-ink="skin:cold">偏冷</button><button data-ink="skin:warm">偏暖</button><button data-ink="skin:rainbow">彩虹</button><button data-ink="skin:random">随机</button></span><label id="dye" aria-pressed="false"><input id="colour" type="color">自己选</label></div>
 <div><button id="undo">撤一阵</button><button id="fresh">新的一张</button><button id="lay" aria-expanded="false" aria-controls="ground">放底图</button><button id="tune" aria-expanded="false" aria-controls="panel">调一调</button><button id="save" aria-expanded="false" aria-controls="out">存</button></div>
@@ -133,6 +134,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <input id="live-file" type="file" accept="video/*" hidden>
 </section>
 <input id="file" type="file" accept="image/*" hidden>
-<script src="lang.js?v=18"></script><script src="ear.js?v=17"></script><script src="mind.js?v=17"></script><script src="line.js?v=17"></script><script src="eye-data.js?v=17"></script><script src="eye.js?v=17"></script><script src="sketch.js?v=17"></script><script src="hand.js?v=17"></script><script src="film.js?v=17"></script><script src="one.js?v=1"></script><script src="keep.js?v=17"></script><script src="main.js?v=17"></script><script src="live.js?v=1"></script>
+<script src="lang.js?v=19"></script><script src="ear.js?v=18"></script><script src="mind.js?v=18"></script><script src="line.js?v=18"></script><script src="eye-data.js?v=18"></script><script src="eye.js?v=18"></script><script src="sketch.js?v=18"></script><script src="hand.js?v=18"></script><script src="film.js?v=18"></script><script src="one.js?v=2"></script><script src="keep.js?v=18"></script><script src="main.js?v=18"></script><script src="live.js?v=1"></script>
 </body>
 </html>

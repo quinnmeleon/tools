@@ -63,6 +63,7 @@
   // —— 谁在呼吸：a、b 是两个人，ghost 是它自己，shoot 是憋气时乱长的
   let ink = store.get('ink', 'ink'), thick = 1, two = false, ears = [], next = 'a', demo = true, spent = 0, lead = null, handAir = 0, space = false;
   const hand = Hand(paper), breaths = new Map(), last = { a: null, b: null }, echo = []; let shoots = [], ghost = null, silence = 0, panic = 0, fainted = true, reply = null, since = 0;
+  let single = null; const tip = () => { const l = single && lines.findLast(l => l.turn > single.turn && l.x.length > 3); if (!l) return null; const n = l.x.length - 1; return [l.x[n], l.y[n], Math.atan2(l.y[n] - l.y[n - 3], l.x[n] - l.x[n - 3])]; }; // 一笔画完：从头到尾就这一条线，停了等着，再出声从原地接着走
   const inkOf = who => (who === 'b' ? (ink.startsWith('skin') ? 'ink' : 'skin:cold') : ink);
   const free = () => { let best = null; if (sketch.length && R() < 0.35 + paper.tight) { for (let i = 0; i < 40; i++) { const l = sketch[Math.floor(R() ** 1.4 * sketch.length)], j = 3 + Math.floor(R() * (l.x.length - 7)), c = l.cov[j] + 0.4 * (l.cov[Math.max(0, j - 14)] + l.cov[Math.min(l.x.length - 1, j + 14)]); if (!best || c < best[0]) best = [c, [l.x[j], l.y[j], Math.atan2(l.y[j + 3] - l.y[j - 3], l.x[j + 3] - l.x[j - 3])]]; } return best[1]; } for (let i = 0; i < 14; i++) { const p = [paper.size[0] * (0.12 + 0.76 * R()), paper.size[1] * (0.14 + 0.72 * R())], c = paper.weight(p[0], p[1], 1) + paper.weight(p[0] + 50, p[1], 1) + paper.weight(p[0], p[1] + 50, 1); if (!best || c < best[0] - 0.02) best = [c, p]; } return best[1]; };
   const begin = (who, group, from, extra = {}) => {
@@ -77,8 +78,8 @@
     const old = last[who], crowd = old && paper.weight(old.x + Math.cos(old.a) * 90, old.y + Math.sin(old.a) * 90, 1) > 2.6; let from = null;
     if (sketch.length && paper.tight > 0.3) from = free(); else if (old && !crowd) from = [old.x + Math.cos(old.a) * 7, old.y + Math.sin(old.a) * 7, old.a]; // 接着上一口往下走
     else if (!old && two) from = who === 'a' ? [paper.size[0] * 0.14, paper.size[1] * (0.3 + 0.4 * R()), 0] : [paper.size[0] * 0.86, paper.size[1] * (0.3 + 0.4 * R()), Math.PI];
-    const thin = slim(); if (lead && lead.fresh) { from = [lead.x, lead.y, R() * 6.28]; lead.fresh = false; }
-    const h = begin(who, ++turn, from, { thin }); breaths.set(who, { who, h, t: 0, curve: [], rough: 0, was: lvl, low: 0, gap: silence, on: true }); silence = 0; panic = 0; fainted = false; hush();
+    const on1 = tip(); if (on1) from = on1; const thin = slim(); if (lead && lead.fresh) { from = [lead.x, lead.y, R() * 6.28]; lead.fresh = false; }
+    const h = begin(who, ++turn, from, { thin, whole: !!single }); if (on1) { h.e = 1.4; Line.add(h.l, h.x, h.y, 1.4, 1); } breaths.set(who, { who, h, t: 0, curve: [], rough: 0, was: lvl, low: 0, gap: silence, on: true }); silence = 0; panic = 0; fainted = false; hush();
   };
   const finish = b => { b.on = false; const peak = Math.max(0, ...b.curve.map(c => c[0])); if (b.t < 0.18) return; mind.remember(b.curve, b.gap); spent++; tell(); if (two && ears.length < 2) next = b.who === 'a' ? 'b' : 'a'; if (R() < 0.1 + 0.3 * mind.temper && peak > 0.1) reply = 1 + R() * 1.6; };
   const other = who => { const o = breaths.get(who === 'a' ? 'b' : 'a')?.h || last[who === 'a' ? 'b' : 'a']; return two && o ? o : null; };
@@ -87,21 +88,24 @@
     let lvl = ear.level, b = breaths.get(who);
     if (!b?.on) { if (lvl > 0.07 && (!b || b.h.e < 0.4)) { if (b) { last[who] = b.h; b.h.l.done = true; } start(who, lvl); b = breaths.get(who); } else if (!b) return; }
     if (b.on) {
-      b.t += dt; b.low = lvl < 0.035 ? b.low + dt : 0; if (b.low > 0.26) finish(b);
+      b.t += dt; b.low = lvl < 0.035 ? b.low + dt : 0; if (single) { if (b.low > 0.26) { b.rest = true; b.h.l.air *= 1 - Math.min(1, dt * 2); return; } if (b.rest || b.h.l.ink !== inkOf(who) || b.h.l.x.length > 6000) onward(b, who); } else if (b.low > 0.26) finish(b);
       b.rough += (Math.min(1, Math.abs(lvl - b.was) / Math.max(0.05, lvl) / Math.max(dt, 0.008) / 9) - b.rough) * Math.min(1, dt * 7); b.was = lvl; if (b.t * 10 > b.curve.length) b.curve.push([lvl, ear.bright]);
       if (!b.said && b.t > 0.2) { b.said = b.t; const c = b.curve; b.h.g = mind.answer([Math.max(...c.map(q => q[0])), ear.bright, clamp(b.rough), clamp(b.gap / 6)]); paper.mood = mind.mood; b.g0 = b.h.g.g; }
       else if (b.said && b.t - b.said > 1.7 + hill(b.t / 3, turn) * 2.2) { b.said = b.t; if (Math.abs(b.mark - lvl) > 0.16 || R() < 0.35 + 0.4 * mind.temper) b.h.g = mind.turn(b.h.g.g); } if (b.said === b.t) b.mark = lvl;
     }
     b.h.tone = b.on ? ear.pitch || 0 : 0; if (ear.hit && b.on) { if (paper.near) b.h.burst = 16 * ear.hit; else b.h.kick = (R() < 0.5 ? -1 : 1) * (0.5 + 1.1 * ear.hit * R()); } // 鼓点、拍手：线猛地一拐，有底图时猛地一甩
-    let l = lvl; if (paper.mood === 'contrary' && b.on) l = lvl < 0.035 ? 0 : 0.12 + 0.75 * (1 - lvl) ** 1.6; // 越用力它越细
+    let l = single ? Math.max(0.08, lvl) : lvl; if (paper.mood === 'contrary' && b.on) l = lvl < 0.035 ? 0 : 0.12 + 0.75 * (1 - lvl) ** 1.6; // 越用力它越细
     b.late = (b.late || []); b.late.push([b.t2 = (b.t2 || 0) + dt, l]); let gone = !b.on;
-    if (paper.mood === 'late' || b.slow) { b.slow = true; while (b.late.length > 1 && b.late[1][0] < b.t2 - 0.9) b.late.shift(); l = b.t2 < 0.9 ? 0.02 : b.late[0][1]; gone = !b.on && l < 0.02; } else b.late.length = 0; // 慢一拍：你停了它还在走
-    b.jam = paper.weight(b.h.x, b.h.y, 1) > 3 && !paper.near ? (b.jam || 0) + dt : 0; if ((b.jam > 0.4 || b.h.hop) && !gone) { const q = b.h, [x, y, a = R() * 6.28] = free(); q.hop = true; shoots.push({ h: q, t: 0, change: 99, long: 0, stop: true }); b.h = begin(who, q.l.turn, [x, y, a], { thin: q.thin }); b.h.v = q.v; b.h.g = paper.near ? q.g : mind.turn(q.g.g); b.jam = 0; } // 挤住了，就抬笔去空的地方接着长
+    if (!single && (paper.mood === 'late' || b.slow)) { b.slow = true; while (b.late.length > 1 && b.late[1][0] < b.t2 - 0.9) b.late.shift(); l = b.t2 < 0.9 ? 0.02 : b.late[0][1]; gone = !b.on && l < 0.02; } else b.late.length = 0; // 慢一拍：你停了它还在走
+    if (single && b.h.hop) { b.h.hop = false; b.h.on = null; b.h.roam = b.h.s + 160; }
+    b.jam = !single && paper.weight(b.h.x, b.h.y, 1) > 3 && !paper.near ? (b.jam || 0) + dt : 0; if ((b.jam > 0.4 || b.h.hop) && !gone) { const q = b.h, [x, y, a = R() * 6.28] = free(); q.hop = true; shoots.push({ h: q, t: 0, change: 99, long: 0, stop: true }); b.h = begin(who, q.l.turn, [x, y, a], { thin: q.thin }); b.h.v = q.v; b.h.g = paper.near ? q.g : mind.turn(q.g.g); b.jam = 0; } // 挤住了，就抬笔去空的地方接着长
     const o = other(who), to = lead?.down ? (Math.hypot(lead.x - b.h.x, lead.y - b.h.y) > 70 ? [lead.x, lead.y, 0.05] : null) : o && Math.hypot(o.x - b.h.x, o.y - b.h.y) > 36 ? [o.x, o.y, 0.008] : null;
     const alive = hand.run(b.h, dt, l, b.rough, thick, to, gone); b.h.l.air += (Math.min(1, l * 1.3) - b.h.l.air) * Math.min(1, dt * (l > b.h.l.air ? 5 : 1.7));
     if (!alive) { b.h.l.done = true; last[who] = b.h; breaths.delete(who); }
   };
 
+  // 一笔画：换个颜色、歇了一下、画得很长，就在原地接一段，看上去还是一条线，撤的时候只撤最后一段
+  const onward = (b, who) => { b.rest = false; const h = b.h, l = Line.make(inkOf(who), 1); l.turn = ++turn; l.air = h.l.air; l.seed = h.l.seed; l.many = h.l.many; const p = h.l, n = p.x.length - 1; p.done = true; if (n >= 0) Line.add(l, p.x[n], p.y[n], p.e[n], p.o[n]); h.l = l; lines.push(l); };
   const self = dt => { // 它自己喘一口以前的气
     if (!ghost) return; const g = ghost; g.t += dt; const i = g.t * 10, c = g.c, j = Math.floor(i), gone = g.stop || j >= c.length - 1, l = gone ? 0 : c[j][0] + (c[j + 1][0] - c[j][0]) * (i - j);
     if (g.h.hop) g.stop = true; const alive = hand.run(g.h, dt, l * 0.85, 0.15, thick, null, gone); g.h.l.air += ((gone ? 0 : 0.5) - g.h.l.air) * Math.min(1, dt * 2); if (!alive) { g.h.l.done = true; ghost = null; }
@@ -109,7 +113,7 @@
   const sigh = (c, from) => { if (!c) return; ghost = { t: 0, c, h: begin('a', ++turn, from, { pale: 0.5 }) }; ghost.h.g = mind.turn('skip'); };
 
   const spots = []; const hold = dt => { // 憋气：从画过的线上往外乱长，越憋越急，最后晕过去
-    if (grow && !fainted && !breaths.size && spent && tool === 'draw' && !lead?.down) { silence += dt; const over = silence - mind.patience;
+    if (grow && !single && !fainted && !breaths.size && spent && tool === 'draw' && !lead?.down) { silence += dt; const over = silence - mind.patience;
       if (over > 0 && !ghost) { if (!panic) { panic = ++turn; spots.length = 0; since = 9; reply = null; say('没有风了，它自己乱长'); }
         since += dt; const most = 1 + Math.min(3, over / 2.5); if (over > 13 || (paper.near && spots.length > 5)) { fainted = true; shoots.forEach(s => (s.stop = true)); hush(); }
         else if (since > 1.5 - over * 0.07 && shoots.filter(s => !s.stop).length < most) { since = 0; sprout(over); } } }
@@ -125,7 +129,7 @@
   };
 
   // —— 按住：四周的线绕着弯往手指那里聚，按多久来多少
-  const gather = dt => { if (!lead?.down || tool !== 'draw') return; lead.t = (lead.t ?? 0) + dt; if (lead.t < 0.14) return; if (!lead.turn) { rouse(); if (ghost) ghost.stop = true; lead.turn = ++turn; lead.n = 0; lead.wait = 0; fainted = true; reply = null; tell(); }
+  const gather = dt => { if (single || !lead?.down || tool !== 'draw') return; lead.t = (lead.t ?? 0) + dt; if (lead.t < 0.14) return; if (!lead.turn) { rouse(); if (ghost) ghost.stop = true; lead.turn = ++turn; lead.n = 0; lead.wait = 0; fainted = true; reply = null; tell(); }
     if ((lead.wait -= dt) > 0 || shoots.filter(s => s.pull && !s.stop).length > 11) return; lead.wait = 0.09 + 0.004 * lead.n; const n = lead.n++, a = n * 2.4 + R() * 0.5, far = 130 + 300 * R(), pool = [...sketch, ...lines.filter(l => l.fixed && l.turn !== lead.turn)]; let from = null, best = 0.5;
     for (let i = 0; i < 40 && pool.length; i++) { const l = pool[Math.floor(R() * pool.length)], j = Math.floor(R() * l.x.length), dx = l.x[j] - lead.x, dy = l.y[j] - lead.y, d = Math.hypot(dx, dy); if (d < 80 || d > 460 || l.e[j] < 0.4) continue; const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a))); if (off < best) { best = off; from = [l.x[j], l.y[j]]; } }
     from ??= [clamp(lead.x + Math.cos(a) * far, 10, paper.size[0] - 10), clamp(lead.y + Math.sin(a) * far, 10, paper.size[1] - 10)]; const side = R() < 0.5 ? -1 : 1, h = begin('a', lead.turn, [...from, Math.atan2(lead.y - from[1], lead.x - from[0]) + side * (0.7 + 0.7 * R())], { thin: 0.35 + 0.5 * R(), loose: true, fast: 1.2 }); h.g = { ...mind.turn('coil'), g: R() < 0.7 ? 'sweep' : 'meander' };
@@ -179,7 +183,9 @@
   const inside = async () => { try { const x = await Ear.inside(); if (ears.length) shut(); x.sense = +$('#sense').value / 100; ears = [x]; label(); say('在听电脑的声音。放电影吧，它会跟着画', 7); } catch (e) { console.warn(e); say(e?.name === 'Silent' ? '没有听到声音：再点一次，记得把“同时分享音频”打开' : '没有分享成。再点一次“听电脑”，选放电影的标签页或整个屏幕', 10); } };
   document.querySelectorAll('.inside').forEach(b => { b.hidden = !navigator.mediaDevices?.getDisplayMedia || matchMedia('(pointer:coarse) and (hover:none)').matches; b.onclick = inside; });
   $('#tune-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (ears.length) shut(); say('在听这首歌……', 20); try { const x = await Ear(f); if (ears.length) shut(); x.sense = +$('#sense').value / 100; ears = [x]; label(); say('歌在画，你也可以按住画面', 5); } catch { say('这首歌打不开，换 MP3 或 WAV 试试。', 6); } };
-  $('#two').onclick = async e => { two = !two; e.currentTarget.setAttribute('aria-pressed', two); breaths.forEach(b => { b.on = false; if (b.who === 'b') { b.h.l.done = true; breaths.delete('b'); } }); last.b = null; next = 'a'; if (ears[1]) ears.pop().close(); await pair(); if (two) say('一阵从左边来，一阵从右边来，两头往一处长', 5); };
+  const alone = on => { if (!on === !single) return; settle(); if (on && two) $('#two').click(); single = on ? { turn } : null; last.a = null; $('#stroke').setAttribute('aria-pressed', !!on); };
+  $('#stroke').onclick = async () => { if (single) { alone(false); tell(); return say('这一笔画完了', 4); } $('[data-tool=draw]').click(); alone(true); $('#intro').hidden = true; if (!ears.length) await open(); if (ears.length) say('一笔画完：出声它就走，停了它在原地等你。再点一次收笔', 8); };
+  $('#two').onclick = async e => { if (!two) alone(false); two = !two; e.currentTarget.setAttribute('aria-pressed', two); breaths.forEach(b => { b.on = false; if (b.who === 'b') { b.h.l.done = true; breaths.delete('b'); } }); last.b = null; next = 'a'; if (ears[1]) ears.pop().close(); await pair(); if (two) say('一阵从左边来，一阵从右边来，两头往一处长', 5); };
   const dye = v => { ink = v; store.set('ink', v); document.querySelectorAll('[data-ink]').forEach(q => q.setAttribute('aria-pressed', q.dataset.ink === v)); const skin = v.startsWith('skin'); $('#skin').setAttribute('aria-pressed', skin); if (skin) store.set('skin', v); $('#dye').setAttribute('aria-pressed', v[0] === '#'); if (v[0] === '#') { $('#colour').value = v; store.set('colour', v); } };
   const coats = on => { $('#coats').hidden = !on; $('#skin').setAttribute('aria-expanded', on); };
   document.querySelectorAll('[data-ink]').forEach(b => (b.onclick = () => { dye(b.dataset.ink); if (!b.closest('#coats')) coats(false); })); $('#skin').onclick = () => { if (!ink.startsWith('skin')) { dye(store.get('skin', 'skin:cold')); coats(true); } else coats($('#coats').hidden); };
