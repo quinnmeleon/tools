@@ -29,8 +29,8 @@ const Film = (() => {
   const length = lines => busy(good(lines)).length * STEP;
 
   /** 从头把画重新长一遍的人。at(t)：长到第 t 秒，画到 g 上。speed：比原来快多少倍。 */
-  const Grower = (lines, zoom, w, h, under, over, speed, fps) => {
-    const at = busy(lines), queue = lines.slice().sort((a, b) => a.t[0] - b.t[0]), dry = document.createElement('canvas'), d = dry.getContext('2d'); dry.width = w; dry.height = h; under(d);
+  const Grower = (lines, zoom, ox, oy, w, h, under, over, speed, fps) => {
+    const at = busy(lines), queue = lines.slice().sort((a, b) => a.t[0] - b.t[0]), dry = document.createElement('canvas'), d = dry.getContext('2d'); dry.width = w; dry.height = h; d.setTransform(1, 0, 0, 1, ox, oy); under(d);
     const fast = speed > 6, TAIL = fast ? 180 : 640, fade = fast ? 0.5 : 0.955 ** (60 / fps); let next = 0, live = [], clock = 0;
     const sway = s => { const { l, i, from, air } = s, all = l.s[i]; return j => { const back = all - l.s[j], fall = Line.clamp(1 - back / TAIL) * Line.clamp((l.s[j] - l.s[from]) / 60 + (from ? 0 : 1)); return air * fall * fall * Line.clamp(back / 40) * 15 * (Line.hill(l.s[j] / 85 - clock * 1.5, l.seed + 7) - 0.5); }; };
     return (g, share) => { // share：0 到 1
@@ -39,14 +39,14 @@ const Film = (() => {
       live = live.filter(s => { const { l } = s, n = l.x.length - 1; while (s.i < n && l.t[s.i + 1] <= T) s.i++; const end = s.i >= n; s.air = end ? s.air * fade : s.air + (0.6 - s.air) * Math.min(1, 5 / fps);
         if (end && (s.air < 0.02 || T === Infinity)) { Line.draw(d, zoom, l, s.from, n); return false; }
         let j = s.from; while (j < s.i - 3 && l.s[s.i] - l.s[j] > TAIL) j++; if (j > s.from + 10) { Line.draw(d, zoom, l, s.from, j); s.from = j; } return true; });
-      g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, w, h); g.drawImage(dry, 0, 0); for (const s of live) if (s.i > s.from) Line.draw(g, zoom, s.l, s.from, s.i, sway(s)); over(g);
+      g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, w, h); g.drawImage(dry, 0, 0); g.setTransform(1, 0, 0, 1, ox, oy); for (const s of live) if (s.i > s.from) Line.draw(g, zoom, s.l, s.from, s.i, sway(s)); over(g); g.setTransform(1, 0, 0, 1, 0, 0);
     }; };
 
   const rest = (() => { const c = new MessageChannel(), l = []; c.port1.onmessage = () => l.shift()(); return () => new Promise(r => { l.push(r); c.port2.postMessage(0); }); })();
-  /** cap：最长多少秒。side：长边多少像素。under、over(g, 倍数)：线底下、线上面的东西。gone()：要不要停。 */
-  const make = async ({ lines, size, cap, side, under, over, tell = () => {}, gone = () => false }) => {
-    lines = good(lines); if (!lines.length) throw Error('empty'); const all = length(lines), secs = Math.min(all, cap), fps = secs > 200 ? 15 : 24, zoom = side / Math.max(...size), w = Math.round((size[0] * zoom) / 2) * 2, h = Math.round((size[1] * zoom) / 2) * 2, N = Math.max(2, Math.ceil(secs * fps)), M = N + fps; // 最后一张多停一秒
-    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; const film = () => Grower(lines, zoom, w, h, g => under(g, zoom), g => over(g, zoom), all / secs, fps);
+  /** area：画哪一块 [左, 上, 宽, 高]。cap：最长多少秒。side：长边多少像素。under、over(g, 倍数)：线底下、线上面的东西。gone()：要不要停。 */
+  const make = async ({ lines, area, cap, side, under, over, tell = () => {}, gone = () => false }) => {
+    lines = good(lines); if (!lines.length) throw Error('empty'); const all = length(lines), secs = Math.min(all, cap), fps = secs > 200 ? 15 : 24, zoom = side / Math.max(area[2], area[3]), w = Math.round((area[2] * zoom) / 2) * 2, h = Math.round((area[3] * zoom) / 2) * 2, N = Math.max(2, Math.ceil(secs * fps)), M = N + fps; // 最后一张多停一秒
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; const film = () => Grower(lines, zoom, -area[0] * zoom, -area[1] * zoom, w, h, g => under(g, zoom), g => over(g, zoom), all / secs, fps);
     const bitrate = Math.round(Math.min(8e6, (90e6 * 8) / (M / fps))), every = fps * (secs > 90 ? 8 : 2); // 整个文件最多九十兆左右，手机拿得住
     let setup = null; if (window.VideoEncoder) for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const s = { codec, width: w, height: h, bitrate, framerate: fps, avc: { format: 'avc' } }; try { if ((await VideoEncoder.isConfigSupported(s)).supported) { setup = s; break; } } catch {} }
     if (setup) {
@@ -63,5 +63,5 @@ const Film = (() => {
     for (let i = 0; i < M; i++) { if (gone()) { rec.stop(); return null; } if (i < N) grow(x, (i + 1) / N); tell(i / M); await new Promise(r => setTimeout(r, Math.max(0, t0 + ((i + 1) * 1000) / fps - performance.now()))); }
     await new Promise(r => { rec.onstop = r; rec.stop(); }); return { blob: new Blob(bits, { type: type.split(';')[0] }), ext: type.includes('mp4') ? 'mp4' : 'webm', secs: M / fps };
   };
-  return { make, length };
+  return { make, length, mp4 };
 })();

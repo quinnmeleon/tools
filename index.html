@@ -28,7 +28,7 @@ small{display:block;font-size:inherit;opacity:.66}
 <body>
 <header><h1>Quinn 的工具</h1><div role="group" aria-label="Language"><button data-lang="zh" lang="zh">中</button><span>/</span><button data-lang="en" lang="en">EN</button></div></header>
 <main></main>
-<script src="tools.js?v=20261231"></script>
+<script src="tools.js?v=20261231b"></script>
 <script>
 // 默认中文；网址加 ?lang=en 直接打开英文；手动选过就记在 quinn-lang 里，网址优先。点进工具时把语言带过去。
 const asked = new URLSearchParams(location.search).get("lang"); let kept = null; try { kept = localStorage.getItem("quinn-lang"); } catch {}

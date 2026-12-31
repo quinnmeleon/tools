@@ -21,7 +21,7 @@ const Hand = (paper, line = Line) => {
     const t = h.g.g, z = (4.5 + 6.5 * lvl) * (0.6 + 0.9 * (1 - tight)) * h.g.size * (1 - 0.45 * (h.tone || 0)) + (h.burst = (h.burst || 0) * 0.93), p = (h.wind = (h.wind || 0) + ds * (1 + 0.7 * (h.tone || 0))) / (13 + 10 * h.g.size); let o = 0, wide = 0.7, gap = 1;
     if (t === 'meander') o = 1.7 * Math.sin(p * 0.8); else if (t === 'coil') o = 1.4 * Math.sin(p * 1.5) + 0.7 * Math.sin(p * 0.5); else if (t === 'pleat' || t === 'splinter') o = 1.5 * (2 * Math.abs(((p * 0.32) % 2) - 1) - 1); else o = 0.9 * Math.sin(p * 0.45);
     if (t === 'lens') wide = 0.7 + 3.4 * Math.max(0, Math.sin(h.s / 60)) ** 2; if (t === 'skip' && hill(h.s / 90, h.seed + 6) < 0.3) gap = 0;
-    h.wide += (wide - h.wide) * 0.06 * ds; h.gap += (gap - h.gap) * 0.09 * ds; h.sway = (h.sway || 0) + (o - (h.sway || 0)) * 0.3;
+    h.wide += (wide - h.wide) * 0.06 * ds; h.gap += ((h.whole ? 1 : gap) - h.gap) * 0.09 * ds; h.sway = (h.sway || 0) + (o - (h.sway || 0)) * 0.3;
     const a = Math.atan2(l.y[h.j + 2] - l.y[h.j - 2], l.x[h.j + 2] - l.x[h.j - 2]), q = h.sway * z + (1 + 9 * rough) * (hill(h.s / 6, h.seed + 5) - 0.5), x = l.x[h.j] - Math.sin(a) * q + h.dx, y = l.y[h.j] + Math.cos(a) * q + h.dy;
     h.a = Math.atan2(y - h.y, x - h.x); h.base = h.a; h.x = x; h.y = y; return true;
   };
@@ -48,7 +48,7 @@ const Hand = (paper, line = Line) => {
     if (h.loose) { want = h.base + (want - h.base) * 0.3; wide = Math.min(wide, 2); gap = 1; }
     const k = LIMIT[g]; h.a += Math.max(-k, Math.min(k, wrap(want - h.a) * (g === 'coil' ? 0.5 : 0.16))) * ds * (g === 'coil' ? 0.5 : 1);
     if (M === 'wide') wide *= 3.2; if (paper.near) wide = Math.min(wide, 2.5);
-    h.wide += (wide - h.wide) * 0.06 * ds; h.gap += (gap - h.gap) * 0.09 * ds;
+    h.wide += (wide - h.wide) * 0.06 * ds; h.gap += ((h.whole ? 1 : gap) - h.gap) * 0.09 * ds;
     const shake = (0.12 + 1.5 * rough) * (hill(h.s / 5, h.seed + 5) - 0.5), drift = g === 'coil' ? 0.55 : 0; // 气不稳，线就抖
     h.x += (Math.cos(h.a + shake) + drift * Math.cos(h.base)) * ds; h.y += (Math.sin(h.a + shake) + drift * Math.sin(h.base)) * ds;
     const [W, H] = paper.size, m = 7; if (h.x < m || h.x > W - m || h.y < m || h.y > H - m) { h.x = clamp(h.x, m, W - m); h.y = clamp(h.y, m, H - m); h.base = Math.atan2(H / 2 - h.y, W / 2 - h.x) + (R() - 0.5); }

@@ -31,7 +31,7 @@
     catch (e) { console.warn(e); if (me === run) say('这段声音打不开，换 MP3 或 WAV 试试。'); return; }
     if (url) URL.revokeObjectURL(url); url = song.src = URL.createObjectURL(f); $('#one-play').disabled = false; walk(); quick(); }
   const close = () => { run++; song.pause(); box.hidden = true; document.activeElement?.blur(); }; // 不把焦点留在按钮上，空格还是用来出声
-  $('#stroke').onclick = () => last ? open(last) : $('#one-file').click(); $('#one-other').onclick = () => $('#one-file').click(); $('#one-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) open(f); }; $('#one-shut').onclick = close; $('#one-play').onclick = listen;
+  $('#stroke-file').onclick = () => last ? open(last) : $('#one-file').click(); $('#one-other').onclick = () => $('#one-file').click(); $('#one-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) open(f); }; $('#one-shut').onclick = close; $('#one-play').onclick = listen;
   let due = 0; $('#one-turn').oninput = $('#one-thick').oninput = () => { if (!F) return; clearTimeout(due); due = setTimeout(() => { run++; song.pause(); label(); walk(); blank(); more(F.n); done(); }, 80); };
   // 空格和拖放在这里归这一页管，不传给后面的画笔
   for (const k of ['keydown', 'keyup']) addEventListener(k, e => { if (box.hidden) return; if (e.key === 'Escape' && k === 'keydown') close(); if (e.code === 'Space') e.stopImmediatePropagation(); }, true); addEventListener('drop', e => { if (box.hidden) return; e.preventDefault(); e.stopImmediatePropagation(); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('audio/')); if (f) open(f); }, true);

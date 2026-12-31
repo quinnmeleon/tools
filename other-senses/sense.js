@@ -45,16 +45,18 @@ vec3 novel(vec2 s){vec2 e=wide*vec2(1.,.45);return clamp((textureLod(cam,s+e,nea
 vec2 spin(vec2 q,float a){float c=cos(a),d=sin(a);return vec2(c*q.x-d*q.y,d*q.x+c*q.y);}
 void main(){
   vec2 p=gl_FragCoord.xy/out_;if(flip>.5)p.y=1.-p.y;if(mirror>.5)p.x=1.-p.x;
-  vec2 s=(p-.5)*crop+.5,asp=vec2(size.x/size.y,1.)*(crop.y>crop.x?1.:1.);vec3 plainly=textureLod(cam,s,0.).rgb,c=plainly;float extra=0.,rim=1.,lag=-1.,stone=0.,lid=0.,skinny=0.;vec2 lids=vec2(0.);
+  vec2 s=(p-.5)*crop+.5,asp=vec2(size.x/size.y,1.)*(crop.y>crop.x?1.:1.);vec3 plainly=textureLod(cam,s,0.).rgb,c=plainly;float extra=0.,rim=1.,lag=-1.,stone=0.,skinny=0.;vec2 lids=vec2(0.);
   float lod=0.;vec2 q0=(s-core.xy)*asp;float r0=length(q0);
   if(form==5.){vec4 d=texture(D,s+off);vec2 y=s*asp;s+=d.xy+vec2(grain(y*3.5+age*.3)-.5,grain(y*3.5+7.-age*.25)-.5)*.07;float run=grain(vec2(s.x*asp.x*9.+3.,age*.05));s.y-=melt*pow(run,1.6)*(.1+.3*smoothstep(-.1,.8,s.y));s=clamp(s,.001,.999);}
   // —— 它怎么排这个世界
   bool slit=being==1.;
   if(being==2.){ // 翻：里面到外面，外面到里面。最在意的东西把整个世界包起来
     float R=.24+.012*sin(age*.8),f=R*R/max(r0,.012);vec2 dir=spin(q0/max(r0,1e-4),.35*sin(age*.23)+.25*log(max(r0,.012)/R));s=core.xy+dir*f/asp;lod=max(0.,2.*log2(R/max(r0,.012)));s=mirrorBack(s);}
-  else if(being==3.){ // 眼：很多只小眼，每只看见的范围和时间都不一样
-    float N=5.6/min(crop.y*1.,crop.x*asp.x);vec2 u=s*asp*N,h=vec2(1.,1.7320508),a=mod(u,h)-h*.5,b=mod(u-h*.5,h)-h*.5,q=dot(a,a)<dot(b,b)?a:b,id=u-q;vec2 at=id/N/asp;float z=r(floor(id*2.+.5)),act=texture(F,at+off).a;
-    vec2 k=abs(q);float d=max(dot(k,h*.5),k.x);rim=mix(.35,1.,smoothstep(.5,.34,d))*(1.-.5*dot(q,q))+.22*smoothstep(.16,.0,length(q+vec2(.16,.2)));float beat=age*(.16+z*.12)+z*9.,shut=smoothstep(.05,.0,abs(fract(beat)-.5)-.012);lid=smoothstep(.62-shut*.75,.56-shut*.75,abs(dot(q,vec2(cos(z*6.),sin(z*6.)))));lid=1.-lid;lids=q;vec2 look=vec2(sin(age*(.5+z)+z*40.),cos(age*(.4+z*.8)+z*17.))*.34;q=spin(q,(z-.5)*2.4)+look*(1.-act);s=mirrorBack(at+q*(1.+dot(q,q)*1.9)*mix(2.6+z*3.,1.,act)/N/asp);lod=1.;lag=z*21.;}
+  else if(being==3.){ // 千眼：几千只小眼铺在一颗鼓起来的球上，每只只收到一点颜色，各自活在 0 到 2 秒前的某一刻
+    vec2 ext=crop*asp*.5,q=(s-.5)*asp;float R=length(ext)*1.05,rr=min(length(q)/R,.995),th=asin(rr),M=40./min(ext.x,ext.y)*R*.5;vec2 a=q/max(length(q),1e-4)*th;
+    vec2 g=a*M,h=vec2(1.,1.7320508),x=mod(g,h)-h*.5,y=mod(g-h*.5,h)-h*.5,e=dot(x,x)<dot(y,y)?x:y,id=g-e;float z=r(floor(id*2.+.5)),d=max(dot(abs(e),h*.5),abs(e).x);
+    float K=.84*R;s=mirrorBack(.5+(id-e*.55)/M*K/asp);lod=max(0.,log2(K/M*float(textureSize(cam,0).y))-.7);lag=z*21.;
+    rim=(1.-.09*smoothstep(.41,.5,d))*(1.+.16*dot(e,vec2(-.5,-.85)))*mix(.8,1.,cos(th));}
   else if(being==4.){ // 钉：它从来没动过，动的是世界。离它越远，看到的越旧
     vec2 q=(p-.5)*crop*asp;float rr=length(q);q=spin(q,-core.z*(.35+rr*1.3));s=mirrorBack(core.xy+q*(1.+rr*.5)/asp);lag=clamp((rr-.13)*46.,0.,21.);if(rr<.13)lag=-1.;}
   else if(being==6.){ // 反：不动的才是活的，会动的都是石头
@@ -81,8 +83,8 @@ void main(){
     float l=dot(col,vec3(.3,.59,.11));vec2 e=2./size;vec3 lx=textureLod(cam,s+vec2(e.x,0.),span+1.).rgb-textureLod(cam,s-vec2(e.x,0.),span+1.).rgb,ly=textureLod(cam,s+vec2(0.,e.y),span+1.).rgb-textureLod(cam,s-vec2(0.,e.y),span+1.).rgb;float tilt=dot(lx,vec3(1.))*.9-dot(ly,vec3(1.))*.9;
     float ph=l*1.9+tilt*.4+grain(w*asp*3.+age*.05)*1.1+grain(w*asp*11.)*.22+age*.04;vec3 skin=.5+.5*cos(6.28318*(ph+vec3(.62,.42,.27)));skin=mix(vec3(dot(skin,vec3(.33))),skin,.6)*(.55+l*.6)+max(0.,tilt)*.35;
     float k=smoothstep(.1,.32,m.g+(grain(w*asp*9.)-.5)*.3)*(1.-f.a);col=mix(col,skin,k*.94);}
-  if(lid+skinny>0.){float ph=dot(lids,vec2(.7,1.1))*.8+length(lids)*.9+age*.13;vec3 oil=mix(vec3(.10,.34,.42),vec3(.46,.30,.62),.5+.5*sin(6.283*ph));oil=mix(oil,vec3(.42,.78,.66),smoothstep(.55,1.,sin(6.283*ph*.7+1.3)));oil+=.35*smoothstep(.22,.0,length(lids+vec2(.12,.2)));col=mix(col,oil*(.7+.4*lid),max(lid,skinny*.75));}
-  col*=max(rim,.75*lid+skinny*.35);
+  if(skinny>0.){float ph=dot(lids,vec2(.7,1.1))*.8+length(lids)*.9+age*.13;vec3 oil=mix(vec3(.10,.34,.42),vec3(.46,.30,.62),.5+.5*sin(6.283*ph));oil=mix(oil,vec3(.42,.78,.66),smoothstep(.55,1.,sin(6.283*ph*.7+1.3)));oil+=.35*smoothstep(.22,.0,length(lids+vec2(.12,.2)));col=mix(col,oil*.7,skinny*.75);}
+  col*=max(rim,skinny*.35);
   a=mix(a,1.,plain);col=mix(col,plainly,plain);
   o=cutout>.5?vec4(col,a):vec4(mix(vec3(.914),col,a),1.);}`;
   const prog = (src, vert = V) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, src]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };

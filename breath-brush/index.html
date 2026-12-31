@@ -13,18 +13,18 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#base,#top{pointer-events:none}#wet{cursor:crosshair}
 [hidden]{display:none!important}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 26px;padding:0 12px max(6px,env(safe-area-inset-bottom))}
-nav>div{display:flex;align-items:center}nav>div:last-child{margin-left:auto}
+nav button,nav label{background:var(--paper) content-box}nav>div{display:flex;align-items:center}nav>div:last-child{margin-left:auto}
 button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:8px;opacity:.66;white-space:nowrap;transition:opacity .2s}
 button:hover,button[aria-pressed=true]{opacity:1}button:disabled{opacity:.28;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:1.5px solid var(--ink);outline-offset:-4px}
-#two[aria-pressed=true],#dye[aria-pressed=true],[data-tool][aria-pressed=true],[data-ink][aria-pressed=true],#skin[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+#two[aria-pressed=true],#stroke[aria-pressed=true],#dye[aria-pressed=true],[data-tool][aria-pressed=true],[data-ink][aria-pressed=true],#skin[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 #dye{display:flex;align-items:center;gap:7px;height:44px;padding:0 9px;cursor:pointer;opacity:.66;white-space:nowrap}#dye:hover,#dye[aria-pressed=true]{opacity:1}
 #colour{-webkit-appearance:none;appearance:none;width:20px;height:20px;padding:0;border:1px solid var(--ink);border-radius:0;background:none;cursor:pointer}#colour::-webkit-color-swatch-wrapper{padding:0}#colour::-webkit-color-swatch{border:0;border-radius:0}#colour::-moz-color-swatch{border:0;border-radius:0}
 #coats{display:flex;border-left:1px solid;border-right:1px solid;margin:0 4px}
 #ring{position:fixed;left:0;top:0;border:1px solid var(--ink);border-radius:50%;pointer-events:none}#reach{width:96px}
 .pop label.tick{display:flex;height:40px;gap:9px;cursor:pointer}#with{display:flex}#png,#film,#take,#before{opacity:1;padding:0}#take{text-decoration:underline;text-underline-offset:6px}.pop label.pick{display:flex;height:44px;gap:12px;white-space:nowrap}.pick select{margin:0}#film:disabled{opacity:.28}.tick input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
 #mic{opacity:1}svg{width:46px;height:22px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
-#lang{position:fixed;right:52px;top:4px;z-index:3;font-size:13px;gap:0}#lang b{font-weight:400;opacity:.5}#lang b.on{opacity:1}#say{position:fixed;left:20px;right:130px;top:12px;margin:0;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 0 3px var(--paper),0 0 6px var(--paper)}#say.on{opacity:1}
+#lang{position:fixed;right:52px;top:4px;z-index:3;font-size:13px;gap:0}#lang b{font-weight:400;opacity:.5}#lang b.on{opacity:1}#say{position:fixed;left:14px;max-width:calc(100% - 150px);top:8px;padding:3px 6px;background:var(--paper);margin:0;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 0 3px var(--paper),0 0 6px var(--paper)}#say.on{opacity:1}
 #intro{position:fixed;left:20px;top:12px;max-width:min(420px,calc(100vw - 150px));font-size:16px}#intro.off{visibility:hidden}#intro #go{margin-right:18px}#intro p{margin:0 0 2px}#intro button{opacity:1;padding:0;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 .pop{position:fixed;right:12px;bottom:calc(var(--nav,56px) + 4px);width:min(330px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--ink);padding:10px 16px 8px;z-index:2}
 .pop label{display:grid;grid-template-columns:auto 1fr 1fr;grid-template-rows:auto 34px;align-items:center;column-gap:12px;font-size:14px}.pop label input{grid-column:1/-1}.pop label i{font-style:normal;opacity:.66;font-size:13px}.pop label i+i{text-align:right}
@@ -42,19 +42,28 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 #one{position:fixed;inset:0;z-index:5;background:var(--paper);display:flex;flex-direction:column;padding:6px 12px max(6px,env(safe-area-inset-bottom))}#one-top{display:flex;justify-content:space-between;align-items:center}#one-say{margin:0 8px;font-size:16px}
 #one canvas{position:static;flex:1;min-height:0;width:100%;height:auto;object-fit:contain}#one-bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px}#one-bar label{display:flex;align-items:center;gap:10px;white-space:nowrap;height:44px}#one-bar input[type=range]{width:120px}#one-bar input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px;margin:0}#one-bar button{opacity:1}#one-bar>div{display:flex;margin-left:auto}
 @media(max-width:820px){#one-bar>div{width:100%;justify-content:space-between}}
+/* 相机 */
+#live{position:fixed;inset:0;z-index:6;background:var(--paper);display:flex;flex-direction:column}#live-top{flex:none;display:flex;align-items:center;min-height:48px;padding:env(safe-area-inset-top) 12px 0 20px;gap:16px}#live-wave{width:46px;flex:none}#live-say{margin:0;flex:1;font-size:15px;line-height:1.35}#live-time{font-variant-numeric:tabular-nums}
+#live-view{position:relative;flex:1;min-height:0}#live-view>video,#live-b,#live-c{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#live-view>video,#live-b{z-index:-1}#live-view{isolation:isolate}#live-help{position:absolute;left:50%;top:50%;translate:-50% -50%;opacity:1;text-decoration:underline;text-underline-offset:6px}
+#live-bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:2px 12px max(6px,env(safe-area-inset-bottom))}#live-bar>div{display:flex;align-items:center}#live-bar>div:last-child{margin-left:auto}#live [data-way][aria-pressed=true],#live [data-dye][aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+#live-rec{opacity:1;padding:0 14px}#live-rec i{width:16px;height:16px;border-radius:50%;background:#c8281e}#live-rec[aria-pressed=true] i{border-radius:0}#live-rec:disabled{opacity:.28}#live .pop{bottom:calc(var(--live,100px) + 4px)}#live-panel button{padding:0}
+#live-done{position:absolute;inset:0;z-index:3;background:var(--paper);display:flex;flex-direction:column;padding:12px 12px max(8px,env(safe-area-inset-bottom))}#live-done #live-see{position:relative;flex:1;min-height:0}#live-see>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#live-done div{display:flex;align-items:center;gap:0 6px;flex-wrap:wrap}#live-done #live-run{flex-wrap:nowrap}#live-size{padding:0 9px;font-variant-numeric:tabular-nums}#live-ground{display:flex}#live [data-kind][aria-pressed=true],#live [data-ground][aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}#live-done p{margin:6px 9px}#live-save,#live-still{opacity:1}#live-save:disabled{opacity:.5}#live-see canvas{touch-action:manipulation}#live-again{margin-left:auto}
+@media(max-width:820px){#live-top{min-height:calc(66px + env(safe-area-inset-top))}#live-bar{gap:0;padding:0 8px max(4px,env(safe-area-inset-bottom))}#live-bar>div{width:100%;overflow-x:auto;scrollbar-width:none}#live-bar>div>*{flex:none}#live-bar>div:last-child{justify-content:space-between}}
+@media(max-height:480px){#live-top{position:absolute;left:0;right:0;top:0;z-index:1;min-height:44px;pointer-events:none;text-shadow:0 0 3px var(--paper),0 0 6px var(--paper)}#live-shut{pointer-events:auto;opacity:1;background:var(--paper)}#live-bar{flex-wrap:nowrap}#live-bar>div{width:auto;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}#live-bar>div>*{flex:none}#live-bar>div:last-child{flex:none}#live .pop{max-height:calc(100% - var(--live) - 8px);overflow-y:auto}}
 </style>
 </head>
 <body>
 <canvas id="base"></canvas><canvas id="top"></canvas><canvas id="wet" aria-label="画布"></canvas>
 <i id="ring" hidden></i>
 <p id="say" role="status"></p>
-<div id="intro"><p>有声音，它就画：哼歌、说话、放音乐、轻轻吹都行。安静久了，它自己乱长。</p><button id="go">打开麦克风</button> <button class="song">放一首歌</button><p>按住画面，四周的线会往那里聚。没有麦克风，按住空格就是出声。</p></div>
+<div id="intro"><p>有声音，它就画：哼歌、说话、放音乐、轻轻吹都行。安静久了，它自己乱长。</p><button id="go">打开麦克风</button> <button id="record0">打开相机</button> <button class="song">放一首歌</button> <button class="inside">听电脑里的声音</button><p>按住画面，四周的线会往那里聚。没有麦克风，按住空格就是出声。</p></div>
 <div id="panel" class="pop" hidden>
 <label>灵敏<i>要很用力</i><i>轻轻就行</i><input id="sense" type="range" min="0" max="100" value="55"></label>
 <label>粗细<i>细</i><i>粗</i><input id="thick" type="range" min="0" max="100" value="48"></label>
 <label>脾气<i>肯听你的</i><i>不太听</i><input id="temper" type="range" min="0" max="100" value="50"></label>
 <label class="tick"><input id="grow" type="checkbox">安静时自己长</label>
 <div><p id="know"></p><button id="forget">让它忘掉</button></div>
+<button id="stroke-file">拿一段录音，一笔画完</button>
 <button id="before" hidden>找回上一张</button>
 <p>声音只在这台设备里听，不录，也不传出去。</p>
 </div>
@@ -63,7 +72,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <div id="how" role="dialog" aria-label="怎么玩" hidden>
 <dl>
 <dt>出声</dt><dd>麦克风听到声音，线就往前走。最省力的是哼一个长音，或者点“放歌”选一首歌、一整部电影也行，不用麦克风，它跟着声音自己画。轻轻吹气、说话、风声、雨声也行。小声细，大声粗，忽大忽小线会抖。它会慢慢习惯你的音量，不用使劲。</dd>
-<dt>一笔画完</dt><dd>选一段录音，整段只画一条线，从头到尾不抬笔。越响，步子越大、线越粗；声音的明暗推着它拐弯。可以边听边画。</dd>
+<dt>听电脑</dt><dd>电脑上放电影、放歌时，让它直接听，不经过麦克风。用 Chrome 或 Edge，点“听电脑”，选放电影的标签页，打开“同时分享音频”；电影在别的软件里放，就选整个屏幕。只听声音，不看也不存画面。</dd>
+<dt>一笔画完</dt><dd>从头到尾只有一条线。点一下就开始，出声它就走，停了它在原地等，再出声从那里接着画，也能中途换颜色。再点一次收笔。想拿现成的录音画，去“调一调”里选。</dd>
+<dt>相机</dt><dd>打开相机，画面和现场的声音一起录，声音推着线在画面上长。“描着边画”，线沿着认得出的景物轮廓走；“直接画上去”，线自己逛。按住画面，线会往手指那里去。镜头晃一点，线会跟着景物。想要最好的画质和原片，先用手机自己的相机录，再点“放一段录像”。录完可以分开存：画和视频、只有画、只有视频。停在哪一帧，也能单存那一张。</dd>
 <dt>高低</dt><dd>哼得高，线往上爬；哼得低，线往下沉。有底图时，高音绕得密，低音绕得松。拍手、鼓点会让线猛地一甩。</dd>
 <dt>停</dt><dd>停几秒，它就从画过的线上自己乱长。再出声，它就收住。不想要，点“撤一阵”。</dd>
 <dt>按住</dt><dd>按住画面，四周的线会往手指那里聚，按得越久聚得越多，移动它们会跟着。轻点一下，下一阵从那里开始。没有麦克风时，按住空格就是出声。</dd>
@@ -86,6 +97,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 </div>
 <div id="out" class="pop" hidden>
 <div id="with"><label class="tick"><input id="wphoto" type="checkbox">带照片</label><label class="tick"><input id="wline" type="checkbox" checked>带线描</label></div>
+<label class="tick" id="over"><input id="spill" type="checkbox">连画出页面的线一起存</label>
 <label class="tick"><input id="clear" type="checkbox">透明底，拼贴用</label>
 <label class="pick">视频最长<select id="len"><option value="30">30 秒</option><option value="60" selected>1 分钟</option><option value="180">3 分钟</option><option value="600">10 分钟</option><option value="1200">20 分钟</option></select></label>
 <div><button id="png">存图</button><button id="film">存视频</button></div>
@@ -93,7 +105,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <p>画的时间比它短，就按实际时长；更长，就把全程压进去。没有声音。</p>
 </div>
 <nav>
-<div><button id="mic"><svg viewBox="0 0 46 22" aria-hidden="true"><path d="M2 11H44"/></svg><span>打开麦克风</span></button><button class="song">放歌</button><button id="stroke">一笔画完</button><input id="tune-file" type="file" accept="audio/*,video/*" hidden><button id="two" aria-pressed="false">两股风</button><div id="second" hidden><select id="other" aria-label="对面的麦克风"></select></div></div>
+<div><button id="mic"><svg viewBox="0 0 46 22" aria-hidden="true"><path d="M2 11H44"/></svg><span>打开麦克风</span></button><button id="record">打开相机</button><button class="song">放歌</button><button class="inside">听电脑</button><button id="stroke" aria-pressed="false">一笔画完</button><input id="tune-file" type="file" accept="audio/*,video/*" hidden><button id="two" aria-pressed="false">两股风</button><div id="second" hidden><select id="other" aria-label="对面的麦克风"></select></div></div>
 <div><button data-tool="draw" aria-pressed="true">画</button><button data-tool="rub">擦</button><button data-tool="move">挪</button><span id="reach" hidden><input id="size" type="range" min="0" max="100" value="35" aria-label="擦和挪的大小"></span></div>
 <div><button data-ink="ink">黑</button><button data-ink="white">白</button><button id="skin" aria-expanded="false" aria-controls="coats">变色</button><span id="coats" hidden><button data-ink="skin:cold">偏冷</button><button data-ink="skin:warm">偏暖</button><button data-ink="skin:rainbow">彩虹</button><button data-ink="skin:random">随机</button></span><label id="dye" aria-pressed="false"><input id="colour" type="color">自己选</label></div>
 <div><button id="undo">撤一阵</button><button id="fresh">新的一张</button><button id="lay" aria-expanded="false" aria-controls="ground">放底图</button><button id="tune" aria-expanded="false" aria-controls="panel">调一调</button><button id="save" aria-expanded="false" aria-controls="out">存</button></div>
@@ -104,7 +116,27 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <div id="one-bar"><label for="one-turn">拐弯<input id="one-turn" type="range" min="0" max="100" value="50"></label><label for="one-thick">粗细<input id="one-thick" type="range" min="0" max="100" value="50"></label><label for="one-clear"><input id="one-clear" type="checkbox">透明底，拼贴用</label><div><button id="one-other">换一段声音</button><button id="one-play">边听边画</button><button id="one-save">存图</button></div></div>
 <input id="one-file" type="file" accept="audio/*" hidden>
 </section>
+<section id="live" role="dialog" aria-label="相机" hidden>
+<div id="live-top"><svg id="live-wave" viewBox="0 0 46 22" aria-hidden="true"><path d="M2 11H44"/></svg><p id="live-say" role="status"></p><span id="live-time"></span><button id="live-shut">收起</button></div>
+<div id="live-view"><canvas id="live-b" aria-hidden="true"></canvas><canvas id="live-c" aria-label="相机画面"></canvas><button id="live-help" hidden>再打开一次</button></div>
+<div id="live-panel" class="pop" hidden>
+<label>灵敏<i>要大声</i><i>轻轻就行</i><input id="live-sense" type="range" min="0" max="100" value="55"></label>
+<label>粗细<i>细</i><i>粗</i><input id="live-thick" type="range" min="0" max="100" value="58"></label>
+<label>线留多久<i>两三秒</i><i>一直留着</i><input id="live-life" type="range" min="0" max="100" value="55"></label>
+<label class="tick"><input id="live-both" type="checkbox" checked>同时留一份没有线的视频</label>
+<div><button id="live-clear">擦干净</button></div>
+</div>
+<div id="live-bar">
+<div><button data-way="edge">描着边画</button><button data-way="free">直接画上去</button><button id="live-set" aria-expanded="false" aria-controls="live-panel">调一调</button></div>
+<div><button data-dye="white">白</button><button data-dye="ink">黑</button><button data-dye="skin:cold">偏冷</button><button data-dye="skin:warm">偏暖</button><button data-dye="skin:rainbow">彩虹</button><button data-dye="skin:random">随机</button></div>
+<div><button id="live-film">放一段录像</button><button id="live-cam">开相机</button><button id="live-flip" hidden>换镜头</button><button id="live-snap">拍一张</button><button id="live-rec" aria-pressed="false"><i></i><span>录</span></button></div>
+</div>
+<div id="live-done" hidden><div id="live-see"><video id="live-play" playsinline preload="auto"></video><canvas id="live-face"></canvas></div><p id="live-short" hidden>这台设备的系统把后半段弄丢了。先存下这一段；再录短一点，或者更新系统。</p><div id="live-run"><button id="live-go">播放</button><input id="live-at" type="range" min="0" max="1000" value="0" aria-label="放到哪"><span id="live-size"></span></div>
+<div><button data-kind="both">画和视频</button><button data-kind="lines">只有画</button><button data-kind="film">只有视频</button><span id="live-ground" hidden><button data-ground="black">黑底</button><button data-ground="white">白底</button><button data-ground="clear">透明，只存图</button></span></div>
+<div><button id="live-save">存影片</button><button id="live-still">存这一帧</button><button id="live-again">再录一段</button></div></div>
+<input id="live-file" type="file" accept="video/*" hidden>
+</section>
 <input id="file" type="file" accept="image/*" hidden>
-<script src="lang.js?v=13"></script><script src="ear.js?v=13"></script><script src="mind.js?v=13"></script><script src="line.js?v=13"></script><script src="eye-data.js?v=13"></script><script src="eye.js?v=13"></script><script src="sketch.js?v=13"></script><script src="hand.js?v=13"></script><script src="film.js?v=13"></script><script src="one.js?v=1"></script><script src="keep.js?v=13"></script><script src="main.js?v=13"></script>
+<script src="lang.js?v=20"></script><script src="ear.js?v=18"></script><script src="mind.js?v=18"></script><script src="line.js?v=19"></script><script src="eye-data.js?v=18"></script><script src="eye.js?v=18"></script><script src="sketch.js?v=18"></script><script src="hand.js?v=18"></script><script src="film.js?v=19"></script><script src="one.js?v=2"></script><script src="keep.js?v=19"></script><script src="main.js?v=19"></script><script src="live.js?v=2"></script>
 </body>
 </html>

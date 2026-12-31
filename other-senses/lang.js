@@ -1,12 +1,13 @@
 // 中英两套字。页面里写的是中文，这里是对应的英文；?lang=en 直接开英文，点“中 / EN”会记住。
 const Lang = (() => {
   const EN = {
+    '两段都存': 'Save both', '只存原视频': 'Original only', '手机跟不上，原视频只录到前面一段。': 'The phone could not keep up, so the original only covers the first part.', '手机跟不上，这次没录到原视频。': 'The phone could not keep up, so there is no original this time.',
     '异种感官相机': 'Other Senses', '打开摄像头': 'Camera', '关掉摄像头': 'Camera off', '前后换': 'Flip', '放影片或图': 'Video or photo', '看示例': 'Example', '怎么玩': 'How it works', '相机画面': 'Camera view', '人看到的': 'What you see', '人看到的，点一下放大': 'What you see. Tap to enlarge', '拍照': 'Take a picture', '关上': 'Close', '拍到的': 'Your picture', '拍到的画面': 'Your picture',
     '缝': 'Slit', '翻': 'Invert', '千眼': 'Eyes', '钉': 'Pinned', '空': 'Absent', '反': 'Stone', '多': 'More', '堆': 'Heap',
     '再叠一层': 'Add a layer', '失明': 'Blind', '变化': 'Change', '迟到': 'Late', '软': 'Soft', '变色': 'Skin', '掷一下': 'Surprise me', '录影': 'Record', '停': 'Stop', '存图': 'Save picture', '存影片': 'Save video', '存透明底': 'Save cut-out', '不要': 'Discard', '透明底': 'cutout',
     '它只有一条缝，没有左右，只有先后。': 'It sees through one slit. No left or right, only before and after.', '中间是现在，往两边是过去。不动的被拉成条纹，经过的才有形状。': 'The middle is now, the sides are the past. Still things smear into stripes. Only what passes gets a shape.',
     '它看见的里外是反的。': 'It sees the world inside out.', '画面中间那个东西变成天，把整个世界包在里面。': 'The thing it cares about becomes the sky and wraps around everything else.',
-    '它有几十只眼，每只活在不同的时刻。': 'It has dozens of eyes, each living in a different moment.', '同一个东西，有的眼里还没来，有的眼里已经走了。': 'In some the thing hasn’t arrived yet. In others it has already left.',
+    '它有几千只眼，每只只看得见一点颜色。': 'It has thousands of eyes, and each sees a single dot of colour.', '而且各在各的时刻。东西一动就散开：有的眼里还没来，有的已经走了。': 'Each lives in its own moment, so moving things scatter. In some eyes they haven’t arrived, in others they have left.',
     '它不知道自己会动，以为是世界在动。': 'It has no idea it moves. It thinks the world does.', '动的东西钉在正中间，世界绕着它转。离它越远，看到的越旧。': 'Whatever moves is pinned to the centre and the world turns around it. Further out is longer ago.',
     '在场的，它看不见。只看得见已经走了的。': 'It can’t see what is here. Only what has gone.', '等东西离开，或者把它拿走，影子才浮出来。': 'Wait for something to leave, or take it away, and it appears.',
     '它觉得不动的才是活的，会动的都是石头。': 'To it, still things are alive and moving things are stone.', '墙和地在蠕动，走过的东西一格一格冻成灰的。': 'Walls and floors squirm. Anything that walks past freezes grey.',
@@ -18,14 +19,14 @@ const Lang = (() => {
     '选一种，对着会动的东西看几秒。角落的小图是人看到的，点它或按住画面可以对照。': 'Pick one and look at something that moves for a few seconds. The small picture is what you would see. Tap it, or hold the main view, to compare.',
     '只有一条缝，没有左右，只有先后。画面中间是现在，往两边是过去。站着不动的被拉成条纹，走过去的才有形状。对着路口、鱼缸，或者自己慢慢走过镜头。': 'It sees through one slit. The middle of the picture is now and the sides are the past. Still things smear into stripes, passing things get a shape. Try a street, a fish tank, or panning slowly.',
     '里外是反的。它在意的那个东西变成外壳，把世界包在里面，远处缩到正中间。对着一样小东西，凑近。': 'The thing it cares about becomes a shell with the world inside, and the far distance shrinks to the centre. Get close to something small.',
-    '几十只眼，每只活在不同的时刻。同一个东西，有的眼里还没来，有的已经走了。各看各的，想眨就眨。对着慢慢经过的东西。': 'Each eye lives in its own moment, looks its own way and blinks when it likes. Try something passing slowly.',
+    '几千只小眼铺在一颗鼓起来的球上，每只只收到一点颜色，拼起来才是画面。它们各在各的时刻，差最多两秒，所以东西一动就散开。对着慢慢经过的东西。': 'Thousands of tiny eyes cover a bulging sphere. Each catches one dot of colour and together they make the picture. They run up to two seconds apart, so anything that moves scatters. Try something passing slowly.',
     '不知道自己会动，以为是世界在动。动的东西钉在正中间，世界绕着它转，离得越远看到的越旧。对着一个在走的东西。': 'Whatever moves stays pinned to the centre while the world turns around it, older the further out you look. Try something walking.',
     '在场的看不见，只看得见走了的。放一件东西几秒，再拿走。手机靠着什么别动。': 'What is here stays invisible. Leave an object in view for a few seconds, then take it away. Keep the camera still.',
     '不动的才是活的，会动的都是石头。对着一面墙、一棵树，等什么从前面走过。': 'Still things writhe, moving things turn to stone. Point it at a wall or a tree and wait for something to pass.',
     '越在意什么，那东西就越多。它会自己找画面里最少见的。对着一片单调里的一点颜色。': 'It finds the rarest thing in view by itself and multiplies it. Try one spot of colour in a dull scene.',
     '不知道东西在哪里，只知道有多少。世界碎成一粒粒按颜色排：最少的在中心，最多的在外圈。对着哪里都行，换个地方，圈就重排。': 'It has no idea of place, only of amount. Rare colours gather in the middle, common ones outside. Point it anywhere, then somewhere else, and the rings rearrange.',
     '「再叠一层」可以加在任何一种上面：失明（看多了的颜色消失）、变化（只剩在变的）、迟到（蓝色晚两秒）、软（往下淌）、变色（长出另一层皮）。失明和变化选一个，后三个选一个。': 'A layer goes on top of any creature. Blind: familiar colours vanish. Change: only what is changing stays. Late: blue arrives two seconds behind. Soft: things drip. Skin: another skin grows. Choose one of the first two and one of the last three.',
-    '圆钮拍照，“录影”最长 30 秒。照片可以存成透明底，直接拿去拼贴。': 'The round button takes a picture. Recordings run up to 30 seconds. Pictures can be saved as transparent cut-outs, ready for collage.',
+    '圆钮拍照，“录影”最长 30 秒，没加效果的原视频会一起录下来。照片可以存成透明底，直接拿去拼贴。': 'The round button takes a picture. Recordings run up to 30 seconds, and the untouched original is saved with them. Pictures can be saved as transparent cut-outs, ready for collage.',
     '画面只在这台设备里处理，不会传出去。“失明”会记住看过的颜色，只记颜色，存在这个浏览器里。': 'Everything stays on this device. Blind remembers the colours it has seen, only the colours, in this browser.',
     '让它全忘掉': 'Make it forget everything',
     '这八种是编出来的，不是哪种动物真的这样看。示例影片用芝加哥艺术博物馆的公版藏品拼成：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。': 'These eight are invented. No real animal sees this way. The example film is made from public domain objects at the Art Institute of Chicago: a Fabergé stone snail, a gold frog from Panama and Egyptian scarabs, crawling over a fern cyanotype from around 1850.'
