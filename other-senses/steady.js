@@ -1,7 +1,7 @@
 // 手会抖。这里用一张很小的图估计镜头挪了多少，让记忆跟着地方走，而不是跟着屏幕走。
 // 顺便记住见过的颜色（“失明”用）。
 const Steady = () => {
-  const W = 72; let H = 40, big, small, bx, sx, ref = null, base = [0, 0], o = [0, 0], vel = [0, 0], age = 0, gain = 1, refMean = 1, bad = 0;
+  let W = 72, H = 40, big, small, bx, sx, ref = null, base = [0, 0], o = [0, 0], vel = [0, 0], age = 0, gain = 1, refMean = 1, bad = 0;
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
   const at = (a, x, y) => { x = Math.max(0, Math.min(W - 1.001, x)); y = Math.max(0, Math.min(H - 1.001, y)); const i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * W + i; return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + W] * (1 - u) + a[k + W + 1] * u) * v; };
   const err = (C, g, dx, dy, step) => { let s = 0, n = 0; for (let y = 4; y < H - 4; y += step) for (let x = 4; x < W - 4; x += step) { const X = x - dx, Y = y - dy; if (X < 0 || Y < 0 || X > W - 2 || Y > H - 2) continue; s += Math.min(0.15, Math.abs(at(C, X, Y) * g - ref[y * W + x])); n++; } return n > 20 ? s / n : 1; };
@@ -14,9 +14,9 @@ const Steady = () => {
   const mean = a => { let s = 0; for (const v of a) s += v; return s / a.length; };
   let rgb = null;
   const look = (video, dt) => { // 返回 {off 镜头挪到哪, gain 明暗补偿, speed, cut 换了场景}
-    const h = Math.max(24, Math.min(140, Math.round((W * (video.videoHeight || video.height)) / (video.videoWidth || video.width))));
-    if (h !== H || !small) { H = h; [big, bx] = mk(W * 4, H * 4); [small, sx] = mk(W, H); ref = null; }
-    bx.drawImage(video, 0, 0, W * 4, H * 4); sx.imageSmoothingQuality = 'high'; sx.drawImage(big, 0, 0, W, H); rgb = sx.getImageData(0, 0, W, H).data;
+    const vw = video.videoWidth || video.width, vh = video.videoHeight || video.height, k = 72 / Math.max(vw, vh), nw = Math.max(24, Math.round(vw * k)), h = Math.max(24, Math.round(vh * k)); // 长边 72 格，竖着拍也一样快
+    if (nw !== W || h !== H || !small) { W = nw; H = h; [big, bx] = mk(W * 3, H * 3); [small, sx] = mk(W, H); ref = null; }
+    bx.drawImage(video, 0, 0, W * 3, H * 3); sx.imageSmoothingQuality = 'high'; sx.drawImage(big, 0, 0, W, H); rgb = sx.getImageData(0, 0, W, H).data;
     const C = new Float32Array(W * H); for (let i = 0, k = 0; i < C.length; i++, k += 4) C[i] = (rgb[k] * 0.3 + rgb[k + 1] * 0.59 + rgb[k + 2] * 0.11) / 255;
     const m = Math.max(0.01, mean(C)), out = { off: null, gain, speed: 0, cut: false };
     if (!ref) { ref = C; refMean = m; o = [0, 0]; gain = 1; out.gain = 1; out.cut = true; out.off = [...base]; return out; }
