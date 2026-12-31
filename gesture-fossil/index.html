@@ -45,6 +45,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 #drawer{left:20px;bottom:20px;width:264px;max-height:calc(100% - 90px);overflow:auto;padding:6px 16px 8px}#drawer h2{font-size:12px;font-weight:400;opacity:.6;margin:10px 0 0}#drawer .row{justify-content:flex-start;flex-wrap:wrap}
 #knobs{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center}#tightbox{display:contents}
 #clip{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));padding:16px 16px 12px}#clip video{display:block;width:100%;max-height:min(340px,42vh);background:#d9d9d9;margin-bottom:8px}#clip label{display:grid;grid-template-columns:5.5em 1fr 4em;align-items:center;gap:8px;font-variant-numeric:tabular-nums}#clip .row{margin:8px 0 0}#clip select{grid-column:2/4;font:inherit;height:32px;background:none;border:1px solid #15161a55;color:inherit}
+#clip.work #press-flat{display:none}
 #clip.work{top:20px;left:auto;right:20px;transform:none;width:228px;padding:10px 10px 4px}#clip.work video{margin-bottom:4px}
 #pad{right:20px;bottom:calc(var(--nav,60px) + 8px);width:min(340px,calc(100vw - 40px))}#pad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border-bottom:1px solid #15161a55;margin-bottom:6px}#pad label{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
 #out{left:50%;transform:translateX(-50%);bottom:calc(var(--nav,60px) - 62px);padding:4px 8px;width:290px}#out button{justify-content:space-between;width:100%}#out small{opacity:.6;font-size:12px}
@@ -78,13 +79,14 @@ input[type=range]{height:32px}}
 <details><summary>活起来</summary><p>让里面的时间一直往上流。整块的时候，切面和坑里的画面会自己动；“只留动的”时候，那条东西会自己爬。活着的时候也能挖、能转。</p></details>
 <details><summary>存</summary><p>可以存成图、透明底的图、从正上方看的照片、线稿，或者一段转着长出来的视频。</p></details>
 <details><summary>更多里有什么</summary><p>拉长、弄乱、换成白石头或线条，翻出以前压过的。“化石成片”把它放回成影片，每一格都带着前面留下的痕迹；“压实”会把重复的画面压薄，只有动过的地方还厚着。</p></details>
+<details><summary>压成一张图</summary><p>不叠成石头，直接压平。切成长条：每一刻只留一条细缝，按先后排开，画面的横向就成了时间。也可以把所有画面叠在一起，只留动过的、最暗的或最亮的。选影片的时候就能选，“更多”里也有。</p></details>
 <p style="margin-top:11px">影片只在你自己的设备里处理，不上传。</p>
 <div class="row"><button data-shut>收起</button></div>
 </div>
 <div id="clip" class="box" role="dialog" aria-label="挑一段" hidden>
 <video muted playsinline></video><p></p>
 <div id="range"><label for="from">从哪开始<input id="from" type="range" min="0" max="100" step="0.1" value="0"><span></span></label><label for="len">压多长<input id="len" type="range" min="2" max="60" step="0.5" value="8"><span></span></label><label>层数<select id="detail"><option value="normal">标准，最多 100 层</option><option value="fine">细一点，最多 180 层</option></select></label></div>
-<div class="row"><button id="stop">算了</button><button id="flip" hidden>换镜头</button><button id="press" class="main">压成石头</button></div>
+<div class="row"><button id="stop">算了</button><button id="flip" hidden>换镜头</button><button id="press-flat">压成一张图</button><button id="press" class="main">压成石头</button></div>
 </div>
 <div id="pad" class="box" role="dialog" aria-label="自己的线" hidden>
 <p>从左往右画一段</p><canvas></canvas><label for="unit">大小<input id="unit" type="range" min="6" max="60" value="20"></label>
@@ -107,6 +109,8 @@ input[type=range]{height:32px}}
 <div class="row"><button data-look="film" aria-pressed="true">影像</button><button data-look="stone">白石头</button><button data-look="line">只有线</button><button id="line" aria-expanded="false" aria-controls="pad" hidden>自己的线</button></div>
 <h2>放回成影片</h2>
 <div class="row"><button id="open-replay" aria-expanded="false" aria-controls="replay">化石成片</button><button id="try-strata">压实示例</button></div>
+<h2>不要石头</h2>
+<div class="row"><button id="open-flat">压成一张图</button></div>
 <h2>别的石头</h2>
 <div class="row"><button id="buried" aria-expanded="false" aria-controls="lib">以前压过的</button><button id="any">随便来一个</button></div>
 </div>
@@ -132,7 +136,7 @@ input[type=range]{height:32px}}
 <script src="draw.js?v=9"></script>
 <script src="shelf.js?v=6"></script>
 <script src="film.js?v=6"></script>
-<script src="lang.js?v=1"></script>
+<script src="lang.js?v=2"></script>
 <script src="main.js?v=9"></script>
 <script src="strata.js?v=1"></script>
 <script src="strata-view.js?v=1"></script>
@@ -205,5 +209,22 @@ input[type=range]{height:32px}}
 <p id="replay-status" role="status" aria-live="polite"></p>
 </section>
 <script src="replay.js?v=8"></script>
+<style>
+#flat{position:fixed;inset:0;z-index:6;background:var(--paper);display:flex;flex-direction:column;padding:10px 16px max(10px,env(safe-area-inset-bottom))}
+#flat-top{display:flex;justify-content:space-between;align-items:center}#flat-say{margin:0;font-size:17px}
+#flat-view{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 0}#flat-view canvas{max-width:100%;max-height:100%;touch-action:none}
+#flat .line{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px}#flat .line>div{display:flex;align-items:center}#flat label{display:flex;align-items:center;gap:10px;white-space:nowrap}#flat input{width:130px}#flat label span{min-width:4em;font-variant-numeric:tabular-nums}
+#flat .line>#flat-acts{margin-left:auto;gap:6px}
+@media(max-width:700px){#flat .line{gap:0 8px}#flat .line button{padding:0 7px}#flat label{width:100%}#flat label input{flex:1}#flat .line>#flat-acts{width:100%;justify-content:space-between}#flat-say{font-size:15px}}
+</style>
+<section id="flat" role="dialog" aria-label="压成一张图" hidden>
+<div id="flat-top"><p id="flat-say" role="status"></p><button id="flat-shut">收起</button></div>
+<div id="flat-view"><canvas id="flat-out" aria-label="压平的影片"></canvas></div>
+<div class="line"><div role="group"><button data-mode="strip">切成长条</button><button data-mode="move">只留动过的</button><button data-mode="dark">只留最暗的</button><button data-mode="light">只留最亮的</button></div></div>
+<div class="line" id="flat-cut"><div role="group"><button data-side="tall">竖着切</button><button data-side="wide">横着切</button></div><div role="group"><button data-walk="stay">缝不动</button><button data-walk="once">缝走一遍</button><button data-walk="pace">缝来回走</button></div><label id="flat-where" for="flat-pos">缝在哪<input id="flat-pos" type="range" min="0" max="100" step="0.5" value="35"></label></div>
+<div class="line"><label for="flat-from">从哪开始<input id="flat-from" type="range" min="0" max="100" step="0.1" value="0"><span></span></label><label for="flat-len">压多长<input id="flat-len" type="range" min="0.5" max="100" step="0.1" value="100"><span></span></label><div id="flat-acts"><button id="flat-other">换一段影片</button><button id="flat-save" disabled>存图</button><button id="flat-go" class="main">压</button></div></div>
+<input id="flat-pick" type="file" accept="video/*" hidden>
+</section>
+<script src="flat.js?v=1"></script>
 </body>
 </html>
