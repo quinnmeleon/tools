@@ -27,15 +27,15 @@
   const sheetOf = (g, z, c) => { if (drawn && faint) { g.imageSmoothingQuality = 'high'; g.globalAlpha = faint; g.drawImage(c, 0, 0, paper.size[0] * z, paper.size[1] * z); g.globalAlpha = 1; } };
   const all = (g, z) => { sheetOf(g, z, drawn?.pic); lines.forEach(l => Line.draw(g, z, l, 0, l.fixed ? Infinity : l.dry || 0)); };
   // 线不多就一口气重画。很多时分成小段慢慢重画：旧画面先留着，画好了再换上去，网页不会卡死
-  const heavy = () => lines.reduce((s, l) => s + l.x.length, 0) > 30000; let job = 0, slow = false;
+  const heavy = () => lines.reduce((s, l) => s + l.x.length, 0) > 30000; let job = 0, slow = false, bare = false;
   const ends = () => lines.map(l => [l, l.fixed ? l.x.length - 1 : l.dry || 0]);
   const slowly = async (g, z, list, go, tell) => { let t = performance.now(), n = 0; const all = list.reduce((s, [, b]) => s + b, 0) || 1; for (const [l, b] of list) for (let a = 0; a < b; a += 240) { Line.draw(g, z, l, a, Math.min(b, a + 240)); n += 240; if (performance.now() - t > 14) { tell?.(Math.min(1, n / all)); await new Promise(r => setTimeout(r)); if (!go()) return false; t = performance.now(); } } return go(); };
   const wipe = (g, c) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); at(g); };
-  const repaint = () => { const me = ++job; wetNow = true; wipe(T, top); sheetOf(T, k * D, drawn?.up); slow = heavy(); if (slow) return anew(me); wipe(B, base); print(B, k * D); all(B, k * D); };
-  const anew = async me => {
+  const repaint = () => { const me = ++job; wetNow = true; wipe(T, top); sheetOf(T, k * D, drawn?.up); slow = heavy(); if (slow) return anew(me); bare = false; wipe(B, base); print(B, k * D); all(B, k * D); };
+  const anew = async me => { const show = bare; let seenAt = performance.now(); 
     const c = document.createElement('canvas'), g = c.getContext('2d'), z = k * D, list = ends(), was = new Map(list); c.width = base.width; c.height = base.height; at(g); print(g, z); sheetOf(g, z, drawn?.pic);
-    if (!(await slowly(g, z, list, () => me === job))) { c.width = 0; return; } for (const [l, b] of ends()) { const a = was.get(l) ?? 0; if (b > a) Line.draw(g, z, l, a, b); } // 重画的时候又长出来的
-    wipe(B, base); B.setTransform(1, 0, 0, 1, 0, 0); B.drawImage(c, 0, 0); at(B); c.width = 0; slow = false; };
+    if (!(await slowly(g, z, list, () => me === job, p => { if (!show || performance.now() - seenAt < 300) return; seenAt = performance.now(); B.setTransform(1, 0, 0, 1, 0, 0); B.drawImage(c, 0, 0); at(B); say(Lang.say('上次的画还在，正在一笔一笔画回来 {}%', Math.floor(p * 100)), 3); }))) { c.width = 0; return; } for (const [l, b] of ends()) { const a = was.get(l) ?? 0; if (b > a) Line.draw(g, z, l, a, b); } // 重画的时候又长出来的
+    wipe(B, base); B.setTransform(1, 0, 0, 1, 0, 0); B.drawImage(c, 0, 0); at(B); c.width = 0; slow = bare = false; if (show) say('画回来了，接着画就行。不要了就点“新的一张”', 8); };
   const patch = (x0, y0, x1, y1) => { // 只重画改动的那一小块
     const z = k * D, a = Math.floor(x0 * z) - 1, b = Math.floor(y0 * z) - 1, w = Math.ceil((x1 - x0) * z) + 3, h = Math.ceil((y1 - y0) * z) + 3, M = 46, inside = (l, i) => l.x[i] > x0 - M && l.x[i] < x1 + M && l.y[i] > y0 - M && l.y[i] < y1 + M;
     const some = (l, a, b) => { for (let i = a; i <= b; i += 4) if (inside(l, i)) return true; return inside(l, b); };
@@ -213,7 +213,8 @@
   // —— 存：按原来的线重新画一张大的，不是截屏
   let dl = null; const offer = on => ($('#save').hidden = !on);
   if (window.claude?.use) { offer(false); window.claude.use('downloads').then(d => { if (d) { dl = d; offer(true); } }); }
-  const sheet = async ({ photo, line, clear }, tell) => { const [w, h] = paper.size, z = Math.min(picture ? Math.max(picture.width, picture.height, 3000) : 4000, 4096) / Math.max(w, h), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(w * z); c.height = Math.round(h * z); if (!clear) { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, c.width, c.height); } const as = f => { const old = [shade, faint]; if (!photo) shade = 0; else shade ||= 0.3; if (!line) faint = 0; else faint ||= 1; f(); [shade, faint] = old; }; as(() => { print(g, z); sheetOf(g, z, drawn?.pic); }); await slowly(g, z, ends(), () => true, tell); as(() => sheetOf(g, z, drawn?.up)); return c; };
+  const area = spill => (spill ? Line.reach(lines, paper.size) : [0, 0, ...paper.size]), spills = () => !$('#over').hidden && $('#spill').checked; // 线画出页面的部分，要不要一起存
+  const sheet = async ({ photo, line, clear, spill }, tell) => { const [x0, y0, w, h] = area(spill), z = Math.min(picture ? Math.max(picture.width, picture.height, 3000) : 4000, 4096) / Math.max(w, h), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(w * z); c.height = Math.round(h * z); if (!clear) { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, c.width, c.height); } g.translate(-x0 * z, -y0 * z); const as = f => { const old = [shade, faint]; if (!photo) shade = 0; else shade ||= 0.3; if (!line) faint = 0; else faint ||= 1; f(); [shade, faint] = old; }; as(() => { print(g, z); sheetOf(g, z, drawn?.pic); }); await slowly(g, z, ends(), () => true, tell); as(() => sheetOf(g, z, drawn?.up)); return c; };
   const save = async want => {
     settle(); store0(); say('在画大图……', 20); await new Promise(r => setTimeout(r, 40)); let blob = null; try { const c = await sheet(want, p => say(Lang.say('在画大图 {}%', Math.round(p * 100)), 20)); blob = await new Promise(r => c.toBlob(r, 'image/png')); c.width = 0; } catch (e) { console.warn(e); } if (!blob) return say('没有存下来，再点一次试试。');
     await give(blob, want.clear ? Lang.say('透明底_') : '', 'png'); };
@@ -230,12 +231,13 @@
   $('#film').onclick = async () => {
     if (filming) { halt = true; return; } if (demo || !lines.length) return say('还没有画，没有东西可以存。'); settle(); filming = true; halt = false; made(null); const b = $('#film'), all = [...document.querySelectorAll('nav button,#png,#swap,#away')].filter(q => !q.disabled); b.textContent = Lang.say('停下'); all.forEach(q => (q.disabled = true)); wet.style.pointerEvents = 'none'; awake();
     let v = null, bad = false; try { await store0(true); } catch {} const rough = store.get('making', '') === '1'; store.set('making', '1'); // 上回做到一半网页没了，这回做小一点
-    const cap = +$('#len').value, go = side => Film.make({ lines, size: paper.size, cap, side, under: (g, z) => { print(g, z); sheetOf(g, z, drawn?.pic); }, over: (g, z) => sheetOf(g, z, drawn?.up), tell: p => say(Lang.say('在做视频 {}%，先别关网页', Math.floor(p * 100)), 60), gone: () => halt });
+    const cap = +$('#len').value, go = side => Film.make({ lines, area: area(spills()), cap, side, under: (g, z) => { print(g, z); sheetOf(g, z, drawn?.pic); }, over: (g, z) => sheetOf(g, z, drawn?.up), tell: p => say(Lang.say('在做视频 {}%，先别关网页', Math.floor(p * 100)), 60), gone: () => halt });
     try { v = await go(rough ? 960 : cap > 200 ? 1280 : 1440); } catch (e) { console.warn(e); try { v = await go(720); } catch (e) { console.warn(e); bad = true; } }
     store.set('making', ''); filming = false; b.textContent = Lang.say('存视频'); all.forEach(q => (q.disabled = false)); wet.style.pointerEvents = ''; tell(); awake(); repaint();
     if (bad) return say('视频没有做成，画还好好的。选短一点再试。', 8); if (!v) return say('停下了，画还在。'); made(v); keep.made({ ...v }).catch(() => {}); if ($('#out').hidden) pop('save'); if (touch) say('视频做好了，点“拿走视频”', 20); else hand0(); };
-  $('#save').onclick = () => { $('#with').hidden = !picture; if ($('#out').hidden) { $('#wphoto').checked = shade > 0; $('#wline').checked = faint > 0; } pop('save'); };
-  $('#png').onclick = () => { const want = { photo: !!picture && $('#wphoto').checked, line: $('#wline').checked, clear: $('#clear').checked }; pop(''); save(want); };
+  $('#save').onclick = () => { $('#with').hidden = !picture; if ($('#out').hidden) { $('#over').hidden = !lines.length || area(true)[2] === paper.size[0]; $('#spill').checked = store.get('spill', picture ? '0' : '1') === '1'; $('#wphoto').checked = shade > 0; $('#wline').checked = faint > 0; } pop('save'); };
+  $('#spill').onchange = e => store.set('spill', e.target.checked ? '1' : '0');
+  $('#png').onclick = () => { const want = { photo: !!picture && $('#wphoto').checked, line: $('#wline').checked, clear: $('#clear').checked, spill: spills() }; pop(''); save(want); };
 
   // —— 手和键盘：按住，线往这里聚；空格当作出声
   const spot = e => { const x = (e.clientX - ox) / k, y = (e.clientY - oy) / k; return [clamp(x, 8, paper.size[0] - 8), clamp(y, 8, paper.size[1] - 8)]; };
@@ -257,7 +259,7 @@
   const past = async () => { const l = await keep.others(); $('#before').hidden = !l.length; return l; };
   const revive = async (n, still = () => true) => { let s; try { s = await keep.load(n); } catch (e) { console.warn(e); } if (!s) return false; if (!still()) { keep.fresh(); return false; }
     settle(); breaths.clear(); demo = false; edits = []; made(null); lines = s.lines; age = s.age || 0; turn = Math.max(turn, s.turn || 0); spent = lines.length; last.a = last.b = null; picture = paper.near = null; sketch = []; drawn = seen = null; paper.size = s.size; mind.fresh(); paper.mood = mind.mood; $('#intro').hidden = true; $('#lay').textContent = Lang.say('放底图');
-    const c = s.pic && s.file ? await open1(s.file) : null; if (c) await base0(c, () => {}); if (sketch.length) paper.near = Sketch.field(sketch, paper.size); ground(); place(); label(); tell(); past(); keep.made().then(v => v?.blob && made(v)).catch(() => {}); return true; };
+    const c = s.pic && s.file ? await open1(s.file) : null; if (c) await base0(c, () => {}); if (sketch.length) paper.near = Sketch.field(sketch, paper.size); ground(); bare = true; spot0 = ''; place(); label(); tell(); past(); keep.made().then(v => v?.blob && made(v)).catch(() => {}); return true; };
   $('#before').onclick = async () => { const l = await past(); if (!l.length) return; pop(''); settle(); await store0(); if (await revive(l[0].sid)) say('找回来了。原来那张也还留着', 5); else say('没有找回来，可能在另一个网页里开着。', 5); };
   (async () => { await keep.start(); if (!keep.on) return; const l = await past(), idle = () => demo && !picture; if (!l.length || !idle()) return; const broke = store.get('making', '') === '1';
     for (const s of l) if (await revive(s.sid, idle)) { say(broke ? '上次做视频时网页断了，画还在。再存会做得小一点，更稳' : '上次的画还在，接着画就行。不要了就点“新的一张”', 8); break; } })();

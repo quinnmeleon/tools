@@ -12,8 +12,8 @@
 html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:14px/1.5 "Instrument Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#base,#top{pointer-events:none}#wet{cursor:crosshair}
 [hidden]{display:none!important}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--paper);display:flex;flex-wrap:wrap;align-items:center;gap:0 26px;padding:0 12px max(6px,env(safe-area-inset-bottom))}
-nav>div{display:flex;align-items:center}nav>div:last-child{margin-left:auto}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 26px;padding:0 12px max(6px,env(safe-area-inset-bottom))}
+nav button,nav label{background:var(--paper) content-box}nav>div{display:flex;align-items:center}nav>div:last-child{margin-left:auto}
 button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:8px;opacity:.66;white-space:nowrap;transition:opacity .2s}
 button:hover,button[aria-pressed=true]{opacity:1}button:disabled{opacity:.28;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:1.5px solid var(--ink);outline-offset:-4px}
@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:1.5px soli
 #ring{position:fixed;left:0;top:0;border:1px solid var(--ink);border-radius:50%;pointer-events:none}#reach{width:96px}
 .pop label.tick{display:flex;height:40px;gap:9px;cursor:pointer}#with{display:flex}#png,#film,#take,#before{opacity:1;padding:0}#take{text-decoration:underline;text-underline-offset:6px}.pop label.pick{display:flex;height:44px;gap:12px;white-space:nowrap}.pick select{margin:0}#film:disabled{opacity:.28}.tick input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
 #mic{opacity:1}svg{width:46px;height:22px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
-#lang{position:fixed;right:52px;top:4px;z-index:3;font-size:13px;gap:0}#lang b{font-weight:400;opacity:.5}#lang b.on{opacity:1}#say{position:fixed;left:20px;right:130px;top:12px;margin:0;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 0 3px var(--paper),0 0 6px var(--paper)}#say.on{opacity:1}
+#lang{position:fixed;right:52px;top:4px;z-index:3;font-size:13px;gap:0}#lang b{font-weight:400;opacity:.5}#lang b.on{opacity:1}#say{position:fixed;left:14px;max-width:calc(100% - 150px);top:8px;padding:3px 6px;background:var(--paper);margin:0;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 0 3px var(--paper),0 0 6px var(--paper)}#say.on{opacity:1}
 #intro{position:fixed;left:20px;top:12px;max-width:min(420px,calc(100vw - 150px));font-size:16px}#intro.off{visibility:hidden}#intro #go{margin-right:18px}#intro p{margin:0 0 2px}#intro button{opacity:1;padding:0;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 .pop{position:fixed;right:12px;bottom:calc(var(--nav,56px) + 4px);width:min(330px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--ink);padding:10px 16px 8px;z-index:2}
 .pop label{display:grid;grid-template-columns:auto 1fr 1fr;grid-template-rows:auto 34px;align-items:center;column-gap:12px;font-size:14px}.pop label input{grid-column:1/-1}.pop label i{font-style:normal;opacity:.66;font-size:13px}.pop label i+i{text-align:right}
@@ -87,6 +87,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 </div>
 <div id="out" class="pop" hidden>
 <div id="with"><label class="tick"><input id="wphoto" type="checkbox">带照片</label><label class="tick"><input id="wline" type="checkbox" checked>带线描</label></div>
+<label class="tick" id="over"><input id="spill" type="checkbox">连画出页面的线一起存</label>
 <label class="tick"><input id="clear" type="checkbox">透明底，拼贴用</label>
 <label class="pick">视频最长<select id="len"><option value="30">30 秒</option><option value="60" selected>1 分钟</option><option value="180">3 分钟</option><option value="600">10 分钟</option><option value="1200">20 分钟</option></select></label>
 <div><button id="png">存图</button><button id="film">存视频</button></div>
@@ -106,6 +107,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height
 <input id="one-file" type="file" accept="audio/*" hidden>
 </section>
 <input id="file" type="file" accept="image/*" hidden>
-<script src="lang.js?v=14"></script><script src="ear.js?v=14"></script><script src="mind.js?v=14"></script><script src="line.js?v=14"></script><script src="eye-data.js?v=14"></script><script src="eye.js?v=14"></script><script src="sketch.js?v=14"></script><script src="hand.js?v=14"></script><script src="film.js?v=14"></script><script src="one.js?v=1"></script><script src="keep.js?v=14"></script><script src="main.js?v=14"></script>
+<script src="lang.js?v=16"></script><script src="ear.js?v=16"></script><script src="mind.js?v=16"></script><script src="line.js?v=16"></script><script src="eye-data.js?v=16"></script><script src="eye.js?v=16"></script><script src="sketch.js?v=16"></script><script src="hand.js?v=16"></script><script src="film.js?v=16"></script><script src="one.js?v=1"></script><script src="keep.js?v=16"></script><script src="main.js?v=16"></script>
 </body>
 </html>

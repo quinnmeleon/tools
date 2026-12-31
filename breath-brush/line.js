@@ -57,6 +57,15 @@ const Line = (() => {
     }
     g.globalAlpha = 1;
   };
+  /** 线实际铺到哪里。画久了，绞着的几股会甩到页面外面很远。回 [左, 上, 宽, 高]；没怎么超出，就是页面本身。 */
+  const reach = (lines, [w, h]) => {
+    let x0 = 0, y0 = 0, x1 = w, y1 = h; const far = Math.max(w, h);
+    for (const l of lines) { const n = l.x.length; for (let i = 1; i < n - 1; i += 2) { const o = l.o[i], e = l.e[i]; if (o * e < 14) continue; const s = l.s[i], open = clamp((hill(s / 62, l.seed) - 0.24) * 1.8), r = Math.max(0, e - 0.45) * (0.3 + 1.6 * open) * o; if (r < 14) continue;
+      const dx = l.x[i + 1] - l.x[i - 1], dy = l.y[i + 1] - l.y[i - 1], q = Math.hypot(dx, dy) || 1, p = s * 0.023 + 4.4 * hill(s / 105, l.seed + 3) + l.seed;
+      for (let k = 0; k < l.many; k++) { const v = r * Math.sin(p + (6.283 * k) / l.many + 1.5 * (hill(s / 43, l.seed + 10 + k) - 0.5)), x = l.x[i] - (dy / q) * v, y = l.y[i] + (dx / q) * v; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
+    if (Math.max(-x0, -y0, x1 - w, y1 - h) < far * 0.04) return [0, 0, w, h];
+    x0 = Math.max(-far, x0 - 24); y0 = Math.max(-far, y0 - 24); x1 = Math.min(w + far, x1 + 24); y1 = Math.min(h + far, y1 + 24); return [x0, y0, x1 - x0, y1 - y0];
+  };
   /** now：画到第几秒了，每个点都记下来，存视频时照着重放。 */
-  const self = { make, add, seal, draw, hill, clamp, now: 0 }; return self;
+  const self = { make, add, seal, draw, reach, hill, clamp, now: 0 }; return self;
 })();
