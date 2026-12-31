@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>规则骰子</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body data-title="Rule Dice" data-mode="move">
+<canvas id="c" aria-label="画面" data-en-label="The picture"></canvas>
+<button id="how" aria-expanded="false" aria-controls="guide"><b>?</b><span data-en="How to play">怎么玩</span></button>
+<div id="modes" role="group" aria-label="两种玩法" data-en-label="Two ways to play"><button data-to="move" aria-pressed="true" data-en="Colours move">颜色搬家</button><button data-to="again" aria-pressed="false" data-en="Once again">再来一遍</button></div>
+<p id="say" role="status"></p>
+<section id="guide" class="card" role="dialog" aria-label="怎么玩" data-en-label="How to play" hidden>
+<button id="shut" aria-label="关上" data-en-label="Close">×</button>
+<h1 data-en="Give a picture a rule and see where it ends up">给一张画定一条规则，看它走到哪里</h1>
+<p data-en="Set the rule yourself, or press Roll and let the dice decide. There are two ways to play. Switch at the top and the picture comes along.">规则可以自己定，也可以点“掷一下”交给骰子。有两种玩法，在最上面切换，画会跟着过去。</p>
+<h2 data-en="Colours move">颜色搬家</h2>
+<p data-en="One colour gets weight and falls whichever way you say. At every step its dots swap places with the neighbour in the way, if that neighbour is some other colour. No dot is added and none is lost.">让一种颜色有重量，再决定往哪边掉。每走一步，这种颜色的点和前面紧挨着的别的颜色换一次位置。点一个不多，一个不少，只是搬了家。</p>
+<p data-en="Tap the picture and the colour under your finger becomes the heavy one. How many go: at 1% you can still tell what it was. Going up bit by bit shows what dissolves first. Change the rule midway and it carries on from here, so rules pile up.">点一下画面，点到的那种颜色就有了重量。“多少去搬”在 1% 时还认得出原来，一点点加上去，能看出最先散掉的是什么。中途换规则，会从现在的样子接着搬，一层层叠上去。</p>
+<h2 data-en="Once again">再来一遍</h2>
+<p data-en="Do something to a picture, then do it again to what came out, up to 512 times. Choose one action and it simply repeats: Blur-sharpen grows a maze out of the lines, Invert only goes back and forth. Choose several and the dice pick the next one, never the same twice in a row. The six on the left change each dot where it stands, the five on the right carry dots elsewhere.">对一张画做一个动作，再对做出来的那张做一遍，最多连做 512 遍。只选一个动作，它就一直重复：“糊了再勾清”会从线里长出迷宫，“黑白对调”永远在两张之间来回。选几个动作，下一步做哪个由骰子定，不会连着两次一样。左边六个让点留在原地变，右边五个把点搬到别处去。</p>
+<p data-en="Four paths: the same picture and the same actions, rolled four separate times.">“走四条路”：同一张画、同样几个动作，骰子各掷各的，看最后差多远。</p>
+<p data-en="The small pictures are where you have been. Tap one to go back. Everything stays in this browser and is never uploaded.">旁边的小图是走过的地方，点一下就回去。图只在你的浏览器里用，不会上传。</p>
+</section>
+<section id="keep" class="card" role="dialog" aria-label="存" data-en-label="Save" hidden>
+<button id="k-now"><span data-en="As it is now">现在的样子</span><small data-en="image">图</small></button>
+<button id="k-six" class="m-move"><span data-en="1% to 100%, side by side">1% 到 100% 排成一张</span><small data-en="image">图</small></button>
+<button id="k-row" class="m-again"><span data-en="Every round in a row">一路走来，排成一张</span><small data-en="image">图</small></button>
+<button id="k-film"><span data-en="How it changed">变化的过程</span><small data-en="video">影片</small></button>
+</section>
+<div id="strip" aria-label="走过的地方" data-en-label="Where you have been"></div>
+<div id="acts"><button id="lang" lang="en" aria-label="Switch language / 切换语言">中 / EN</button><button id="four" class="m-again" aria-pressed="false" data-en="Four paths">走四条路</button><button id="pic" data-en="Add image">放一张图</button><button id="save" data-en="Save" aria-expanded="false" aria-controls="keep">存</button></div>
+<nav>
+<div id="kinds" class="m-move"></div>
+<div id="second" class="m-move"><div id="way" role="group" aria-label="往哪边掉" data-en-label="Which way is down">
+<button data-way="up" aria-label="往上" data-en-label="Up"><svg viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/></svg></button>
+<button data-way="left" aria-label="往左" data-en-label="Left"><svg viewBox="0 0 24 24"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+<button data-way="down" aria-label="往下" data-en-label="Down"><svg viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></svg></button>
+<button data-way="right" aria-label="往右" data-en-label="Right"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button></div>
+<label for="much"><span data-en="How many go">多少去搬</span><input id="much" type="range" min="0" max="100" value="100"><output for="much" id="many">100%</output></label></div>
+<div id="stay" class="m-again" role="group" aria-label="留在原地变" data-en-label="Change in place"></div>
+<div id="move" class="m-again" role="group" aria-label="搬到别处" data-en-label="Move elsewhere"></div>
+<div><button id="dice" data-en="Roll">掷一下</button><button id="again" data-en="Start over">从头</button><button id="once" class="m-again" data-en="Once">来一遍</button><button id="go" class="main" data-en="Go">走</button></div>
+</nav>
+<input id="file" type="file" accept="image/*" hidden>
+<script src="kit.js?v=1"></script>
+<script src="../living-brush/film.js"></script>
+<script src="rule.js?v=1"></script>
+<script src="acts.js?v=1"></script>
+<script src="pictures.js?v=1"></script>
+<script src="move.js?v=1"></script>
+<script src="again.js?v=1"></script>
+<script src="main.js?v=1"></script>
+</body>
+</html>

@@ -84,6 +84,17 @@ const Creatures = (() => {
       for (let i = 0; i < 5; i++) { const u = (s.t * (.05 + i * .017) + i * 9) % 44, d = u > 22 ? 44 - u : u, x = -13 + d * 1.2, y = -11 + i * 1.7; for (let j = 0; j < 4 + i; j++) oval(c, x - j * 1.6 * (u > 22 ? -1 : 1), y + S(j + s.t * .4) * .7, 1.3, 1.2, [I.clay3, I.gold3, I.plum2, I.clay2, I.blue4][i]); } oval(c, 12, -32, 3, 3, I.gold4); c.restore();
       line(c, [[-15, -31], [-11, -35], [-6, -37]], I.ash4, 1.6); c.fillStyle = I.clay2; c.fillRect(-10, -44, 20, 4); c.fillStyle = I.clay3; c.fillRect(-10, -44, 20, 1); poly(c, [[-18, 0], [-14, -5], [14, -5], [18, 0]], I.brass); if (s.on) line(c, [[-16, -14], [-19, -22], [-15, -30]], I.gold4, 1.4);
     } },
+    // 规则骰子。三面都长着眼睛，隔一会儿换一个点数。
+    dice: { w: 56, h: 56, edge: I.night, draw(c, s) {
+      c.save(); c.scale(.85, .85);
+      const hop = s.on || s.k > .3 ? Math.abs(S(s.t * .6)) * 3 : 0, y = -hop, roll = s.on ? s.t >> 1 : s.t >> 5, at = (o, a, b, u, v) => [o[0] + a[0] * u + b[0] * v, o[1] + a[1] * u + b[1] * v + y], L = [-27, -44], M = [0, -31], R = [27, -44], T = [0, -57], down = [0, 31];
+      const top = [L, [27, -13], [27, 13]], left = [L, [27, 13], down], right = [M, [27, -13], down], face = ([o, a, b], f) => poly(c, [at(o, a, b, 0, 0), at(o, a, b, 1, 0), at(o, a, b, 1, 1), at(o, a, b, 0, 1)], f);
+      face(left, fall(c, -44, 0, I.clay3, I.clay2, I.clay)); face(right, fall(c, -44, 0, I.plum2, I.plum2, I.plum)); face(top, fall(c, -57, -31, I.gold4, I.clay4));
+      for (const [p, q] of [[L, M], [M, R], [M, [0, 0]]]) line(c, [[p[0], p[1] + y], [q[0], q[1] + y]], I.gold4, 1.4);
+      const PIPS = [[[.5, .5]], [[.27, .27], [.73, .73]], [[.22, .22], [.5, .5], [.78, .78]], [[.27, .27], [.73, .27], [.27, .73], [.73, .73]]], put = (f, n, r, iris, skip) => PIPS[n].forEach(([u, v], i) => { const [a, b] = at(...f, u, v); if (skip) oval(c, a, b, r, r * .62, i % 2 ? I.plum : I.clay0); else eye(c, a, b, r, s.look, (s.t + i * 17) % 71 < 2 ? 1 : s.lid, iris, I.plum); });
+      put(top, (roll + 2) % 4, 3.4, 0, true); { const n = roll % 3; if (n === 0) put([left[0], left[1], [0, 22]], 0, 6.4, I.teal2); else put([left[0], left[1], [0, 22]], 1, 4.4, I.teal2); } put(right, (roll + 1) % 4 || 1, 3.6, I.gold2);
+      mouth(c, -13.5, -13 + y, 15, 10, .14 + s.k * .9, 5, I.clay0); c.restore();
+    } },
     // 双头虫。两头各吃一份，搅在一起。
     twin: { w: 124, h: 34, edge: I.night, draw(c, s) {
       const pts = Array.from({ length: 27 }, (_, i) => { const u = i / 26 * 2 - 1; return [u * 44, -9 + Math.cos(u * 9 + s.t * .1) * 2.6 - Math.abs(u) ** 4 * 5]; }); line(c, pts, I.plum, 15); line(c, pts.map(([x, y]) => [x, y - 1]), I.plum2, 11); line(c, pts.map(([x, y]) => [x, y - 4]), I.clay3, 3.4);

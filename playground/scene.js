@@ -23,9 +23,9 @@ const Scene = (() => {
   // —— 小火车轨道：从水池通到各处。影片往左，图往右，两样都要的往下。
   let tubes = [];
   function plumb() {
-    const at = id => { const s = spots.find(s => s.f.id === id); return s ? [s.x, s.y - 16] : [0, 0]; }, b = pool.y + pool.h, m = at('time-mold'), a = at('micro-archaeology'), l = at('living-brush'), k = at('unruly-matter'), w = at('twin'), f = at('gesture-fossil'), r = at('breath-brush');
-    tubes = tall ? [[[0, b - 3], [3, b + 14], f, [-3, m[1] - 60], m, [1, m[1] + 45], [1, r[1]], [2, a[1]], [1, a[1] + 40], w], [[1, r[1] - 6], r], [[1, r[1] + 4], l], [[2, a[1] - 4], a], [[2, a[1] + 4], k]]
-      : [[[-56, 34], [-76, 40], [-86, m[1] - 14], m], [[-76, 40], [-80, 26], [-74, 4]], [[56, 34], [76, 40], [86, a[1] - 14], a], [[76, 40], [76, 26], [70, 4]], [a, l], [a, k], [[0, b - 3], [3, b + 16], [-2, w[1] - 40], w]];
+    const at = id => { const s = spots.find(s => s.f.id === id); return s ? [s.x, s.y - 16] : [0, 0]; }, b = pool.y + pool.h, m = at('time-mold'), a = at('micro-archaeology'), l = at('living-brush'), k = at('unruly-matter'), w = at('twin'), f = at('gesture-fossil'), r = at('breath-brush'), d = at('rule-dice');
+    tubes = tall ? [[[0, b - 3], [3, b + 14], f, [-3, m[1] - 60], m, [1, m[1] + 45], [1, r[1]], [2, a[1]], [1, a[1] + 40], d, w], [[1, r[1] - 6], r], [[1, r[1] + 4], l], [[2, a[1] - 4], a], [[2, a[1] + 4], k]]
+      : [[[-56, 34], [-76, 40], [-86, m[1] - 14], m], [[-76, 40], [-80, 26], [-74, 4]], [[56, 34], [76, 40], [86, a[1] - 14], a], [[76, 40], [76, 26], [70, 4]], [a, l], [a, k], [k, d], [[0, b - 3], [3, b + 16], [-2, w[1] - 40], w]];
     tubes = tubes.map(p => { const o = []; for (let i = 0; i < p.length - 1; i++) { const q = p[Math.max(0, i - 1)], u = p[i], v = p[i + 1], z = p[Math.min(p.length - 1, i + 2)], n = Math.ceil(Math.hypot(v[0] - u[0], v[1] - u[1])); for (let j = 0; j < n; j++) { const e = j / n, g = d => u[d] + (v[d] - u[d]) * e + ((v[d] - q[d]) * e * (1 - e) * (1 - e) - (z[d] - u[d]) * e * e * (1 - e)) * .35; o.push([g(0), g(1)]); } } return o; });
   }
   // 轨道上的小车，坐着一只眼睛
@@ -68,9 +68,9 @@ const Scene = (() => {
   // —— 摆位置
   function layout() {
     const vw = innerWidth, vh = innerHeight, dpr = devicePixelRatio || 1; tall = vw < 720 || vw / vh < .95; const full = s => Math.max(1, Math.floor(s * dpr) / dpr);
-    S = tall ? full(Math.min(vw / 194, 3.4)) : Math.max(2, full(Math.min(vw / 560, vh / 356))); lab = tall ? 13 : Math.max(14, Math.ceil(37 / S)); W = Math.ceil(vw / S); cx = Math.round(W / 2); const under = tall ? 790 : 229, sky = tall ? 134 : 128;
+    S = tall ? full(Math.min(vw / 194, 3.4)) : Math.max(2, full(Math.min(vw / 560, vh / 356))); lab = tall ? 13 : Math.max(14, Math.ceil(37 / S)); W = Math.ceil(vw / S); cx = Math.round(W / 2); const under = tall ? 872 : 334, sky = tall ? 134 : 128;
     H = Math.max(Math.ceil(vh / S), sky + under); 
-    fx = tall ? 1 : Math.max(.9, Math.min(1.25, W / 560)), fy = tall ? 1 : Math.min(1.2, 1 + (H - sky - under) * .6 / 180); gy = tall ? sky : Math.round(sky + (H - sky - under * fy) * .55); pool = tall ? { x: 0, y: 19, w: 172, h: 68 } : { x: 0, y: -1, w: 124, h: 72 };
+    fx = tall ? 1 : Math.max(.9, Math.min(1.25, W / 560)), fy = tall ? 1 : Math.min(1.2, 1 + (H - sky - under) * .6 / 270); gy = tall ? sky : Math.round(sky + (H - sky - under * fy) * .55); pool = tall ? { x: 0, y: 19, w: 172, h: 68 } : { x: 0, y: -1, w: 124, h: 72 };
     canvas.width = W; canvas.height = H; canvas.parentElement.style.cssText = `width:${W * S}px;height:${H * S}px;--s:${S}px;--lab:${(lab - 3) * S}px`; ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false;
     for (const s of spots) { [s.x, s.y] = tall ? s.f.tall : [Math.round(s.f.wide[0] * fx), Math.round(s.f.wide[1] * fy)]; const q = Creatures.all[s.f.look], w = Math.min(q.w, 130), h = Math.min(q.h, tall ? 100 : 110) + lab; s.el.style.cssText = `left:${(cx + s.x - w / 2) * S}px;top:${(gy + s.y + lab - h) * S}px;width:${w * S}px;height:${h * S}px`; }
     const p = layer.querySelector('#pond'); p.style.cssText = `left:${(cx + pool.x - pool.w / 2) * S}px;top:${(gy + pool.y) * S}px;width:${pool.w * S}px;height:${pool.h * S}px`; plumb(); paint(); signs(); arrange(); draw();
