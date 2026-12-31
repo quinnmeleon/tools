@@ -242,8 +242,9 @@ void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position
     const T = {}, spare = {};
     for (const n of KEEP) { T[n] = tex(...wide(n), kind[n]); spare[n] = tex(...wide(n), kind[n]); }
     const hw = W >> 2, hh = Hh >> 2; T.B = tex(hw, hh); spare.B = tex(hw, hh); T.E = tex(W >> 1, Hh >> 1); T.H = tex(W, Hh); T.U0 = tex(W, Hh, fine);
+    let pics = Math.floor(Date.now() / 10); const LEN = { U: [0, 1, 2, 3], M: [0, 1, 2, 3] }; // 这两层记的是“挪了多远”，换尺寸时要跟着缩放
     const picture = src => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
-      for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return { x }; };
+      for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return { x, src, id: ++pics }; };
     const none = document.createElement('canvas'); none.width = none.height = 1; const nopic = picture(none);
     T.PB = nopic; T.PP = nopic; const GZ = 2, olds = [0, 1].map(() => tex(W * GZ, Hh * GZ, [gl.RGBA8])); T.G = olds[0]; let glass = [0, 0, 1, 0], turn = 0;
     let U = { knob: [1, 1, 1] }; // 这块台面的脾气
@@ -280,7 +281,15 @@ void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position
         T.PB = picture(src); wipe('U'); into('R', 'place', { what, to: 0, th }); if (what > 10) into('N', 'place', { what, to: 3, th }); if (what === 4) { U.picHost = 1; smell(); into('V', 'place', { what, to: 2, th }); } },
       mark() { const s = past.length >= 5 ? past.shift() : pool.pop() || Object.fromEntries(KEEP.map(n => [n, tex(...wide(n), kind[n])])); for (const n of KEEP) run('copy', s[n], { T: T[n] }); s.PB = T.PB; s.PP = T.PP; s.host = U.picHost; past.push(s); },
       back() { const s = past.pop(); if (!s) return false; for (const n of KEEP) run('copy', T[n], { T: s[n] }); T.PB = s.PB; T.PP = s.PP; U.picHost = s.host; pool.push(s); return true; },
+      forget() { const s = past.pop(); if (s) pool.push(s); },
       get marks() { return past.length; },
+      // 自动存用：台面上每一层都读下来，存成 16 位整数；放回来时尺寸可以不一样（手机转过来了）
+      save() { const o = {}; for (const n of KEEP) { const a = me.peek(n); let m = 1e-6; for (let i = 0; i < a.length; i++) { const v = Math.abs(a[i]); if (v > m && v < 1e9) m = v; } const b = new Int16Array(a.length), k = 32767 / m; for (let i = 0; i < a.length; i++) b[i] = a[i] * k; o[n] = { b, m, w: T[n].w, h: T[n].h }; } return gl.isContextLost() ? null : { layers: o, W, H: Hh, t: U.t, ticks, host: U.picHost || 0, glass, pics: ['PB', 'PP'].map(n => (T[n] === nopic ? null : { id: T[n].id, src: T[n].src })) }; },
+      load(d, pb, pp) { const s = Math.min(W / d.W, Hh / d.H); for (const n of KEEP) { const { b, m, w, h } = d.layers[n], t = T[n], z = n === 'V' ? VZ : 1, a = new Float32Array(t.w * t.h * 4), same = t.w === w && t.h === h, ox = (W - d.W * s) / 2 * z, oy = (Hh - d.H * s) / 2 * z;
+          if (n === 'V') for (let i = 0; i < a.length; i += 4) a[i] = 1; for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) { const X = same ? x : Math.floor((x + .5 - ox) / s), Y = same ? y : Math.floor((y + .5 - oy) / s); if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const p = (Y * w + X) * 4, q = (y * t.w + x) * 4; for (let c = 0; c < 4; c++) a[q + c] = b[p + c] / 32767 * m; if (!same && LEN[n]) for (const c of LEN[n]) a[q + c] *= s; }
+          gl.bindTexture(gl.TEXTURE_2D, t.x); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, t.w, t.h, gl.RGBA, gl.FLOAT, a); }
+        const move = i => { if (!i) return nopic; if (d.W === W && d.H === Hh && i.getContext) return picture(i); const k = 1792 / Math.max(W, Hh), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.round(W * k); c.height = Math.round(Hh * k); x.imageSmoothingQuality = 'high'; x.drawImage(i, (W - d.W * s) / 2 * k, (Hh - d.H * s) / 2 * k, d.W * s * k, d.H * s * k); return picture(c); };
+        T.PB = move(pb); T.PP = move(pp); U.picHost = d.host; U.t = d.t; ticks = d.ticks; glass = [0, 0, 1, 0]; smell(); },
       peek(n) { const t = T[n], a = new Float32Array(t.w * t.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.readPixels(0, 0, t.w, t.h, gl.RGBA, gl.FLOAT, a); return a; }
     };
     me.clear(); return me;
