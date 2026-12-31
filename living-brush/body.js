@@ -110,6 +110,11 @@ void main(){
     where(x, y) { // 屏幕上这一点，现在露出来的是原画的哪一点
       const v = new Float32Array(4); g.bindFramebuffer(g.FRAMEBUFFER, F[k].f); g.readPixels(Math.min(gw - 1, Math.max(0, (x / W * gw) | 0)), Math.min(gh - 1, Math.max(0, (y / H * gh) | 0)), 1, 1, g.RGBA, g.FLOAT, v); return [x + v[0], y + v[1]];
     },
+    /** 变形图存成一份能带走的：位移乘 16，烂的程度乘 32767。 */
+    pack() { const v = new Float32Array(gw * gh * 4), o = new Int16Array(gw * gh * 4); g.bindFramebuffer(g.FRAMEBUFFER, F[k].f); g.readPixels(0, 0, gw, gh, g.RGBA, g.FLOAT, v); if (g.isContextLost()) return null; for (let i = 0; i < v.length; i++) o[i] = i % 4 < 2 ? Math.max(-32767, Math.min(32767, v[i] * 16)) : v[i] * 32767; return { o, gw, gh, W, H }; },
+    /** 放回来。窗口大小变过时，map 说新的一点对应旧的哪一点，s 是放大多少。 */
+    load(f, map = (x, y) => [x, y], s = 1) { const v = new Float32Array(gw * gh * 4); for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const [x, y] = map(((i + 0.5) / gw) * W, ((j + 0.5) / gh) * H), a = Math.floor((x / f.W) * f.gw), b = Math.floor((y / f.H) * f.gh); if (a < 0 || b < 0 || a >= f.gw || b >= f.gh) continue; const p = (b * f.gw + a) * 4, q = (j * gw + i) * 4; v[q] = (f.o[p] / 16) * s; v[q + 1] = (f.o[p + 1] / 16) * s; v[q + 2] = f.o[p + 2] / 32767; v[q + 3] = f.o[p + 3] / 32767; }
+      g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, F[k].t); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, gw, gh, g.RGBA, g.FLOAT, v); },
     turn() { next = (next + 1) % COATS.length; },
     step(dt, agents, seed, back) {
       const [A, B] = a4; A.fill(0);

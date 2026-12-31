@@ -12,6 +12,8 @@ const Lang = (() => {
   return { get en() { return now === 'en'; }, on: f => heard.push(f), put, turn() { now = now === 'en' ? 'zh' : 'en'; try { localStorage.setItem('quinn-lang', now); } catch {} try { const u = new URL(location.href); if (u.searchParams.has('lang')) { u.searchParams.set('lang', now); history.replaceState(null, '', u); } } catch {} put(); } };
 })();
 const T = (zh, en) => Lang.en ? en : zh;
+// 自动存。存什么、怎么摆回去，写在 main.js 里
+const Saved = { every: 5000, button: '#lang' }, K = Keep('rule-dice', Saved);
 const Kit = (() => {
   const board = () => document.createElement('canvas'), pen = c => c.getContext('2d', { willReadFrequently: true });
   /** 画面放在上面的字和下面的按钮中间。返回画好的位置，好知道手点在哪。 */
@@ -27,7 +29,7 @@ const Kit = (() => {
   /** 缩到长边 side 或面积 area 以内。透明的地方垫成纸色。 */
   function fit(i, { side = 1e9, area = 1e12 }) { const w = i.naturalWidth || i.width, h = i.naturalHeight || i.height, k = Math.min(1, side / Math.max(w, h), Math.sqrt(area / w / h)), c = board(); c.width = Math.max(8, Math.round(w * k)); c.height = Math.max(8, Math.round(h * k)); const x = pen(c); x.fillStyle = '#e9e9e9'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height); return c; }
   const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; };
-  function give(blob, name, ext) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}_${stamp()}.${ext}`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  async function give(blob, name, ext) { const file = `${name}_${stamp()}.${ext}`; await Promise.race([K.made(blob, file), new Promise(r => setTimeout(r, 2500))]); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
   const png = c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(Error('empty')), 'image/png'));
   const say = s => { const p = $('#say'); if (p.textContent !== s) p.textContent = s; };
   /** 右边那一串小图。list 里每个：{c 画布, name}。 */
@@ -44,6 +46,6 @@ const Kit = (() => {
     $('#lang').onclick = () => Lang.turn(); Lang.on(redraw); addEventListener('resize', redraw); new ResizeObserver(redraw).observe($('nav')); Lang.put();
   }
   /** 把记下来的过程做成影片。 */
-  async function movie(film, name) { say(T('在做影片……', 'Making the video…')); try { const v = await film.make(film.take(), p => say(T(`在做影片 ${Math.round(p * 100)}%`, `Making the video, ${Math.round(p * 100)}%`))); give(v.blob, name, v.ext); return true; } catch (e) { console.warn(e); say(T('影片没有做成，再点一次试试。', 'The video did not work. Try again.')); return false; } }
-  return { board, pen, show, fit, give, png, say, strip, thumb, start, movie };
+  async function movie(film, name) { say(T('在做影片……', 'Making the video…')); await K.now().catch(() => {}); const R = film.take(); K.making(true); try { const v = await film.make(R, p => say(T(`在做影片 ${Math.round(p * 100)}%`, `Making the video, ${Math.round(p * 100)}%`))); await give(v.blob, name, v.ext); film.drop(); return true; } catch (e) { console.warn(e); film.back(R); /* 没做成，过程还回去，能再试 */ say(T('影片没有做成，再点一次试试。', 'The video did not work. Try again.')); return false; } finally { K.making(false); } }
+  return { board, pen, show, fit, open, give, png, say, strip, thumb, start, movie };
 })();
