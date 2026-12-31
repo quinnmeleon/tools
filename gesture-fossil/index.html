@@ -23,7 +23,7 @@ button.main{background:var(--ink);color:#fff;padding:0 20px;opacity:1}button.mai
 /* 上面：一句话 */
 #why{position:fixed;left:11px;top:8px;font-size:22px;opacity:1}
 #say{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 480px));margin:0;text-align:center;font-size:19px;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .35s}#say.on{opacity:1}
-#lang{position:fixed;left:52px;top:8px;font-size:13px;opacity:1}#lang span{opacity:.45}#lang span.on{opacity:1}
+#lang{position:fixed;left:52px;top:8px;font-size:13px;opacity:1}#k-found{position:fixed;left:122px;top:8px;font-size:13px;opacity:1}#lang span{opacity:.45}#lang span.on{opacity:1}
 /* 右上：原来那段影片 */
 #mini{position:fixed;right:20px;top:20px;width:196px;margin:0;z-index:1}#mini div{position:relative}#mini canvas{display:block;width:100%;height:auto;background:#d9d9d9}
 #mini i{position:absolute;width:22px;height:22px;margin:-11px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #15161a;opacity:0}#mini i.on{opacity:1}
@@ -129,15 +129,16 @@ input[type=range]{height:32px}}
 <div id="acts"><button id="mend" hidden>退一步</button><button id="file" class="main">放一段自己的影片</button><button id="cam">用摄像头录</button><button id="save" aria-expanded="false" aria-controls="out" hidden>存</button><button id="more" aria-expanded="false" aria-controls="drawer">更多</button></div>
 </nav>
 <input id="pick" type="file" accept="video/*" hidden>
+<script src="../shared/keep.js?v=1"></script>
 <script src="stone.js?v=9"></script>
 <script src="ghost.js?v=6"></script>
 <script src="eye.js?v=8"></script>
 <script src="pond.js?v=1"></script>
 <script src="draw.js?v=9"></script>
-<script src="shelf.js?v=6"></script>
+<script src="shelf.js?v=7"></script>
 <script src="film.js?v=6"></script>
-<script src="lang.js?v=2"></script>
-<script src="main.js?v=9"></script>
+<script src="lang.js?v=3"></script>
+<script src="main.js?v=10"></script>
 <script src="strata.js?v=1"></script>
 <script src="strata-view.js?v=1"></script>
 
@@ -208,7 +209,7 @@ input[type=range]{height:32px}}
 </details>
 <p id="replay-status" role="status" aria-live="polite"></p>
 </section>
-<script src="replay.js?v=8"></script>
+<script src="replay.js?v=9"></script>
 <style>
 #flat{position:fixed;inset:0;z-index:6;background:var(--paper);display:flex;flex-direction:column;padding:10px 16px max(10px,env(safe-area-inset-bottom))}
 #flat-top{display:flex;justify-content:space-between;align-items:center}#flat-say{margin:0;font-size:17px}
@@ -225,6 +226,6 @@ input[type=range]{height:32px}}
 <div class="line"><label for="flat-from">从哪开始<input id="flat-from" type="range" min="0" max="100" step="0.1" value="0"><span></span></label><label for="flat-len">压多长<input id="flat-len" type="range" min="0.5" max="100" step="0.1" value="100"><span></span></label><div id="flat-acts"><button id="flat-other">换一段影片</button><button id="flat-save" disabled>存图</button><button id="flat-go" class="main">压</button></div></div>
 <input id="flat-pick" type="file" accept="video/*" hidden>
 </section>
-<script src="flat.js?v=1"></script>
+<script src="flat.js?v=2"></script>
 </body>
 </html>

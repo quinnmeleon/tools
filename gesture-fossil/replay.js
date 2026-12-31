@@ -238,7 +238,7 @@ const fossilRenderer = (scene, plan, target, view, {alpha = false, field, pressu
     section: +get('section').value / 100
   });
   let lastPlan;
-  const rebuild = () => {
+  const rebuild = () => { tell();
     if (!lastPlan || lastPlan.scene !== scene || lastPlan.base !== base || lastPlan.patches !== patches) {
       plan = fossilReplayPlan(total(), base, patches);
       lastPlan = {scene, base, patches};
@@ -320,6 +320,7 @@ const fossilRenderer = (scene, plan, target, view, {alpha = false, field, pressu
 
   const memory = new WeakMap();
   const remember = () => source && memory.set(source, { base, patches, fixedRegion });
+  let told = ''; const tell = () => { if (panel.hidden || GF.now?.pics !== source) return; const m = { base, patches, fixedRegion }, s = JSON.stringify(m); if (s !== told) { if (told) GF.movie(m); told = s; } }; // 改过的效果跟着石头一起存
   el('open-replay').onclick = () => {
     if (exporting) return;
     if (!panel.hidden) { get('close').click(); return; }
@@ -335,7 +336,7 @@ const fossilRenderer = (scene, plan, target, view, {alpha = false, field, pressu
     if (project !== source) {
       remember();
       source = project;
-      const saved = project && memory.get(project);
+      const saved = project && (memory.get(project) || GF.now.movie);
       base = saved?.base || { style: 'image', ink: false, tone: 'original', alpha: .78, stride: 1, mode: 'stack', tail: 12, source: 'cut' };
       patches = saved?.patches || []; region = base.region; fixedRegion = saved?.fixedRegion; field = null; dirty.clear();
       get('scope').value = 'all';
@@ -491,7 +492,7 @@ const fossilRenderer = (scene, plan, target, view, {alpha = false, field, pressu
   const save = (blob, ext) => {
     if (!blob?.size) throw Error('Empty export');
     const url = URL.createObjectURL(blob), link = document.createElement('a');
-    link.href = url; link.download = 'gesture-fossil-' + Date.now() + '.' + ext; link.click();
+    link.href = url; link.download = 'gesture-fossil-' + Date.now() + '.' + ext; GF.K.made(blob, link.download); link.click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
   get('still').onclick = () => {
