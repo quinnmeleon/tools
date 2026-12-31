@@ -9,7 +9,7 @@ const Line = (() => {
       for (let i = 0; i < n * n; i++) { const X = i % n, Y = (i - X) / n; d.data[4 * i + 3] = 255 * clamp((0.62 * big[Math.floor(Y / z) * n + Math.floor(X / z)] + 0.38 * rnd() - 0.04) * 1.9) ** 0.9; } x.putImageData(d, 0, 0); masks.set(z, c); }
     return masks.get(z); };
   const graphite = (g, z, rgb) => { const key = z + ':' + rgb.join(); let p = dyed.get(key);
-    if (!p) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 256; x.drawImage(mask(z), 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = `rgb(${rgb.join()})`; x.fillRect(0, 0, 256, 256); if (dyed.size > 140) dyed.clear(); p = g.createPattern(c, 'repeat'); dyed.set(key, p); } return p; };
+    if (!p) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 256; x.drawImage(mask(z), 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = `rgb(${rgb.join()})`; x.fillRect(0, 0, 256, 256); if (dyed.size > 220) dyed.delete(dyed.keys().next().value); p = g.createPattern(c, 'repeat'); dyed.set(key, p); } else if (dyed.size > 160) { dyed.delete(key); dyed.set(key, p); } return p; }; // 最久没用的先扔，别一次全清：清了每一帧都要重新调色，会卡
   // 变色：每条线自己挑几种颜色、自己的快慢，几股之间也错开，所以没有两条变得一样
   const hsl = (h, s, l) => { h = ((h % 360) + 360) % 360; const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
   const COATS = {
@@ -20,7 +20,7 @@ const Line = (() => {
   };
   const coat = l => (l.coat ??= { c: COATS[l.ink.slice(5)](dice(l.seed * 7 + 1)), pace: 45 + 330 * dice(l.seed * 3 + 2)() ** 1.5, apart: dice(l.seed + 9)() * 1.3 });
   const colour = (l, s, k) => { if (l.ink === 'ink') return [22, 22, 24]; if (l.ink === 'white') return [250, 250, 250]; if (l.ink[0] === '#') return [1, 3, 5].map(i => parseInt(l.ink.slice(i, i + 2), 16));
-    const { c, pace, apart } = coat(l), n = c.length, t = s / pace + 0.9 * hill(s / 130, l.seed) + k * apart, i = Math.floor(t), u = Math.round(clamp((t - i) * 1.5 - 0.25) * 6) / 6, a = c[i % n], b = c[(i + 1) % n]; return a.map((v, q) => Math.round(v + (b[q] - v) * u)); };
+    const { c, pace, apart } = coat(l), n = c.length, t = s / pace + 0.9 * hill(s / 130, l.seed) + k * apart, i = Math.floor(t), u = Math.round(clamp((t - i) * 1.5 - 0.25) * 6) / 6, a = c[i % n], b = c[(i + 1) % n]; return a.map((v, q) => Math.round((v + (b[q] - v) * u) / 12) * 12); };
   const make = (ink, pale = 1) => ({ x: [], y: [], e: [], o: [], s: [], t: [], seed: Math.floor(Math.random() * 3000), many: 3 + Math.floor(Math.random() * 3), ink, pale });
   const add = (l, x, y, e, o) => { const n = l.x.length; l.s.push(n ? l.s[n - 1] + Math.hypot(x - l.x[n - 1], y - l.y[n - 1]) : 0); l.x.push(x); l.y.push(y); l.e.push(e); l.o.push(o); l.t.push(self.now); };
   const seal = l => { for (const k of ['x', 'y', 'e', 'o', 's', 't']) if (Array.isArray(l[k])) l[k] = Float32Array.from(l[k]); }; // 画完的线换成紧凑的存法，画几个小时也不占内存

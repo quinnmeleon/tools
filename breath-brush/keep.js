@@ -6,7 +6,7 @@ const Keep = () => {
   const span = (...k) => IDBKeyRange.bound(k, [...k, []]), tx = (s, m) => db.transaction(s, m);
   // 同一张画只许一个网页开着，免得两边互相盖掉
   const hold = n => { if (!navigator.locks) return Promise.resolve(() => {}); return new Promise(ok => { try { navigator.locks.request('breath-brush-' + n, { ifAvailable: true }, l => { if (!l) { ok(null); return; } return new Promise(r => ok(r)); }).catch(() => ok(() => {})); } catch { ok(() => {}); } }); };
-  const wipe = n => { const t = tx(STORES, 'readwrite'); t.objectStore('sheets').delete(n); t.objectStore('files').delete(n); t.objectStore('made').delete(n); t.objectStore('lines').delete(span(n)); t.objectStore('dots').delete(span(n)); return done(t); };
+  const wipe = n => { const t = tx(STORES, 'readwrite'); t.objectStore('sheets').delete(n); t.objectStore('files').delete(n); t.objectStore('files').delete(n + '/look'); t.objectStore('made').delete(n); t.objectStore('lines').delete(span(n)); t.objectStore('dots').delete(span(n)); return done(t); };
   const all = async () => (db ? (await req(tx('sheets').objectStore('sheets').getAll())).sort((a, b) => b.at - a.at) : []);
   const prune = async () => { let spare = 1; for (const s of await all()) { if (s.sid === sid || (s.n && spare-- > 0)) continue; const free = await hold(s.sid); if (free) { await wipe(s.sid).catch(() => {}); free(); } } };
   const use = async (n, free) => { let_go?.(); sid = n; let_go = free; };
@@ -30,13 +30,15 @@ const Keep = () => {
     async load(n, wait = 0) {
       let free = await hold(n); for (const end = Date.now() + wait; !free && Date.now() < end;) { await new Promise(r => setTimeout(r, 250)); free = await hold(n); } // 刚闪退的网页，要过一会儿才松手
       if (!free) return null;
-      try { await last.catch(() => {}); const t = tx(['sheets', 'lines', 'dots', 'files']), q = [t.objectStore('sheets').get(n), t.objectStore('lines').getAllKeys(span(n)), t.objectStore('lines').getAll(span(n)), t.objectStore('dots').getAllKeys(span(n)), t.objectStore('dots').getAll(span(n)), t.objectStore('files').get(n)], [sheet, ids, metas, keys, dots, file] = await Promise.all(q.map(req)); if (!sheet) throw Error('gone');
+      try { await last.catch(() => {}); const t = tx(['sheets', 'lines', 'dots', 'files']), q = [t.objectStore('sheets').get(n), t.objectStore('lines').getAllKeys(span(n)), t.objectStore('lines').getAll(span(n)), t.objectStore('dots').getAllKeys(span(n)), t.objectStore('dots').getAll(span(n)), t.objectStore('files').get(n), t.objectStore('files').get(n + '/look')], [sheet, ids, metas, keys, dots, file, look] = await Promise.all(q.map(req)); if (!sheet) throw Error('gone');
         const lines = ids.map(([, id], i) => { const m = metas[i], a = () => new Float32Array(m.n); uid = Math.max(uid, id); return { ...m, id, x: a(), y: a(), e: a(), o: a(), t: a(), s: a(), kept: m.n, done: true, fixed: true, air: 0 }; }), by = new Map(lines.map(l => [l.id, l]));
         keys.forEach(([, id, c], i) => { const l = by.get(id), d = dots[i], m = d.length / 5, at = c * CH; if (!l || at + m > l.n) return; ['x', 'y', 'e', 'o', 't'].forEach((k, j) => l[k].set(d.subarray(j * m, (j + 1) * m), at)); });
         for (const l of lines) { for (let i = 1; i < l.n; i++) l.s[i] = l.s[i - 1] + Math.hypot(l.x[i] - l.x[i - 1], l.y[i] - l.y[i - 1]); delete l.n; }
-        await use(n, free); had = new Set(lines.map(l => l.id)); return { ...sheet, lines, file };
+        await use(n, free); had = new Set(lines.map(l => l.id)); return { ...sheet, lines, file, look };
       } catch (e) { free(); throw e; } },
     async file(f) { if (!db) return; const n = sid, t = tx('files', 'readwrite'); t.objectStore('files').put(f, n); return done(t); },
+    /** 整张图，配着每条线画到了哪里。很长的画重新打开时先贴它，不用全部重画。 */
+    async look(n, v) { if (!db || n !== sid) return; const t = tx('files', 'readwrite'); t.objectStore('files').put(v, n + '/look'); return done(t); },
     /** 做好的视频也留一份，下载没成还能再拿。 */
     async made(v) { if (!db) return; const n = sid, t = tx('made', 'readwrite'), s = t.objectStore('made'); if (!v) return req(s.get(n)); s.clear(); s.put(v, n); return done(t); },
     prune: () => (db ? prune().catch(() => {}) : null),
