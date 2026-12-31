@@ -54,7 +54,8 @@ precision highp float;uniform sampler2D cam;uniform vec2 size;uniform float gain
   const REST = `#version 300 es
 precision highp float;uniform sampler2D cam,B;uniform vec2 size,by;uniform float gain,span,cut;out vec4 o; // 没有东西经过时，这里本来的样子。a 记着“不一样”持续了多久
 void main(){vec2 s=gl_FragCoord.xy/size,q=s+by;vec3 c=clamp(textureLod(cam,s,span).rgb*gain,0.,1.);vec4 b=texture(B,q);if(cut>.5||q.x<0.||q.y<0.||q.x>1.||q.y>1.){o=vec4(c,0.);return;}
-  float d=length(c-b.rgb),on=step(.13,d),t=on*(b.a+.018);if(t>=1.){o=vec4(c,0.);return;}o=vec4(mix(b.rgb,c,on>.5?.004:.09),t);}`;
+  float d=length(c-b.rgb),on=step(.13,d),t=0.;vec3 m=vec3(0.);for(int i=0;i<4;i++)m+=textureLod(cam,s+vec2(i<2?.15:-.15,i%2==0?.15:-.15),span+4.5).rgb*gain*.25;t=on*(b.a+(length(c-m)<length(b.rgb-m)-.06?.17:.018)); // 更像四周的那个是底，不是东西
+  if(t>=1.){o=vec4(c,0.);return;}o=vec4(mix(b.rgb,c,on>.5?.004:.09),t);}`;
   let strip = null, sf = gl.createFramebuffer(), fall = 0, px = null, pf2 = gl.createFramebuffer(), pw = 0, ph = 0;
   const CRUMB = `#version 300 es
 precision highp float;layout(location=0) in vec4 a;layout(location=1) in float z;uniform vec2 out_;uniform float dot_,flip;out vec2 at;out float sh;void main(){vec2 p=a.xy/out_*2.-1.;if(flip>.5)p.y=-p.y;gl_Position=vec4(p,0.,1.);gl_PointSize=dot_*z;at=a.zw;sh=z;}`, BIT = `#version 300 es
