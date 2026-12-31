@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>异种感官相机</title>
-<meta name="claude:search" content="异种感官相机 Other Senses：八种不是人的看法。缝：宽度是时间。翻：里外颠倒。千眼：每只眼活在不同时刻。钉：世界绕着动的东西转。空：只看见已经离开的。反：不动的在蠕动，动的变成石头。多：在意什么，什么就越多。堆：世界碎成一粒粒按颜色排队。可以开摄像头，放影片或图片，存照片、透明底图和短片。experimental camera toy, slit-scan, perception.">
+<meta name="claude:search" content="异种感官相机 Other Senses：七种不是人的感官。变化、迟到、缝、翻、千眼、多、堆。可以开摄像头，放影片或图片，存照片、透明底图和短片。experimental camera toy, slit-scan, motion, perception.">
 <link rel="icon" href="data:,">
 <style>
-:root{color-scheme:light;--ink:#15161a;--paper:#e9e9e9;--top:48px;--cap:52px;--bot:88px;--glow:0 0 2px var(--paper),0 0 4px var(--paper),0 0 8px var(--paper),0 0 8px var(--paper)}
+:root{color-scheme:light;--ink:#15161a;--line:#bdbdbd;--paper:#e9e9e9;--top:48px;--cap:44px;--bot:88px;--glow:0 0 2px var(--paper),0 0 4px var(--paper),0 0 8px var(--paper),0 0 8px var(--paper)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font:15px/1.6 "Instrument Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas#c{position:fixed;left:0;top:calc(var(--top) + var(--cap));width:100%;height:calc(100% - var(--top) - var(--cap) - var(--bot));touch-action:none}
@@ -19,16 +19,21 @@ header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;z-in
 header{top:0;height:var(--top);padding:0 10px;justify-content:space-between}header>div{display:flex}
 #ask{font-size:24px;line-height:1}
 footer{bottom:0;height:var(--bot);padding:0 10px;justify-content:space-between}
-header>span{display:flex;align-items:center}#lang{font-size:14px;padding:0 8px;min-width:40px}
-#what{position:fixed;left:0;right:0;top:var(--top);height:var(--cap);margin:0;padding:0 20px;display:flex;flex-wrap:wrap;align-content:center;align-items:baseline;gap:0 14px;z-index:1;line-height:1.35}#what b{font-size:22px;font-weight:600}
+header>span{display:flex;align-items:center}#lang{padding:0 8px;min-width:40px}
+#from>*{opacity:.45;padding:0 10px;transition:opacity .2s}#from>[aria-pressed=true]{opacity:1;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:8px}#from #turn{opacity:1;padding:0;margin-left:-8px;min-width:40px}#turn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#what{position:fixed;left:0;right:0;top:var(--top);height:var(--cap);margin:0;padding:0 20px;display:flex;align-items:center;z-index:1;font-size:19px;font-weight:600;line-height:1.25}
 #twin{position:fixed;right:12px;top:calc(var(--top) + var(--cap) + 12px);margin:0;z-index:1;background:var(--paper);padding:4px 4px 0;line-height:1.5;font-size:13px}#human{display:block;max-width:150px;max-height:110px;cursor:pointer}#human:focus-visible{outline:1.5px solid var(--ink)}
-footer{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;gap:0 18px}
+footer{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;gap:0;padding:0 10px}
 #senses{display:flex}
-#senses button{flex-direction:column;height:76px;width:62px;padding:0;gap:0;opacity:.5;transition:opacity .2s}
-#senses button[aria-pressed=true],#senses button:hover{opacity:1}
-#senses svg{width:46px;height:42px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
-#senses button[aria-pressed=true] svg{transform:translateY(-5px) scale(1.14)}
-#layers{display:flex;flex-wrap:wrap;align-items:center;font-size:14px}#layers span{opacity:.65;padding-right:4px}#layers button{height:38px;padding:0 7px;opacity:.65}#layers button[aria-pressed=true]{opacity:1;text-decoration:underline;text-underline-offset:6px}.plain #layers{visibility:hidden}
+#senses button{flex-direction:column;height:76px;width:60px;min-width:0;padding:0;gap:0;opacity:.45;transition:opacity .2s}
+#senses button[aria-pressed=true]{opacity:1}@media(hover:hover){#senses button:hover,#from>:hover{opacity:1}}
+#senses svg{width:44px;height:40px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#senses button[aria-pressed=true] svg{transform:translateY(-4px) scale(1.14)}
+#layers{display:flex;align-items:center;justify-content:center;height:52px;border:solid var(--line);border-width:0 1px;margin:0 10px;padding:0 10px}#layers>button{padding:0 8px;opacity:.45}#layers>button[aria-pressed=true]{opacity:1;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:7px}
+#inks{display:flex;align-items:center}#inks button{min-width:34px;width:34px;padding:0}#inks i,#own input{display:block;width:22px;height:22px;border-radius:50%;box-sizing:border-box}
+#inks i{background:conic-gradient(#8a6a4a,#5f8f4e,#4c86b0,#c98a94,#8a6a4a)}#inks [aria-pressed=true] i{outline:1.5px solid var(--ink);outline-offset:3px}
+#own{display:flex;align-items:center;gap:0;margin-left:6px;border-radius:20px;border:1px dashed var(--ink);padding:0 3px;height:32px}
+#own input{-webkit-appearance:none;appearance:none;border:0;padding:0;margin:0 3px;cursor:pointer;position:relative}#own input::-webkit-color-swatch-wrapper{padding:0}#own input::-webkit-color-swatch{border:0;border-radius:50%}#own input::-moz-color-swatch{border:0;border-radius:50%}
 #take{display:flex;align-items:center;gap:4px}
 #shot{width:62px;height:62px;padding:0;border-radius:50%;border:1.5px solid var(--ink)}#shot:active{background:var(--ink)}
 #rec{width:64px;font-variant-numeric:tabular-nums}
@@ -45,40 +50,38 @@ footer{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;gap:
 #out{display:flex;flex-direction:column;padding:12px 16px;overflow:hidden}
 #out .see{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}#out img,#out video{max-width:100%;max-height:100%;object-fit:contain;display:block}
 #out .row{display:flex;justify-content:center;gap:18px;padding-top:6px}
-@media(max-width:1020px){:root{--bot:178px}footer{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:0;padding:0 4px max(4px,env(safe-area-inset-bottom))}#senses{width:100%;max-width:600px}#senses button{flex:1 1 0;min-width:0;width:auto;height:64px;font-size:14px}#senses svg{width:100%;max-width:42px;height:38px}#layers{justify-content:center;flex-wrap:nowrap}#layers button{min-width:40px}#take{width:100%;max-width:400px;display:grid;grid-template-columns:1fr auto 1fr}#take #dice,#take #rec{width:auto}}
-@media(max-width:600px){#turn:not([hidden])~#demo{display:none}:root{--cap:84px}#what{padding:0 14px;font-size:14px}#what b{font-size:19px;width:100%}header{padding:0 4px}header button,header .pick{padding:0 9px}#human{max-width:96px;max-height:96px}#twin{right:8px;top:calc(var(--top) + var(--cap) + 8px)}#how .five{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){html:lang(en){--cap:112px}html:lang(en) #senses button{font-size:12px}html:lang(en) #what b{font-size:18px;line-height:1.2}}
+@media(max-width:1020px){:root{--bot:206px}footer{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;padding:0 6px max(4px,env(safe-area-inset-bottom))}#senses{width:100%;max-width:600px;height:76px;align-items:center}#senses button{flex:1 1 0;width:auto;height:70px}#senses svg{width:100%;max-width:42px;height:38px}#layers{width:100%;height:50px;border-width:1px 0;margin:0;padding:0}#take{width:100%;max-width:400px;height:76px;display:grid;grid-template-columns:1fr auto 1fr}#take #dice,#take #rec{width:auto}}
+@media(max-width:600px){#what{padding:0 14px;font-size:18px}header{padding:0 2px}#from>*,header button{padding:0 8px;min-width:0}#ask{min-width:40px}#human{max-width:92px;max-height:92px}#twin{right:8px;top:calc(var(--top) + var(--cap) + 8px)}#how .five{grid-template-columns:1fr 1fr}html:lang(en) #senses button{font-size:13px}html:lang(en) #what{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="相机画面"></canvas>
-<header><div><button id="cam">打开摄像头</button><button id="turn" hidden>前后换</button><label class="pick" tabindex="0">放影片或图<input id="file" type="file" accept="video/*,image/*" hidden></label><button id="demo">看示例</button></div><span><button id="lang">EN</button><button id="ask" aria-label="怎么玩">?</button></span></header>
+<header><div id="from"><button id="cam">摄像头</button><button id="turn" aria-label="换前后镜头" hidden><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg></button><label class="pick" id="pick" tabindex="0">影片或图<input id="file" type="file" accept="video/*,image/*" hidden></label><button id="demo">示例</button></div><span><button id="lang">EN</button><button id="ask" aria-label="怎么玩">?</button></span></header>
 <p id="what" role="status"></p>
 <figure id="twin"><canvas id="human" role="button" tabindex="0" aria-pressed="false" aria-label="人看到的，点一下放大"></canvas><figcaption>人看到的</figcaption></figure>
 <p id="say" role="status"></p>
 <footer>
 <div id="senses">
-<button data-b="1"><svg viewBox="0 0 48 44"><path d="M24 4v36M21 8c-6 4-6 8 0 12s6 9 0 16M27 6c6 5 6 9 0 13s-6 8 0 17M12 10v24M36 10v24M6 16v12M42 16v12"/></svg>缝</button>
-<button data-b="2"><svg viewBox="0 0 48 44"><path d="M24 5c12 0 18 8 18 17s-7 17-18 17S6 31 6 22 13 5 24 5z"/><path d="M24 39c-7-3-9-9-6-14s10-4 10 1-7 5-7 1M12 9l4 5M36 9l-4 5M42 25l-6-1M7 27l6-2"/></svg>翻</button>
-<button data-b="3"><svg viewBox="0 0 48 44"><path d="M24 5l7 4v8l-7 4-7-4V9zM17 17l7 4v8l-7 4-7-4v-8zM31 17l7 4v8l-7 4-7-4v-8z"/><path d="M24 11v3M17 24v3M31 23v3"/></svg>千眼</button>
-<button data-b="4"><svg viewBox="0 0 48 44"><circle cx="24" cy="22" r="4"/><path d="M24 11c9 0 13 6 12 13M24 33c-9 0-13-6-12-13M24 4c14 0 21 9 20 19M24 40C10 40 3 31 4 21"/></svg>钉</button>
-<button data-b="5"><svg viewBox="0 0 48 44"><path d="M4 37c7-1 9-1 12 0M33 37c4 0 8-1 11 0"/><path d="M17 37c-3-9-2-17 2-23 4-6 11-4 12 3 1 7-1 13 1 20" stroke-dasharray="3 4.500"/></svg>空</button>
-<button data-b="6"><svg viewBox="0 0 48 44"><path d="M5 34c3-9 8-3 11-9s7 3 11-3 8 3 16-3" /><path d="M5 40c5-6 9 0 14-4s10 2 24-3"/><path d="M20 15l5-8 9 2 2 8-7 3z"/></svg>反</button>
-<button data-b="7"><svg viewBox="0 0 48 44"><path d="M8 27c0-7 9-9 12-3 2 5-4 8-6 4M7 30h16l4-5"/><path d="M29 14c0-4 5-5 7-2 1 3-2 5-4 2M28 16h9l3-3M31 34c0-4 5-5 7-2 1 3-2 5-4 2M30 36h9l3-3"/></svg>多</button>
-<button data-b="8"><svg viewBox="0 0 48 44"><circle cx="24" cy="22" r="2.500"/><circle cx="24" cy="22" r="8" stroke-dasharray="2 3"/><circle cx="24" cy="22" r="13" stroke-dasharray="3 3"/><circle cx="24" cy="22" r="18" stroke-dasharray="4 3"/></svg>堆</button>
+<button data-b="0"><svg viewBox="0 0 48 44"><path d="M7 14h9M4 22h12M7 30h9" stroke-dasharray="1 4"/><circle cx="31" cy="22" r="10" fill="currentColor"/></svg>变化</button>
+<button data-b="1"><svg viewBox="0 0 48 44"><circle cx="33" cy="22" r="9" fill="currentColor"/><path d="M26.500 13.500a9 9 0 1 0 0 17M20 13.500a9 9 0 1 0 0 17M13.500 13.500a9 9 0 1 0 0 17"/></svg>迟到</button>
+<button data-b="2"><svg viewBox="0 0 48 44"><path d="M24 4v36M21 8c-6 4-6 8 0 12s6 9 0 16M27 6c6 5 6 9 0 13s-6 8 0 17M12 10v24M36 10v24M6 16v12M42 16v12"/></svg>缝</button>
+<button data-b="3"><svg viewBox="0 0 48 44"><path d="M24 5c12 0 18 8 18 17s-7 17-18 17S6 31 6 22 13 5 24 5z"/><path d="M24 39c-7-3-9-9-6-14s10-4 10 1-7 5-7 1M12 9l4 5M36 9l-4 5M42 25l-6-1M7 27l6-2"/></svg>翻</button>
+<button data-b="4"><svg viewBox="0 0 48 44"><path d="M24 5l7 4v8l-7 4-7-4V9zM17 17l7 4v8l-7 4-7-4v-8zM31 17l7 4v8l-7 4-7-4v-8z"/><path d="M24 11v3M17 24v3M31 23v3"/></svg>千眼</button>
+<button data-b="5"><svg viewBox="0 0 48 44"><path d="M8 27c0-7 9-9 12-3 2 5-4 8-6 4M7 30h16l4-5"/><path d="M29 14c0-4 5-5 7-2 1 3-2 5-4 2M28 16h9l3-3M31 34c0-4 5-5 7-2 1 3-2 5-4 2M30 36h9l3-3"/></svg>多</button>
+<button data-b="6"><svg viewBox="0 0 48 44"><circle cx="24" cy="22" r="2.500"/><circle cx="24" cy="22" r="8" stroke-dasharray="2 3"/><circle cx="24" cy="22" r="13" stroke-dasharray="3 3"/><circle cx="24" cy="22" r="18" stroke-dasharray="4 3"/></svg>堆</button>
 </div>
-<div id="layers"><span>再叠一层</span><button data-l="0">失明</button><button data-l="1">变化</button><button data-l="2">迟到</button><button data-l="3">软</button><button data-l="4">变色</button></div>
+<div id="layers"><button data-l="1">叠变化</button><button data-l="2">叠迟到</button><div id="inks"><button data-i="0" aria-label="黄到红"><i></i></button><button data-i="1" aria-label="青到紫"><i></i></button><button data-i="2" aria-label="粉到绿"><i></i></button><button data-i="3" aria-label="荧光到蓝"><i></i></button><button data-i="4" aria-label="原来的颜色"><i></i></button><span id="own"><input id="ink1" type="color" aria-label="自己选：刚发生的颜色"><input id="ink2" type="color" aria-label="自己选：过了一会儿的颜色"></span></div></div>
 <div id="take"><button id="dice">掷一下</button><button id="shot" aria-label="拍照"></button><button id="rec">录影</button></div>
 </footer>
 <div id="how" class="sheet" role="dialog" aria-label="怎么玩" hidden><button class="x" aria-label="关上">×</button><div>
-<p>人看东西，默认了很多事：东西在一个地方，左边右边分得清，看见的是现在，在场的才看得见。下面八种“它”，每种都少了其中一样。</p>
-<p>选一种，对着会动的东西看几秒。角落的小图是人看到的，点它或按住画面可以对照。</p>
-<div class="five"><div><img src="how/b1.jpg" alt=""><h2>缝</h2><p>只有一条缝，没有左右，只有先后。画面中间是现在，往两边是过去。站着不动的被拉成条纹，走过去的才有形状。对着路口、鱼缸，或者自己慢慢走过镜头。</p></div><div><img src="how/b2.jpg" alt=""><h2>翻</h2><p>里外是反的。它在意的那个东西变成外壳，把世界包在里面，远处缩到正中间。对着一样小东西，凑近。</p></div><div><img src="how/b3.jpg" alt=""><h2>千眼</h2><p>几千只小眼铺在一颗鼓起来的球上，每只只收到一点颜色，拼起来才是画面。它们各在各的时刻，差最多两秒，所以东西一动就散开。对着慢慢经过的东西。</p></div><div><img src="how/b4.jpg" alt=""><h2>钉</h2><p>不知道自己会动，以为是世界在动。动的东西钉在正中间，世界绕着它转，离得越远看到的越旧。对着一个在走的东西。</p></div><div><img src="how/b5.jpg" alt=""><h2>空</h2><p>在场的看不见，只看得见走了的。放一件东西几秒，再拿走。手机靠着什么别动。</p></div><div><img src="how/b6.jpg" alt=""><h2>反</h2><p>不动的才是活的，会动的都是石头。对着一面墙、一棵树，等什么从前面走过。</p></div><div><img src="how/b7.jpg" alt=""><h2>多</h2><p>越在意什么，那东西就越多。它会自己找画面里最少见的。对着一片单调里的一点颜色。</p></div><div><img src="how/b8.jpg" alt=""><h2>堆</h2><p>不知道东西在哪里，只知道有多少。世界碎成一粒粒按颜色排：最少的在中心，最多的在外圈。对着哪里都行，换个地方，圈就重排。</p></div></div>
-<div class="last"><p>「再叠一层」可以加在任何一种上面：失明（看多了的颜色消失）、变化（只剩在变的）、迟到（蓝色晚两秒）、软（往下淌）、变色（长出另一层皮）。失明和变化选一个，后三个选一个。</p><p>圆钮拍照，“录影”最长 30 秒，没加效果的原视频会一起录下来。照片可以存成透明底，直接拿去拼贴。</p><p>画面只在这台设备里处理，不会传出去。“失明”会记住看过的颜色，只记颜色，存在这个浏览器里。</p><button id="forget">让它全忘掉</button><p class="small" id="credit">这八种是编出来的，不是哪种动物真的这样看。示例影片用芝加哥艺术博物馆的公版藏品拼成：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。</p></div>
+<p>人看东西，默认了很多事：不动的也看得见，左边右边分得清，看见的是现在。这七种感官，每种都少了其中一样。</p>
+<p>选一种，对着会动的东西。角落的小图是人看到的，按住画面也可以对照。</p>
+<div class="five"><div><img src="how/c1.jpg" alt=""><h2>变化</h2><p>只看得见正在动的。你一停，世界就没了。刚动过的是第一种颜色，慢慢退成第二种。</p></div><div><img src="how/c2.jpg" alt=""><h2>迟到</h2><p>动的东西走过去，身后跟着两秒内的自己，一个比一个旧。</p></div><div><img src="how/c3.jpg" alt=""><h2>缝</h2><p>只有一条缝。中间是现在，往两边是过去。不动的被拉成条纹，走过去的才有形状。</p></div><div><img src="how/c4.jpg" alt=""><h2>翻</h2><p>它在意的那个东西变成外壳，把世界包在里面。对着一样小东西，凑近。</p></div><div><img src="how/c5.jpg" alt=""><h2>千眼</h2><p>每只眼只收到一点颜色，时刻差最多两秒，所以东西一动就散开。</p></div><div><img src="how/c6.jpg" alt=""><h2>多</h2><p>它自己找画面里最少见的，让它长满。</p></div><div><img src="how/c7.jpg" alt=""><h2>堆</h2><p>世界碎成一粒粒按颜色排：最少的在中心，最多的在外圈。</p></div></div>
+<div class="last"><p>后五种上面可以再叠“变化”或“迟到”。颜色点圆块换，最后两块点开自己选。</p><p>圆钮拍照，“录影”最长 30 秒，没加效果的原视频会一起录下来。照片可以存成透明底，直接拿去拼贴。</p><p>画面只在这台设备里处理，不会传出去。</p><p class="small" id="credit">这七种是编出来的，不是哪种动物真的这样看。示例影片用芝加哥艺术博物馆的公版藏品拼成：法贝热的石头蜗牛、巴拿马的金蛙、埃及的圣甲虫，爬在一张 1850 年前后的蕨类蓝晒上。</p></div>
 </div></div>
 <div id="out" class="sheet" role="dialog" aria-label="拍到的" hidden><div class="see"></div><div class="row"><button id="save">存图</button><button id="clear">存透明底</button><button id="drop">不要</button></div></div>
 <script>if(location.protocol==='file:')document.write('<script src="demo.js"><\/script>')</script>
-<script src="../shared/keep.js?v=1"></script><script src="lang.js?v=6"></script><script src="steady.js?v=6"></script><script src="sense.js?v=6"></script><script src="plain.js?v=6"></script><script src="main.js?v=6"></script>
+<script src="../shared/keep.js?v=1"></script><script src="lang.js?v=8"></script><script src="steady.js?v=8"></script><script src="sense.js?v=8"></script><script src="plain.js?v=8"></script><script src="main.js?v=8"></script>
 </body>
 </html>

@@ -32,7 +32,7 @@ const FACILITIES = [
     dares: [T('挑名字最看不懂的那种感官。', 'Pick the sense whose name makes the least sense.'), T('两种叠着用，拍它最不像原来的那一刻。', 'Stack two, and catch the moment it looks least like itself.')] },
   { id: 'breath-brush', name: T('呼吸画笔', 'Breath Brush'), place: T('两片肺', 'a pair of lungs'), kind: 'ride', url: '../breath-brush/', look: 'breath', wide: [108, 0], tall: [-46, 430],
     eats: ['image', 'audio', 'video'], input: { image: '#file', audio: '#tune-file', video: '#live-file' }, spits: T('线描、画的过程、一笔画完的声音、边放边画的录像', 'line drawings, the drawing as it happens, a sound in one stroke, films with lines growing on them'), mark: T('吹', 'breath'),
-    steps: [['#mic', T('出声、放歌，或按住空格，它就画', 'Make a sound, play a song, or hold space, and it draws')], ['#save', T('点存', 'Press save')], ['#png', T('存图，或存视频', 'Save an image, or a video')]],
+    steps: [['#mic', T('选一种声音，或按住空格，它就画', 'Pick a sound, or hold space, and it draws')], ['#save', T('点存图，或旁边的存视频', 'Press Save image, or Save video next to it')], ['#png', T('存这张图', 'Save this image')]],
     dares: [T('闭着眼画二十秒，睁眼就存。', 'Draw for twenty seconds with your eyes shut. Save as you open them.'), T('把底图拿走，只留线。', 'Take the picture away. Leave the lines.'), T('放一段有水声的录像，让水自己画。', 'Put in a film with the sound of water. Let the water draw.')] },
   { id: 'living-brush', name: T('活体画笔', 'Living Brush'), place: T('一团刺', 'ball of spines'), kind: 'ride', url: '../living-brush/', look: 'brush', wide: [230, 94], tall: [48, 430],
     eats: ['image'], spits: T('长过的画、过程视频', 'overgrown drawings, videos of the growing'), mark: T('长', 'grown'), own: '#mix, #lib button',
